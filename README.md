@@ -14,9 +14,10 @@ Có gì trong này:
 - Tiếng nền để ngủ hoặc học bài: mưa, quán cà phê, quạt máy, ve kêu. Kéo từng chấm quanh đầu để đổi chỗ.
 - Tập hát: giảm giọng ca sĩ, đổi tông, lặp lại đoạn khó, thu giọng mình rồi nghe lại và xem hát đúng nốt được bao nhiêu.
 - Nghe chung: tạo phòng, đưa mã KT- cho bạn bè nhập, mọi người nghe cùng một giây của bài hát. Bạn bè xin bài và thả biểu cảm được.
-- YouTube: tìm và nghe 8D ngay trong ứng dụng Windows. Muốn nghe trên điện thoại thì nhập mã KT-, ứng dụng mở bài trên máy tính rồi gửi tiếng 8D sang trang web ở điện thoại. Máy tính phải đang bật.
+- YouTube: tìm và nghe 8D ngay trong ứng dụng Windows. Trên điện thoại, nhập mã KT- là trang YouTube hiện ngay trong web: lướt, tìm, bấm bài như bình thường, rồi thu xuống hay khóa máy vẫn nghe tiếp. Trang đó chạy trên máy tính của bạn, nên máy tính phải đang bật.
+- Spotify: dán link một bài, album hoặc danh sách, ứng dụng đọc tên các bài rồi phát bản khớp nhất trên YouTube. Tiếng không lấy từ Spotify, vì nhạc ở đó khóa bản quyền.
 - Bịt mắt bắt muỗi: nghe tiếng vo ve rồi đập đúng hướng.
-- Riêng trên Windows: cửa sổ nhỏ nổi trên màn hình, phím tắt dùng được khi đang ở chương trình khác, mở cùng Windows.
+- Riêng trên Windows: cửa sổ nhỏ nổi trên màn hình, phím tắt dùng được khi đang ở chương trình khác, mở cùng Windows. Có bản mới thì ứng dụng tự tải về, bấm Cập nhật là xong.
 
 File nhạc nằm trên máy bạn, bản thu giọng cũng vậy. Khi nghe chung, file đi từ máy chủ phòng sang máy bạn bè, và bạn bè thấy tên các bài trong danh sách của chủ phòng để xin bài. Chủ phòng tắt phần xin bài thì không ai thấy nữa. Hai máy tìm thấy nhau nhờ máy chủ miễn phí của [PeerJS](https://peerjs.com).
 

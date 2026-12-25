@@ -68,17 +68,17 @@ function cheTapHat(qt) {
     n.font = '400 14px Signika, "Segoe UI", sans-serif'; n.textBaseline = 'middle';
     for (const d of dongs) {
       const giua = d.y + d.cao / 2, cao = d.cao * .4;
-      n.fillStyle = '#d5aecb'; n.textAlign = 'right'; n.fillText(gio(d.tu), LE - 10, giua);
+      n.fillStyle = Mau.chuMo; n.textAlign = 'right'; n.fillText(gio(d.tu), LE - 10, giua);
       if (den !== null && den > d.tu && tu < d.den) {
         const a = xCua(Math.max(tu, d.tu), d), b = xCua(Math.min(den, d.den), d);
-        n.fillStyle = '#6b2c64'; n.beginPath(); n.roundRect(a, d.y + 3, b - a, d.cao - 6, 8); n.fill();
-        n.fillStyle = '#fbeaf0'; if (tu >= d.tu) { n.beginPath(); n.roundRect(a - 2.5, d.y + 3, 5, d.cao - 6, 2.5); n.fill(); } if (den <= d.den) { n.beginPath(); n.roundRect(b - 2.5, d.y + 3, 5, d.cao - 6, 2.5); n.fill(); }
+        n.fillStyle = Mau.ao1; n.beginPath(); n.roundRect(a, d.y + 3, b - a, d.cao - 6, 8); n.fill();
+        n.fillStyle = Mau.chu; if (tu >= d.tu) { n.beginPath(); n.roundRect(a - 2.5, d.y + 3, 5, d.cao - 6, 2.5); n.fill(); } if (den <= d.den) { n.beginPath(); n.roundRect(b - 2.5, d.y + 3, 5, d.cao - 6, 2.5); n.fill(); }
       }
       const cot = Math.floor(rong() / 5), dt = (d.den - d.tu) / cot;
       for (let i = 0; i < cot; i++) {
         const t = d.tu + i * dt; if (t >= dai) break;
         let v = 0; for (let k = Math.floor(t * 40), e = Math.max(k + 1, Math.floor((t + dt) * 40)); k < e && k < song.length; k++) v = Math.max(v, song[k]);
-        const c = Math.max(1.5, v * cao); n.fillStyle = den !== null && t + dt / 2 >= tu && t + dt / 2 <= den ? '#fbeaf0' : '#b583ae';
+        const c = Math.max(1.5, v * cao); n.fillStyle = den !== null && t + dt / 2 >= tu && t + dt / 2 <= den ? Mau.chu : Mau.song;
         n.beginPath(); n.roundRect(LE + i * 5, giua - c, 3, c * 2, 1.5); n.fill();
       }
     }
@@ -93,7 +93,7 @@ function cheTapHat(qt) {
     if (!nen) veNen();
     g.save(); g.resetTransform(); g.drawImage(nen, 0, 0); g.restore();
     const t = au.currentTime, d = dongs.find(d => t >= d.tu && t < d.den); if (!d) return;
-    const x = xCua(t, d); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - 1.5, d.y + 1, 3, d.cao - 2, 1.5); g.fill(); g.beginPath(); g.arc(x, d.y + 4, 5, 0, 7); g.fill();
+    const x = xCua(t, d); g.fillStyle = Mau.chu; g.beginPath(); g.roundRect(x - 1.5, d.y + 1, 3, d.cao - 2, 1.5); g.fill(); g.beginPath(); g.arc(x, d.y + 4, 5, 0, 7); g.fill();
   }
 
   const lucO = e => {
@@ -126,7 +126,7 @@ function cheTapHat(qt) {
     $('giongHat').value = cd.giongHat; toDay($('giongHat')); $('giongHat-o').textContent = cd.giongHat ? cd.giongHat === 100 ? 'như bản gốc' : `còn ${cd.giongHat}%` : 'tắt';
     $('tongChu').textContent = tong ? `${tong < 0 ? 'Hạ' : 'Nâng'} ${Math.abs(tong)} nửa cung` : 'Tông gốc';
     $('haTong').disabled = tong <= -7; $('nangTong').disabled = tong >= 7;
-    $('doanChu').textContent = qt.tab ? '' : den !== null ? `Đang lặp từ ${gio(tu)} đến ${gio(den)}.` : 'Kéo trên sóng nhạc để chọn đoạn cần tập, bài sẽ lặp lại đoạn đó.';
+    $('doanChu').textContent = qt.tab ? '' : den !== null ? `Đang lặp từ ${gio(tu)} đến ${gio(den)}.` : '';
     $('boDoan').hidden = den === null;
     for (const k of ['haTong', 'nangTong']) if (!dangNghe()) $(k).disabled = true;
     for (const k of ['dauDoan', 'cuoiDoan']) $(k).disabled = !!qt.tab || !qt.dang || qt.khach();
@@ -141,7 +141,7 @@ function cheTapHat(qt) {
 
   const THU = cheThuGiong(qt, { dang: () => mo, rieng, datDoan });
   return {
-    ten: 'Tập hát', dang: () => mo, khung: ve, xemBai, thu: THU.thu,
+    ten: 'Tập hát', dang: () => mo, khung: ve, xemBai, thu: THU.thu, doiMau() { nen = null; },
     vao() { mo = true; qt.veTruc(); docSong(); veBang(); apDung(); canhLap(); THU.ve(); },
     roi() { THU.roi(); mo = false; clearTimeout(henLap); apDung(); qt.henDungNen(); },
   };

@@ -40,7 +40,7 @@ function cheDanhSach(qt) {
     $('dsChon').replaceChildren(...[['', `Tất cả bài${that ? ` (${that})` : ''}`], ...dsp.map(d => [d.id, `${d.ten} (${cua(d.id).length})`]), ['+', 'Tạo danh sách mới']].map(([v, c]) => new Option(c, v, false, v === xem)));
     $('dsNhieu').hidden = !xem; $('timKhung').hidden = that < 7 && !tim;
     $('trong').hidden = dsXem.length > (xem || tim ? 0 : that ? 0 : 1);
-    $('trong').textContent = tim ? 'Không có bài nào khớp.' : xem ? 'Danh sách này chưa có bài. Bấm nút ba chấm cạnh một bài rồi chọn Thêm vào danh sách, hoặc vào YouTube bấm dấu cộng cạnh bài muốn thêm.' : TRONG;
+    $('trong').textContent = tim ? 'Không có bài nào khớp.' : xem ? 'Danh sách này chưa có bài.' : TRONG;
     if (qt.dang !== cuon) { cuon = qt.dang; ol.querySelector('.dang')?.scrollIntoView({ block: 'nearest' }); }
     qt.chung()?.doiDs?.();
   }

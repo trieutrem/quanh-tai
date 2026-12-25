@@ -23,7 +23,7 @@ function cheChinhThem(qt) {
   cong('nhip', 'nhip', () => { qt.doBai(qt.dang); qt.theoNhip(); }); cong('deu', 'deu', () => { qt.doBai(qt.dang); qt.datTo(); });
   $('noi').oninput = e => { cd.noi = +e.target.value; ve(); luu(); };
   function veNhip() {
-    const d = qt.dang, n = d?.do?.nhip, c = !cd.nhip ? 'Mỗi vòng bay dài tròn mấy ô nhịp của bài, đầu ô nhịp thì tiếng ở ngay trước mặt.' : qt.tab || qt.xaDang ? 'Nhạc từ web thì không đo nhịp được, tiếng bay theo thanh Một vòng.' : !d ? 'Phát một bài để đo nhịp.' : d.do === undefined ? 'Đang đo nhịp.' : n ? `Bài này khoảng ${Math.round(n)} nhịp mỗi phút, một vòng ${qt.giayBay().toFixed(1).replace('.', ',')} giây.` : 'Không nghe ra nhịp đều ở bài này, tiếng bay theo thanh Một vòng.';
+    const d = qt.dang, n = d?.do?.nhip, c = !cd.nhip ? '' : qt.tab || qt.xaDang ? 'Nhạc từ web thì không đo nhịp được, tiếng bay theo thanh Một vòng.' : !d ? 'Phát một bài để đo nhịp.' : d.do === undefined ? 'Đang đo nhịp.' : n ? `Bài này khoảng ${Math.round(n)} nhịp mỗi phút, một vòng ${qt.giayBay().toFixed(1).replace('.', ',')} giây.` : 'Không nghe ra nhịp đều ở bài này, tiếng bay theo thanh Một vòng.';
     if ($('nhipChu').textContent !== c) $('nhipChu').textContent = c;
   }
   function ve() {
@@ -31,7 +31,7 @@ function cheChinhThem(qt) {
     aside.querySelector(`#coTai [value=${cd.tai}]`).checked = true;
     $('noi').value = cd.noi; $('noi-o').textContent = cd.noi ? `${cd.noi} giây` : 'tắt'; toDay($('noi'));
   }
-  function veNhe() { $('nhe').value = cd.nhe; $('nheChu').textContent = `Hình vẽ thưa và gọn lại, bớt tiếng dội trong phòng.${cd.nhe === 'tu' ? ` Máy này đang ${['chạy đủ hình', 'giảm bớt hình', 'ở mức nhẹ nhất'][qt.mucNhe()]}.` : ''}`; }
+  function veNhe() { $('nhe').value = cd.nhe; $('nheChu').textContent = cd.nhe === 'tu' ? `Máy này đang ${['chạy đủ hình', 'giảm bớt hình', 'ở mức nhẹ nhất'][qt.mucNhe()]}.` : ''; }
   $('nhe').onchange = e => { cd.nhe = e.target.value; cd.mucTu = -1; luu(); qt.datMuc(); };
   $('noiKhung').hidden = qt.laIOS;
 
@@ -48,9 +48,7 @@ function cheChinhThem(qt) {
     }
     if (thu === lan) ngungThu();
   };
-  function ngungThu() { if (!thu) return; thu = 0; qt.banRon.delete('tai'); qt.choNghi(); $('thuTai').textContent = 'Nghe thử'; $('thuTaiChu').textContent = CHU_TAI; }
-  const CHU_TAI = 'Tai mỗi người mỗi khác. Đeo tai nghe, nghe thử từng cỡ, cỡ nào nghe rõ tiếng ở ngoài đầu và phân biệt được trước với sau thì chọn.';
-  $('thuTaiChu').textContent = CHU_TAI;
+  function ngungThu() { if (!thu) return; thu = 0; qt.banRon.delete('tai'); qt.choNghi(); $('thuTai').textContent = 'Nghe thử'; $('thuTaiChu').textContent = ''; }
   $('luuFile').onclick = qt.luuDang;
 
   // ---- Riêng cho ứng dụng Windows ----

@@ -102,23 +102,23 @@ function cheBatMuoi(qt) {
     ve(t, { g, cx, cy, P }) {
       const dt = Math.min(.05, t - truoc); truoc = t;
       if (choi?.buoc === 'bay') bay(t, dt);
-      g.lineWidth = 1.5; g.strokeStyle = '#8b5784'; g.beginPath(); g.arc(cx, cy, P, 0, 7); g.stroke();
+      g.lineWidth = 1.5; g.strokeStyle = Mau.duong; g.beginPath(); g.arc(cx, cy, P, 0, 7); g.stroke();
       const h = P * .36, goc = a => a - Math.PI / 2;
       if (choi) {                                           // vùng vợt với tới
-        g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, P, goc(ngam - (choi.sai || .6)), goc(ngam + (choi.sai || .6))); g.closePath(); g.fillStyle = 'rgb(251 234 240 / .1)'; g.fill();
+        g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, P, goc(ngam - (choi.sai || .6)), goc(ngam + (choi.sai || .6))); g.closePath(); g.fillStyle = Mau.mo('chu', .1); g.fill();
       }
       qt.veDau(h, true); qt.veHuong();
       if (!choi) return;
       const x = Math.sin(ngam), y = -Math.cos(ngam), v = P * .13, X = cx + x * P * .86, Y = cy + y * P * .86;   // cái vợt
-      g.save(); g.translate(X, Y); g.rotate(ngam); g.strokeStyle = '#fbeaf0'; g.lineCap = 'round';
+      g.save(); g.translate(X, Y); g.rotate(ngam); g.strokeStyle = Mau.chu; g.lineCap = 'round';
       g.lineWidth = 7; g.beginPath(); g.moveTo(0, v * 1.2); g.lineTo(0, v * 2.5); g.stroke();
-      g.beginPath(); g.ellipse(0, 0, v, v * 1.2, 0, 0, 7); g.fillStyle = 'rgb(67 22 63 / .75)'; g.fill();
+      g.beginPath(); g.ellipse(0, 0, v, v * 1.2, 0, 0, 7); g.fillStyle = Mau.mo('nen', .75); g.fill();
       g.lineWidth = 1.2; g.save(); g.clip(); g.beginPath(); for (let i = -4; i <= 4; i++) { g.moveTo(i * v / 4, -v * 1.2); g.lineTo(i * v / 4, v * 1.2); g.moveTo(-v, i * v * .3); g.lineTo(v, i * v * .3); } g.stroke(); g.restore();
       g.lineWidth = 4; g.beginPath(); g.ellipse(0, 0, v, v * 1.2, 0, 0, 7); g.stroke(); g.restore();
       const c = choi.hien; if (!c || choi.buoc !== 'nghi') return;
       const xa = c.dot ? h * 1.35 : P * (.45 + .5 * Math.min(1, c.r / 2.2)), mx = cx + Math.sin(c.a) * xa, my = cy - Math.cos(c.a) * xa;
-      qt.elip(mx, my, 17, 17, '#43163f'); g.save(); g.translate(mx, my); g.rotate(c.a + Math.PI);
-      g.fillStyle = g.strokeStyle = c.trung ? '#d5aecb' : '#fbeaf0'; g.lineWidth = 1.6; g.lineCap = 'round';
+      qt.elip(mx, my, 17, 17, Mau.nen); g.save(); g.translate(mx, my); g.rotate(c.a + Math.PI);
+      g.fillStyle = g.strokeStyle = c.trung ? Mau.chuMo : Mau.chu; g.lineWidth = 1.6; g.lineCap = 'round';
       g.beginPath(); g.ellipse(0, 1, 2.6, 8, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(0, -7); g.lineTo(0, -14); g.stroke();
       for (const b of [-1, 1]) { g.beginPath(); g.ellipse(b * 7, c.trung ? 5 : 0, 8, 2.8, b * (c.trung ? 1 : .35), 0, 7); g.globalAlpha = .55; g.fill(); g.globalAlpha = 1; for (const k of [-3, 1, 5]) { g.beginPath(); g.moveTo(0, k); g.lineTo(b * 6, k + 3); g.lineTo(b * 9, k + 10); g.stroke(); } }
       g.restore();

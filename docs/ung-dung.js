@@ -10,7 +10,7 @@
 
   // ================= Cài đặt nhớ lại giữa các lần mở =================
   const MAC_DINH = { kieu: 'tron', lop: 'cung', giay: 10, chieu: 1, rong: 60, vang: 30, bass: 0, phong: 'sankhau', eq: [0, 0, 0, 0, 0], tai: 'vua', nhip: false };
-  const cd = { ...MAC_DINH, giongHat: 20, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'het', mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '' };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
+  const cd = { ...MAC_DINH, giongHat: 20, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'het', mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', ytTam: false, giao: 'man' };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
   try {
     const cu = JSON.parse(localStorage.getItem('quanhtai.caidat') || '{}');
     for (const k in cd) if (typeof cu[k] === typeof cd[k]) cd[k] = cu[k];
@@ -525,7 +525,7 @@
   const chinhTo = d => { const v = $('volume'); v.value = Math.min(1, Math.max(0, +v.value + d)); v.dispatchEvent(new Event('input')); };
   app?.khiLam(viec => viec === 'to' || viec === 'nho' ? chinhTo(viec === 'to' ? .05 : -.05) : viec === 'previoustrack' ? lui() : viec !== 'phat' ? keTiep(false) : au.paused && !tab && !dang?.yt && CHE.nen.dangBat().length ? CHE.nen.tatHet() : doiPhat());   // bấm từ biểu tượng cạnh đồng hồ
   // Cập nhật: tải về máy, báo phần trăm, hỏi rồi cài, tất cả ngay ở dòng này
-  const MOI_CO = 'ảnh bài hát hiện giữa vòng bay, YouTube và các trang nhạc mở ngay trong ứng dụng, có nút trở về, đi tới, và cập nhật thẳng lên bản mới nhất';
+  const MOI_CO = 'bảng Nghe từ có thêm Nghe từ web, có nút trở lại trang nhạc ở phía dưới, giao diện bo tròn, và quét mã vuông là điện thoại nghe được YouTube, Spotify 8D không quảng cáo';
   let banTin = {}, boQua = '';
   function veMoi(t) {
     banTin = t; const { tt, ban, pt } = t, an = tt === 'nghi' || boQua === `${tt} ${ban}`;
@@ -693,8 +693,6 @@
 
   const veLop = () => {
     vetTich.forEach(v => { v.length = 0; });
-    $('meo').textContent = cd.lop === 'cung' ? 'Đeo tai nghe đúng bên trái, phải. Kéo chấm tròn để tự đưa tiếng đi.'
-      : 'Giọng hát được nhận ra vì nằm giữa bản thu, nên trống và đàn thu ở giữa cũng đi theo giọng.';
   };
   function veChinh() {
     for (const [k, [chu]] of Object.entries(THANH)) {
@@ -746,11 +744,11 @@
   // ================= Hình cái đầu =================
   const cv = $('ve'), hinh = $('hinh'), cham = $('cham');
   let g = cv.getContext('2d'), W = 0, H = 0, P = 1, cx = 0, cy = 0, diem = 1;
-  const TRAI = [111, 195, 255], GIUA = [251, 234, 240], PHAI = [255, 107, 94];
-  const NEN = [67, 22, 63];
+  let TRAI, GIUA, PHAI, NEN; const layMau = () => { [TRAI, GIUA, PHAI, NEN] = ['trai', 'chu', 'phai', 'nen'].map(Mau.so); }; layMau();   // theo giao diện đang chọn, xem mau.js
   // dam = 1 là màu đủ, dam = 0 chìm hẳn vào nền. Pha sẵn thành màu đặc để các đoạn vệt không lộ mối nối.
   const khoMau = new Map();                 // màu đã pha rồi thì dùng lại
   const mauBen = (x, dam = 1) => { x = Math.round(x * 32); dam = Math.round(dam * 24); const k = x * 100 + dam; let m = khoMau.get(k); if (!m) khoMau.set(k, m = phaMau(x / 32, dam / 24)); return m; };
+  const doiMau = () => { layMau(); khoMau.clear(); vetTich.forEach(v => { v.length = 0; }); anhDau = null; khoaNen = ''; CHE.hat?.doiMau?.(); ve(); thuc(); };
   const phaMau = (x, dam) => {
     const b = x < 0 ? TRAI : PHAI, t = Math.min(1, Math.abs(x) * 1.15);
     return `rgb(${GIUA.map((v, i) => Math.round(NEN[i] + (v + (b[i] - v) * t - NEN[i]) * dam)).join(' ')})`;
@@ -798,8 +796,8 @@
   }
   function veDauThat(h, bitMat) {
     // vai áo
-    elip(cx, cy + h * .5, h * 1.75, h * .68, '#6b2c64');
-    elip(cx, cy + h * .4, h * 1.62, h * .52, '#7a3872');
+    elip(cx, cy + h * .5, h * 1.75, h * .68, Mau.ao1);
+    elip(cx, cy + h * .4, h * 1.62, h * .52, Mau.ao2);
     // mặt nhìn từ trên: trán và mũi nhô ra phía trước
     g.beginPath();
     g.moveTo(cx - h * .15, cy - h * .9);
@@ -808,28 +806,28 @@
     g.fillStyle = '#eba98f'; g.fill();
     elip(cx, cy - h * .06, h * .74, h * .96, '#f3bda4');
     // tóc
-    elip(cx, cy + h * .06, h * .77, h * .93, '#24091f');
+    elip(cx, cy + h * .06, h * .77, h * .93, Mau.toc);
     g.lineCap = 'round';
-    g.strokeStyle = '#4a2443'; g.lineWidth = h * .045;
+    g.strokeStyle = Mau.tocSang; g.lineWidth = h * .045;
     for (const k of [-.42, -.2, .2, .42]) {
       g.beginPath(); g.moveTo(cx + h * k * .3, cy + h * .24);
       g.quadraticCurveTo(cx + h * k * 1.25, cy - h * .1, cx + h * k * 1.2, cy - h * .56); g.stroke();
     }
     if (bitMat) {                          // khăn bịt mắt, nút buộc phía sau
-      g.strokeStyle = '#b583ae'; g.lineWidth = h * .24;
+      g.strokeStyle = Mau.song; g.lineWidth = h * .24;
       g.beginPath(); g.moveTo(cx - h * .72, cy - h * .36); g.quadraticCurveTo(cx - h * .5, cy - h * 1.02, cx, cy - h * 1.03); g.quadraticCurveTo(cx + h * .5, cy - h * 1.02, cx + h * .72, cy - h * .36); g.stroke();
       g.lineWidth = h * .1; for (const b of [-1, 1]) { g.beginPath(); g.moveTo(cx, cy + h * .95); g.quadraticCurveTo(cx + b * h * .12, cy + h * 1.12, cx + b * h * .26, cy + h * 1.2); g.stroke(); }
-      elip(cx, cy + h * .95, h * .1, h * .09, '#b583ae');
+      elip(cx, cy + h * .95, h * .1, h * .09, Mau.song);
     }
     // gọng tai nghe vắt ngang đỉnh đầu
-    g.lineWidth = h * .25; g.strokeStyle = '#c9a5c0';
+    g.lineWidth = h * .25; g.strokeStyle = Mau.gong;
     g.beginPath(); g.moveTo(cx - h * .86, cy + h * .05); g.quadraticCurveTo(cx, cy - h * .03, cx + h * .86, cy + h * .05); g.stroke();
-    g.lineWidth = h * .15; g.strokeStyle = '#fbeaf0';
+    g.lineWidth = h * .15; g.strokeStyle = Mau.gongSang;
     g.beginPath(); g.moveTo(cx - h * .86, cy + h * .02); g.quadraticCurveTo(cx, cy - h * .06, cx + h * .86, cy + h * .02); g.stroke();
     // hai chụp tai
     for (const [b, mau] of [[-1, TRAI], [1, PHAI]]) {
       const x = cx + b * h * .92;
-      vien(x - b * h * .1 - h * .1, cy - h * .36, h * .2, h * .78, h * .09, '#24091f');
+      vien(x - b * h * .1 - h * .1, cy - h * .36, h * .2, h * .78, h * .09, Mau.toc);
       vien(x + b * h * .1 - h * .15, cy - h * .42, h * .3, h * .9, h * .13, `rgb(${mau.join(' ')})`);
     }
   }
@@ -841,7 +839,7 @@
       const X = cx + p.x * P, Y = cy + p.z * P;
       i ? g.lineTo(X, Y) : g.moveTo(X, Y);
     }
-    g.lineWidth = 1.5; g.strokeStyle = nenAnh ? 'rgb(251 234 240 / .3)' : '#8b5784'; g.stroke();
+    g.lineWidth = 1.5; g.strokeStyle = nenAnh ? Mau.mo('chu', .3) : Mau.duong; g.stroke();
   }
 
   // Vệt là vài chục mảng nối nhau, màu trong mỗi mảng chuyển dần sang màu của mảng kế. Mỗi mảng lấn sang mảng sau một nấc, mảng sau đè lên nên không lộ khe.
@@ -879,10 +877,10 @@
 
   function veHuong() {
     if (W < 200) return;
-    g.fillStyle = '#d5aecb'; g.font = '500 16px Signika, "Segoe UI", sans-serif'; g.textBaseline = 'middle';
+    g.fillStyle = Mau.chuMo; g.font = '500 16px Signika, "Segoe UI", sans-serif'; g.textBaseline = 'middle';
     g.textAlign = 'center'; g.fillText('Trước', cx, cy - P - 30); g.fillText('Sau', cx, cy + P + 30);
-    g.fillStyle = '#6fc3ff'; g.textAlign = 'right'; g.fillText('Trái', cx - P - 24, cy);
-    g.fillStyle = '#ff8a7f'; g.textAlign = 'left'; g.fillText('Phải', cx + P + 24, cy);
+    g.fillStyle = Mau.trai; g.textAlign = 'right'; g.fillText('Trái', cx - P - 24, cy);
+    g.fillStyle = Mau.phaiChu; g.textAlign = 'left'; g.fillText('Phải', cx + P + 24, cy);
   }
 
   const huong = p => {
@@ -943,14 +941,14 @@
         g.beginPath(); g.arc(cx, cy, ban * P, goc - nua - Math.PI / 2, goc + nua - Math.PI / 2);
         g.lineWidth = 4; g.lineCap = 'round'; g.strokeStyle = mauBen(p.x, .75); g.stroke();
       }
-      nenAnh ? khoet(X, Y, r + 4) : elip(X, Y, r + 5, r + 5, '#43163f');
+      nenAnh ? khoet(X, Y, r + 4) : elip(X, Y, r + 5, r + 5, Mau.nen);
       elip(X, Y, r, r, mauBen(p.x));
-      if (bay) elip(X, Y, r * .36, r * .36, '#310f2e');
+      if (bay) elip(X, Y, r * .36, r * .36, Mau.nenSau);
       if (ten) {
         const k = ban > .3 ? 1 / ban : 0, TX = X - p.x * k * (r + 28), TY = Y - (k ? p.z * k : -1) * (r + 18);
         g.font = '600 15px Signika, "Segoe UI", sans-serif'; g.textAlign = 'center';
-        g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#43163f'; g.strokeText(ten, TX, TY);
-        g.fillStyle = '#fbeaf0'; g.fillText(ten, TX, TY);
+        g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = Mau.nen; g.strokeText(ten, TX, TY);
+        g.fillStyle = Mau.chu; g.fillText(ten, TX, TY);
       }
     }
     const p = tieng[0].p;
@@ -966,7 +964,7 @@
   // Để tự động thì đoán theo số nhân và bộ nhớ, rồi canh lúc chạy: hình ra trễ hoài thì xuống nhẹ, lần mở sau rảnh máy thì thử trả lại một mức.
   function doanMuc() { const n = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 8; return n <= 2 || m <= 2 ? 2 : n <= 4 || m <= 4 ? 1 : 0; }
   function mucNhe() { return cd.nhe === 'bat' ? 2 : cd.nhe === 'tat' ? 0 : cd.mucTu >= 0 ? Math.min(2, cd.mucTu) : doanMuc(); }
-  function datMuc() { doKhung(); may?.gui?.({ nhe: mucNhe() === 2 }); tab?.nguon.datDem?.(mucNhe() === 2 ? .26 : .13); CHINH.veNhe(); }
+  function datMuc() { doKhung(); may?.gui?.({ nhe: mucNhe() === 2 }); tab?.nguon.datDem?.(mucNhe() === 2 ? .26 : .13); CHINH.veNhe(); qt.giao?.veRoi(); }
   const canh = { truoc: 0, cho: 0, tre: 0, ton: 0, nang: 0, nhe: 0, thu: false, tu: performance.now() + 6000 };
   function canhMay(luc, ton) {
     const cach = luc - canh.truoc, dangNhin = document.hasFocus() && !document.hidden && cd.nhe === 'tu'; canh.truoc = luc;
@@ -1081,7 +1079,7 @@
   const qt = {
     $, cd, luu, app, laIOS, bao, gio, toDay, kho, moMay, choNghi, banRon, chen, phat, dungNhac, dungMayNay, ngungTab, apTieng, veLuc, thoiXa: () => CHE.yt.thoi(), nhoDan, napKhach, boDang, veTruc, henDungNen, veThanh, veDs: () => veDs(), baiKe, daiBai,
     theKhoa, cacThe: nen ? [truc, nen] : thes, BAI_MAU, hinh, veDau, veHuong, huong, mauBen, elip, itChuyenDong, khung: () => ({ cx, cy, P }), khach: () => khach(), imNen: co => CHE.nen.im(co),
-    thuc, hs, lucBai, datLuc, phatBai, boBai, doBai, theoNhip, datTo, giayBay, doiDuongVe, banDung, luuDang, datMuc, mucNhe, boTheo() { if (dang?.yt) { clearTimeout(henYt); henYt = 0; dang = null; } }, hongYt: hongYtXa, nhoDai, keTiep, doiPhat, hen: () => HEN, nhacNen: () => CHE.nen, xuat: b => XUAT.moi(b), xuatLam: (...a) => XUAT.lam(...a), loi: () => LOI, danhSach: () => DS, chung: () => CHE.chung, yt: () => CHE.yt, veChe: k => { if (che !== k || qt.dh.web || document.body.classList.contains('co-nguon')) doiChe(k); }, doiChe: k => doiChe(k), get che() { return che; }, boTab() { for (const r of $('che').querySelectorAll('input')) r.checked = false; }, dongThem: () => CHINH.dong(), duaDiem: e => { const r = hinh.getBoundingClientRect(); return { x: (e.clientX - r.left - cx) / P, z: (e.clientY - r.top - cy) / P }; },
+    thuc, hs, lucBai, datLuc, phatBai, boBai, doBai, theoNhip, datTo, giayBay, doiDuongVe, banDung, luuDang, doiMau, datMuc, mucNhe, boTheo() { if (dang?.yt) { clearTimeout(henYt); henYt = 0; dang = null; } }, hongYt: hongYtXa, nhoDai, keTiep, doiPhat, hen: () => HEN, nhacNen: () => CHE.nen, xuat: b => XUAT.moi(b), xuatLam: (...a) => XUAT.lam(...a), loi: () => LOI, danhSach: () => DS, chung: () => CHE.chung, yt: () => CHE.yt, veChe: k => { if (che !== k || qt.dh.web) doiChe(k); }, doiChe: k => doiChe(k), get che() { return che; }, boTab() { for (const r of $('che').querySelectorAll('input')) r.checked = false; }, dongThem: () => CHINH.dong(), duaDiem: e => { const r = hinh.getBoundingClientRect(); return { x: (e.clientX - r.left - cx) / P, z: (e.clientY - r.top - cy) / P }; },
     get hangDoi() { return hangDoi; }, set hangDoi(v) { hangDoi = v; keChon = null; giuYt(); }, get xaDang() { return xa(); }, get cuaDs() { return cuaDs(); }, get webTin() { return tab ? webTin : null; }, get g() { return g; }, get truc() { return truc; }, set ds(v) { ds = v; },
     get ctx() { return ctx; }, get may() { return may; }, get dangMo() { return dangMo; }, get au() { return au; }, get dang() { return dang; }, get ds() { return ds; }, get tab() { return tab; }, get treChen() { return treChen; }, get dungXoay() { return dungXoay; }, coTab, layTab: () => layTab(),
   };
@@ -1092,10 +1090,10 @@
   $('che').innerHTML = [['nhac', 'Nghe nhạc'], ['yt', app ? 'YouTube' : 'Nghe từ'], ['chung', 'Nghe chung'], ['nen', 'Tiếng nền'], ['hat', 'Tập hát'], ['muoi', 'Bắt muỗi']].map(([k, t]) => {
     const trong = `<span><svg aria-hidden="true"><use href="#c-${k}"/></svg>${t}</span>`; return !app && k === 'yt' ? `<button type="button" id="che-yt" aria-haspopup="dialog">${trong}</button>` : `<label><input type="radio" name="che" id="che-${k}" value="${k}">${trong}</label>`;
   }).join('');
-  qt.pip = app ? null : cuaSoNho(qt); qt.nguon = cheNguon(qt);
+  qt.pip = app ? null : cuaSoNho(qt); qt.nguon = cheNguon(qt); qt.giao = cheGiao(qt);
   Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) });
   function doiChe(k) {
-    qt.dh.dongWeb(); qt.nguon.dong(); qt.dh.ghi(k);
+    qt.dh.dongWeb(); qt.dh.ghi(k);
     if (k !== che) CHE[che].roi?.();
     che = k; document.body.dataset.che = k; for (const r of $('che').querySelectorAll('input')) r.checked = r.value === k;
     if (!app) k === 'yt' ? $('che-yt').setAttribute('aria-current', 'true') : $('che-yt').removeAttribute('aria-current');

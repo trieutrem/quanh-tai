@@ -397,7 +397,7 @@ function cheNgheChung(qt) {
   function veTin() {
     const p = phong; let chu = '';
     if (!dungDuoc) chu = '';
-    else if (!p) chu = moi ? `Bạn được mời vào phòng ${/^KT/.test(moi) ? moi : 'nghe chung'}. Đeo tai nghe rồi bấm Vào phòng.` : 'Tạo phòng rồi đưa mã cho bạn bè. Bạn mở bài nào, cả phòng cùng nghe đúng giây đó: nhạc trong máy, YouTube, Spotify hay SoundCloud.';
+    else if (!p) chu = moi ? `Bạn được mời vào phòng ${/^KT/.test(moi) ? moi : 'nghe chung'}. Đeo tai nghe rồi bấm Vào phòng.` : 'Tạo phòng rồi đưa mã cho bạn bè.';
     else if (p.chu) {
       const n = cacKhach().length, t = cacKhach().filter(k => k.tien !== null).map(k => k.tien);
       chu = !p.san ? p.chu_ : !n ? 'Phòng đã mở. Bạn bè mở Quanh tai, vào Nghe chung rồi nhập mã này.' : p.ngoai ? `Cả phòng đang nghe ${gonTen(p.ngoai.ten) || 'bài bạn mở'} trên ${NHA_N[p.ngoai.loai]}.` : qt.dang ? `Cả phòng đang nghe ${gonTen(qt.dang.ten)}.` : 'Bạn bè đã vào phòng. Mở một bài để cả phòng cùng nghe.';

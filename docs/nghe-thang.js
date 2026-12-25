@@ -83,6 +83,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   // o.phong: chủ phòng đang phát bài này. o.luc: vào ngay giây đó.
   async function phat(b, h, cuaDs = false, tuChay = false, o = {}) {
     if (!b?.id) return; if (qt.khach() && !o.phong) return qt.chung().xinYt(b.ten ? b : { ...bai(b.id), ...b, ten: nho.ten[b.id]?.[0] || '' });
+    if (!o.phong && !cuaDs && !tuChay && sangMay.co()) { const t = nho.ten[b.id]; if (che) $('thTat').click(); return sangMay.tiep({ id: b.id, ten: b.ten || t?.[0], caSi: b.kenh || t?.[1] }, o.luc || 0); }   // đang nối máy tính thì máy tính phát: 8D, không quảng cáo
     qt.dungMayNay(); sangMay.dung(); dungNhung(); if (!cuaDs) qt.boTheo(); hang = h || [b];
     const n = x = moiX(b, { cuaDs, tuChay, truoc: x?.id, phong: !!o.phong }), t = nho.ten[b.id]; if (t && CHUA(n.ten)) [n.ten, n.caSi] = t;
     if (nguon !== 'yt') datNguon('yt'); hien(o.phong && che !== 'to' || !che && cuaDs ? 'nho' : che || 'to'); $('thNhac').hidden = true; ve();
@@ -176,6 +177,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   async function tim() {
     const chu = $('thTim').value.trim(); if (!chu) return $('thTim').focus(); $('thTim').blur();
     if (docLinkYT(chu) || laSpotify(chu) || laSoundCloud(chu) || /https?:\/\//.test(chu)) { $('thTim').value = ''; return moLink(chu); }
+    if (nguon !== 'yt' && sangMay.co()) datNguon('yt');      // máy tính tìm được theo tên và phát đủ bài
     if (nguon !== 'yt') { chuKq = ''; $('thNgoai').href = NHA[nguon].tim(chu); $('thNgoai').textContent = `Tìm “${chu}” trên ${NHA[nguon].ten}`; $('thNgoai').hidden = false; return veChu(); }
     const l = ++lan; muc = 'kq'; kq = null; chuLoc = ''; chuKq = 'Đang tìm.'; $('thNgoai').hidden = true; veMuc(); $('thCuon').scrollTop = 0;
     let vi = ''; const pc = await sangMay.tim(chu); if (l !== lan) return;                     // đang nối máy tính thì máy tính tìm hộ, không tốn lượt nào
@@ -290,6 +292,11 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   const luc = () => { const c = cua(); return !c ? 0 : Math.min(c.dai || Infinity, c.luc + (c.chay && !c.dangMo ? Math.min(c.nhung ? 1.2 : .7, (performance.now() - c.moc) / 1000) : 0)); };
   let spApi = null, scKhung = null;
   async function moNhung(m, o2 = {}) {
+    if (!o2.phong && !qt.khach() && sangMay.ghep()) { const l = ++lan; chuKq = 'Đang tìm máy tính của bạn.'; veChu(); const co = await sangMay.doi(); if (l !== lan) return; chuKq = ''; veChu(); if (!co) bao(`Chưa thấy máy tính của bạn nên ${m.uri.startsWith('spotify:') ? 'Spotify chỉ phát thử khoảng 30 giây mỗi bài' : 'bài này chưa có 8D'}.`); }
+    if (!o2.phong && !qt.khach() && /soundcloud\.com\/tracks\//.test(m.uri) && sangMay.co()) {      // một bài SoundCloud: máy tính có bản khớp thì phát luôn ở đó
+      const l = ++lan; chuKq = 'Máy tính đang tìm bài này.'; veChu(); const caSi = m.loai === 'SoundCloud' ? '' : m.loai, b = chonBan(await sangMay.tim(`${m.ten} ${caSi}`.trim()) || [], { ten: m.ten, caSi, dai: 0 }); if (l !== lan) return; chuKq = ''; veChu();
+      if (b) { if (che) $('thTat').click(); return void sangMay.tiep({ id: b.id, ten: b.ten, caSi: b.kenh || caSi }, 0); }
+    }
     if (qt.khach() && !o2.phong) return bao('Đang nghe chung thì chỉ xin được bài YouTube. Bài Spotify, SoundCloud do chủ phòng mở.');
     if (!o2.phong && m.uri.startsWith('spotify:') && sangMay.co() && !/^spotify:(episode|show)/.test(m.uri)) { if (che === 'to') $('thTat').click(); return qt.danhSach().themSpotify({ link: m.link }); }   // có máy tính thì nghe đủ bài, có 8D, khỏi qua khung 30 giây
     qt.dungMayNay(); sangMay.dung(); thoi(); const loai = m.uri.startsWith('spotify:') ? 'sp' : 'sc', o = $('thNhung'), cu = nh?.loai === loai ? nh : null; if (!cu) dungNhung();
@@ -351,17 +358,23 @@ function ngheThang(qt, { bang, sangMay, doi }) {
     $('thTT').textContent = chuKq || trong; $('thTT').hidden = !(chuKq || trong);
   }
   function datNguon(k) {
-    nguon = k; $('thTua').textContent = NHA[k].ten; man.dataset.nguon = k; veNick(); $('thTim').placeholder = NHA[k].go; $('thTim').setAttribute('aria-label', NHA[k].go); $('thMuc').hidden = k !== 'yt'; $('thThem').hidden = k === 'yt'; chuKq = ''; $('thNgoai').hidden = true;
-    if (k !== 'yt') { $('thMo').href = NHA[k].trang; $('thMo').textContent = `Mở ${NHA[k].ten}`; $('thThemChu').textContent = k === 'sp' ? 'Trên điện thoại, Spotify chỉ cho trang khác phát thử khoảng 30 giây mỗi bài. Muốn nghe hết bài thì mở ứng dụng Spotify, hoặc nối với máy tính.' : 'Mở SoundCloud tìm bài, bấm Chia sẻ, sao chép liên kết rồi quay lại đây bấm Dán link.'; }
+    nguon = k; $('thTua').textContent = NHA[k].ten; man.dataset.nguon = k; veNick();  $('thMuc').hidden = k !== 'yt'; $('thThem').hidden = k === 'yt'; chuKq = ''; $('thNgoai').hidden = true;
+    if (k !== 'yt') { $('thMo').href = NHA[k].trang; $('thMo').textContent = `Mở ${NHA[k].ten}`; }
     ve(); k === 'yt' ? veMuc() : (veChu(), veDs());
   }
+  // Chỉ dẫn đổi theo đang nối máy tính hay không
+  function veDan() {
+    const k = nguon, co = sangMay.co() && !qt.khach(), go = co && k !== 'yt' ? `Tên bài hoặc link ${NHA[k].ten}` : NHA[k].go; if ($('thTim').placeholder !== go) { $('thTim').placeholder = go; $('thTim').setAttribute('aria-label', go); }
+    if (k !== 'yt') $('thThemChu').textContent = co ? k === 'sp' ? 'Đã nối máy tính, nghe đủ bài 8D.' : 'Đã nối máy tính, nghe được 8D.' : k === 'sp' ? 'Mỗi bài nghe thử khoảng 30 giây.' : 'Dán link bài hát từ SoundCloud.'; $('thHoi').dataset.hoi = k === 'sc' ? 'sc' : co ? 'spnoi' : 'sp';
+  }
   function ve() {
+    veDan();
     // Cái gì đang phát thì khung của nó luôn hiện, kể cả khi người nghe lật sang mục khác xem
     const n = nh && (nguon !== 'yt' || nh.chay) ? nh : null, khungYt = !n && (nguon === 'yt' || !!x?.chay), ten = n ? n.bai?.ten || n.ten : x && khungYt ? x.ten : nguon === 'yt' ? 'Chọn bài để nghe' : 'Chọn danh sách để nghe';
     $('thTen').textContent = ten; $('thCaSi').textContent = n ? n.bai?.caSi || (n.bai?.ten && n.bai.ten !== n.ten ? n.ten : n.kieu) : x && khungYt ? (x.dangMo ? 'Đang mở trên YouTube' : x.caSi) : '';
     $('thHinh').hidden = $('thNut').hidden = !khungYt; $('thNhung').hidden = !n; man.dataset.khung = n ? 'nhung' : 'yt'; const chay = !!x?.chay;
     $('thPhat').innerHTML = `<svg aria-hidden="true"><use href="#i-${chay ? 'dung' : 'phat'}"/></svg>`; $('thPhat').setAttribute('aria-label', chay ? 'Tạm dừng' : 'Phát');
-    $('thYeu').hidden = !x || !khungYt; $('thKem').hidden = nguon !== 'yt' || qt.khach() || sangMay.co(); $('thKemChu').textContent = sangMay.ghep() ? 'Chưa thấy máy tính của bạn. Bật máy lên, mở ứng dụng Quanh tai là bài đang nghe tự chuyển sang 8D, hết quảng cáo.' : 'Nghe kiểu này có quảng cáo của YouTube và chưa có 8D.'; $('thMay').hidden = sangMay.ghep(); $('thYeu').setAttribute('aria-pressed', !!x && bang.coThich(x.id)); $('thTruoc').disabled = $('thSau').disabled = !x || !!x.phong; $('thNguon').hidden = qt.khach();
+    $('thYeu').hidden = !x || !khungYt; $('thKem').hidden = nguon !== 'yt' || qt.khach() || sangMay.co(); $('thKemChu').textContent = sangMay.ghep() ? 'Chưa thấy máy tính của bạn. Mở Quanh tai trên máy tính là tự chuyển sang 8D.' : 'Có quảng cáo, chưa có 8D.'; $('thMay').hidden = sangMay.ghep(); $('thYeu').setAttribute('aria-pressed', !!x && bang.coThich(x.id)); $('thTruoc').disabled = $('thSau').disabled = !x || !!x.phong; $('thNguon').hidden = qt.khach();
     $('thQua').hidden = !(n && nguon === n.loai && sangMay.co());
     if (n && nguon !== 'yt') { $('thMo').href = n.link; $('thMo').textContent = `Mở trong ${NHA[nguon].ten}`; }
     if (muc === 'thich' || muc === 'qua') veChu(); veDs(); qt.veThanh(); qt.veDs(); doi();

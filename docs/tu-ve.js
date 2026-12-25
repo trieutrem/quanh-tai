@@ -21,9 +21,9 @@ function cheTuVe(qt) {
   const CHU = 'Vẽ một nét quanh đầu rồi nhấc tay ra. Tiếng sẽ bay theo nét đó.';
   function bat() {
     if (cd.duongVe.length >= 4) return bao('Đã đủ bốn đường. Chọn một đường cũ rồi bấm Xóa đường này để vẽ thêm.');
-    dang = true; hinh.classList.add('ve'); $('veMoi').textContent = 'Thôi vẽ'; $('veChu').textContent = CHU; $('veChu').hidden = false; $('meo').classList.add('an'); hinh.scrollIntoView({ block: 'nearest' }); qt.thuc();
+    dang = true; hinh.classList.add('ve'); $('veMoi').textContent = 'Thôi vẽ'; $('veChu').textContent = CHU; $('veChu').hidden = false; hinh.scrollIntoView({ block: 'nearest' }); qt.thuc();
   }
-  function thoi() { if (!dang) return; dang = false; net = null; hinh.onpointermove = null; hinh.classList.remove('ve'); $('veMoi').textContent = 'Tự vẽ'; $('veChu').hidden = true; $('meo').classList.remove('an'); qt.thuc(); }
+  function thoi() { if (!dang) return; dang = false; net = null; hinh.onpointermove = null; hinh.classList.remove('ve'); $('veMoi').textContent = 'Tự vẽ'; $('veChu').hidden = true; qt.thuc(); }
   const lay = e => { const p = qt.duaDiem(e), d = Math.hypot(p.x, p.z); return d > 1 ? { x: p.x / d, z: p.z / d } : p; };
   function bam(e) {
     if (e.button || net) return; e.preventDefault(); net = [lay(e)]; hinh.setPointerCapture(e.pointerId);
@@ -46,9 +46,9 @@ function cheTuVe(qt) {
   $('veMoi').onclick = () => dang ? thoi() : bat();
   $('boVe').onclick = () => { const id = cd.kieu, i = cd.duongVe.findIndex(d => d.id === id), d = cd.duongVe[i]; if (!d) return; cd.duongVe = cd.duongVe.filter(x => x !== d); napDuongVe(cd); qt.doiDuongVe(); bao('Đã xóa đường bay này.', 'Hoàn tác', () => { cd.duongVe = [...cd.duongVe.slice(0, i), d, ...cd.duongVe.slice(i)].slice(0, 4); napDuongVe(cd); qt.doiDuongVe(id); }); };
   return { dang: () => dang, bam, thoi, ve(g, { cx, cy, P }) {
-    g.beginPath(); g.arc(cx, cy, P, 0, 7); g.lineWidth = 1.5; g.strokeStyle = '#8b5784'; g.setLineDash([5, 7]); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(cx, cy, P, 0, 7); g.lineWidth = 1.5; g.strokeStyle = Mau.duong; g.setLineDash([5, 7]); g.stroke(); g.setLineDash([]);
   }, veNet(g, { cx, cy, P }) {                                // nét đang vẽ nằm trên cái đầu, nối bằng đường cong cho mượt
     if (!net) return; const x = i => cx + net[i].x * P, y = i => cy + net[i].z * P, n = net.length - 1;
-    g.beginPath(); g.moveTo(x(0), y(0)); for (let i = 1; i < n; i++) g.quadraticCurveTo(x(i), y(i), (x(i) + x(i + 1)) / 2, (y(i) + y(i + 1)) / 2); g.lineTo(x(n), y(n)); g.lineWidth = 6; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fbeaf0'; g.stroke();
+    g.beginPath(); g.moveTo(x(0), y(0)); for (let i = 1; i < n; i++) g.quadraticCurveTo(x(i), y(i), (x(i) + x(i + 1)) / 2, (y(i) + y(i + 1)) / 2); g.lineTo(x(n), y(n)); g.lineWidth = 6; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = Mau.chu; g.stroke();
   } };
 }

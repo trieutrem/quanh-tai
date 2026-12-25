@@ -129,7 +129,7 @@ function cheThuGiong(qt, hat) {
   function ve() {
     const r = rec?.bai === qt.dang ? rec : null, d = r?.diem;
     $('thuBat').hidden = !!r && !thu; $('thuBat').textContent = thu ? 'Dừng thu' : 'Thu giọng của mình'; $('mucThuKhung').hidden = !thu; $('thuXong').hidden = !r || !!thu;
-    if (!thu) $('thuChu').textContent = r ? `Bản thu dài ${gio(r.den - r.tu)}.` : 'Đeo tai nghe rồi bấm. Bài phát từ đầu, micro thu giọng bạn. Đang chọn đoạn lặp thì chỉ thu đoạn đó.';
+    if (!thu) $('thuChu').textContent = r ? `Bản thu dài ${gio(r.den - r.tu)}.` : '';
     if (!r) return;
     $('thuNghe').textContent = nghe ? 'Dừng nghe lại' : 'Nghe lại'; $('thuNghe').disabled = $('thuLuu').disabled = !r.sach;
     $('thuTo').value = r.to; toDay($('thuTo')); $('thuTo-o').textContent = `${Math.round(r.to * 100)}%`;

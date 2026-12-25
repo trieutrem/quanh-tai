@@ -298,7 +298,7 @@ function cheTiengNen(qt) {
     im: co => ra?.gain.setTargetAtTime(co ? 0 : 1, qt.ctx.currentTime, .15),
     muc: () => bo && banRon.has('nen') ? [mucRaThang(bo.muc[0]), mucRaThang(bo.muc[1])] : [0, 0],
     ve(t, { g, cx, cy, P }) {
-      g.lineWidth = 1.5; g.strokeStyle = '#8b5784'; g.beginPath(); g.arc(cx, cy, P, 0, 7); g.stroke();
+      g.lineWidth = 1.5; g.strokeStyle = Mau.duong; g.beginPath(); g.arc(cx, cy, P, 0, 7); g.stroke();
       qt.veDau(P * .3); qt.veHuong();
       KHOA.forEach((k, i) => {
         const n = tt[k], X = cx + n.x * P, Y = cy + n.z * P, to = n.bat && n.nguon ? mucRaThang(bo.muc[i + 2] * 1.5) : 0, r0 = P * .055 + 8;
@@ -306,11 +306,11 @@ function cheTiengNen(qt) {
         const r = r0 * (.8 + n.to * .5) * (1 + (qt.itChuyenDong.matches ? 0 : m[i]) * .22);
         n.nut.style.transform = `translate(${X}px, ${Y}px)`;
         n.nut.setAttribute('aria-label', `${TIENG_NEN[k].ten}, ${qt.huong({ x: n.x, z: n.z })}`);
-        if (n.bat) { qt.elip(X, Y, r + 5, r + 5, '#43163f'); qt.elip(X, Y, r, r, qt.mauBen(n.x)); qt.elip(X, Y, r * .36, r * .36, '#310f2e'); }
-        else { g.beginPath(); g.arc(X, Y, r, 0, 7); g.fillStyle = '#43163f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#a0709a'; g.stroke(); }
+        if (n.bat) { qt.elip(X, Y, r + 5, r + 5, Mau.nen); qt.elip(X, Y, r, r, qt.mauBen(n.x)); qt.elip(X, Y, r * .36, r * .36, Mau.nenSau); }
+        else { g.beginPath(); g.arc(X, Y, r, 0, 7); g.fillStyle = Mau.nen; g.fill(); g.lineWidth = 2; g.strokeStyle = Mau.vien; g.stroke(); }
         g.font = '600 15px Signika, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#43163f'; g.strokeText(TIENG_NEN[k].ten, X, Y + r + 16);
-        g.fillStyle = n.bat ? '#fbeaf0' : '#d5aecb'; g.fillText(TIENG_NEN[k].ten, X, Y + r + 16);
+        g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = Mau.nen; g.strokeText(TIENG_NEN[k].ten, X, Y + r + 16);
+        g.fillStyle = n.bat ? Mau.chu : Mau.chuMo; g.fillText(TIENG_NEN[k].ten, X, Y + r + 16);
       });
     },
   };

@@ -10,11 +10,11 @@ Có gì trong này:
 
 - Nghe nhạc 8D từ file trên máy, giọng hát và nhạc nền bay riêng được. Tự vẽ đường bay cũng được, hoặc cho bay theo nhịp bài.
 - Lưu bài thành file 8D (M4A hoặc WAV) để mở ở máy nào cũng nghe được.
-- Danh sách phát, thêm cả thư mục, ảnh bìa, lời chạy theo nhạc từ file `.lrc`, chỉnh âm sắc năm dải.
+- Danh sách phát để chung file nhạc và bài trên YouTube, thêm cả thư mục, ảnh bìa, lời chạy theo nhạc từ file `.lrc`, chỉnh âm sắc năm dải.
 - Tiếng nền để ngủ hoặc học bài: mưa, quán cà phê, quạt máy, ve kêu. Kéo từng chấm quanh đầu để đổi chỗ.
 - Tập hát: giảm giọng ca sĩ, đổi tông, lặp lại đoạn khó, thu giọng mình rồi nghe lại và xem hát đúng nốt được bao nhiêu.
 - Nghe chung: tạo phòng, đưa mã KT- cho bạn bè nhập, mọi người nghe cùng một giây của bài hát. Bạn bè xin bài và thả biểu cảm được.
-- YouTube trên điện thoại: ứng dụng trên máy tính của bạn mở bài rồi gửi tiếng 8D sang trang web ở điện thoại. Máy tính phải đang bật.
+- YouTube: tìm và nghe 8D ngay trong ứng dụng Windows. Muốn nghe trên điện thoại thì nhập mã KT-, ứng dụng mở bài trên máy tính rồi gửi tiếng 8D sang trang web ở điện thoại. Máy tính phải đang bật.
 - Bịt mắt bắt muỗi: nghe tiếng vo ve rồi đập đúng hướng.
 - Riêng trên Windows: cửa sổ nhỏ nổi trên màn hình, phím tắt dùng được khi đang ở chương trình khác, mở cùng Windows.
 

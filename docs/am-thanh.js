@@ -83,7 +83,8 @@ class May8D {
     this.dau[0].c.buffer = vang; this.dau[1].g.gain.value = 0; this.dangDung = 0;
     const chan = new AudioWorkletNode(ctx, 'quanh-tai-chan', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
     this.volume.gain.value = cd.volume ** 2;
-    this.loi.connect(this.volume, 0); this.volume.connect(chan).connect(ctx.destination);
+    this.chan = chan; this.loa = ctx.createGain();
+    this.loi.connect(this.volume, 0); this.volume.connect(chan).connect(this.loa).connect(ctx.destination);
   }
 
   // Từ cài đặt của giao diện sang tham số của lõi
@@ -91,6 +92,10 @@ class May8D {
     return { giay: cd.giay, chieu: cd.chieu, rong: cd.rong, vang: cd.vang / 100, bass: 10 ** (cd.bass / 20), bat: cd.bat, lop: cd.lop, dung: !!cd.dung, phong: PHONG[cd.phong], giong: cd.giong ?? 1 };
   }
   gui(m) { this.loi.port.postMessage(m); }
+
+  // Gửi tiếng 8D sang máy khác (nghe-youtube.js). Loa máy này tắt riêng được, bên kia vẫn nghe.
+  layLuong() { if (!this.ra) { this.ra = this.ctx.createMediaStreamDestination(); this.chan.connect(this.ra); } return this.ra.stream.getAudioTracks()[0]; }
+  datLoa(co) { this.loa.gain.setTargetAtTime(co ? 1 : 0, this.ctx.currentTime, .02); }
 
   datKieu(kieu) { this.gui({ kieu }); }
   datLop(lop) { this.lop = lop; this.gui({ lop }); }

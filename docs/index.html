@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Quanh tai</title>
-<meta name="claude:search" content="Trình nghe nhạc 8D bằng tiếng Việt. Người nghe thêm file nhạc của mình, đeo tai nghe và nghe tiếng bay vòng quanh đầu. Màn hình tím mận vẽ một cái đầu đeo tai nghe nhìn từ trên xuống, chấm tròn là nơi tiếng đang phát và có thể kéo đi. Có thể cho giọng hát và nhạc nền bay riêng, trộn tiếng mưa, quán cà phê, quạt, ve kêu để ngủ hoặc học bài, tập hát (giảm giọng ca sĩ, đổi tông, lặp đoạn), nghe chung với bạn bè qua link, chơi bịt mắt bắt muỗi. Còn gọi là 8D audio player, spatial audio, binaural music player.">
+<meta name="claude:search" content="Trình nghe nhạc 8D bằng tiếng Việt. Người nghe thêm file nhạc của mình, đeo tai nghe và nghe tiếng bay vòng quanh đầu. Màn hình tím mận vẽ một cái đầu đeo tai nghe nhìn từ trên xuống, chấm tròn là nơi tiếng đang phát và có thể kéo đi. Có thể cho giọng hát và nhạc nền bay riêng, trộn tiếng mưa, quán cà phê, quạt, ve kêu để ngủ hoặc học bài, tập hát (giảm giọng ca sĩ, đổi tông, lặp đoạn), nghe chung với bạn bè qua mã phòng, nghe YouTube trên điện thoại nhờ máy tính, chơi bịt mắt bắt muỗi. Còn gọi là 8D audio player, spatial audio, binaural music player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#43163f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2343163f'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23fbeaf0' stroke-width='2.5'/%3E%3Ccircle cx='8.5' cy='9.5' r='4.5' fill='%236fc3ff'/%3E%3Ccircle cx='23.5' cy='22.5' r='4.5' fill='%23ff6b5e'/%3E%3C/svg%3E">
@@ -47,7 +47,7 @@
 
 <main>
   <section class="san" aria-label="Vị trí của tiếng quanh đầu">
-    <div class="hinh" id="hinh" data-cho="nhac nen chung muoi">
+    <div class="hinh" id="hinh" data-cho="nhac yt nen chung muoi">
       <canvas id="ve" aria-hidden="true"></canvas>
       <button id="cham" role="slider" aria-label="Vị trí của tiếng, kéo hoặc dùng phím mũi tên trái phải" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="phía trước"></button>
     </div>
@@ -55,9 +55,9 @@
     <p class="meo" data-cho="nen" hidden>Chạm vào chấm để bật hoặc tắt, kéo để đổi chỗ. Càng gần đầu nghe càng rõ.</p>
     <p class="meo" data-cho="hat" hidden>Chạm vào sóng nhạc để tua, kéo để chọn đoạn cần lặp lại.</p>
     <div class="muoi" data-cho="muoi" hidden><p id="muoiChu" role="status"></p><button id="muoiBat" class="chinh"></button></div>
-    <p class="meo" id="meo" data-cho="nhac chung">Đeo tai nghe đúng bên trái, phải. Kéo chấm tròn để tự đưa tiếng đi.</p>
+    <p class="meo" id="meo" data-cho="nhac yt chung">Đeo tai nghe đúng bên trái, phải. Kéo chấm tròn để tự đưa tiếng đi.</p>
     <p class="meo" id="nghenen" hidden></p>
-    <div class="bay" data-cho="nhac chung">
+    <div class="bay" data-cho="nhac yt chung">
       <div class="chon" role="radiogroup" aria-label="Kiểu bay" id="kieu"></div>
       <button id="giu" class="phu" aria-pressed="false">Dừng xoay</button>
       <button id="chieu" class="phu">Đổi chiều</button>
@@ -71,7 +71,32 @@
       <p class="trong" id="trong">Kéo file nhạc thả vào đây, hoặc bấm Thêm nhạc. File nằm trên máy bạn, không tải lên đâu cả.</p>
     </section>
 
-    <section class="chinh-am" data-cho="nhac">
+    <section class="bang" data-cho="yt" hidden>
+      <h2>YouTube</h2>
+      <div id="ytXa" class="khoi">
+        <p id="ytNgoai" hidden>Phần này cần mở ở <a id="ytNgoaiLink" target="_blank" rel="noopener">trang web Quanh tai</a>.</p>
+        <div id="ytChua" class="khoi">
+          <p>Nghe YouTube trên điện thoại, không quảng cáo, khóa máy vẫn nghe tiếp.</p>
+          <p>Máy tính của bạn mở bài rồi gửi tiếng sang đây, nên máy tính phải bật. Trên máy tính, mở <a id="ytTai" target="_blank" rel="noopener">ứng dụng Quanh tai</a> (bản 2.4.0 trở lên), vào YouTube, bấm Cho điện thoại nghe rồi nhập mã hiện ra vào ô này.</p>
+        </div>
+        <div class="hang" id="ytVao"><label class="o o-ma">KT-<input id="ytNhap" aria-label="Mã trên máy tính, 8 ký tự sau chữ KT-" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button id="ytNoi" class="chinh">Nối máy tính</button></div>
+        <div class="hang" id="ytTimKhung"><input id="ytTim" class="o" type="search" enterkeyhint="search" placeholder="Tên bài hoặc link YouTube" aria-label="Tên bài hoặc link YouTube" autocomplete="off"><button id="ytTimNut" class="chinh">Tìm</button></div>
+        <p id="ytTT" role="status"></p>
+        <button id="ytThu" class="phu">Nối lại</button>
+        <ol id="ytDs"></ol>
+        <button id="ytQuen" class="chu">Ngắt khỏi máy tính này</button>
+      </div>
+      <div id="ytMay" class="khoi" hidden>
+        <button id="ytMo" class="phu">Mở YouTube trên máy này</button>
+        <h3>Nghe trên điện thoại</h3>
+        <p id="ytMayChu" role="status"></p>
+        <div id="ytMa" class="khoi"><p class="ma" id="ytMaChu"></p>
+          <div class="hang"><button id="ytChep" class="phu">Chép link cho điện thoại</button><button id="ytDoi" class="phu">Đổi mã</button></div></div>
+        <button id="ytBat" class="chinh"></button>
+      </div>
+    </section>
+
+    <section class="chinh-am" data-cho="nhac yt">
       <div class="dau">
         <h2>Chỉnh tiếng</h2>
         <button id="macDinh" class="chu">Về mặc định</button>
@@ -117,10 +142,11 @@
       <h2>Nghe chung</h2>
       <p id="chungChu" role="status"></p>
       <p id="chungNgoai" hidden>Phần này cần mở ở <a id="ngoaiLink" target="_blank" rel="noopener">trang web Quanh tai</a> hoặc trong ứng dụng.</p>
-      <div class="hang" id="chungLink" hidden><input id="linkPhong" class="o" readonly aria-label="Link phòng"><button id="chepLink" class="chinh">Chép link</button></div>
+      <div id="chungLink" class="khoi" hidden><p class="ma" id="maPhong"></p>
+        <div class="hang"><button id="chepMa" class="chinh">Chép mã</button><button id="chepLink" class="phu">Chép link</button></div></div>
       <button id="phatLuon" class="phu" hidden>Phát luôn, không đợi</button>
       <button id="taoPhong" class="chinh">Tạo phòng</button>
-      <div class="hang" id="chungVao"><input id="nhapPhong" class="o" placeholder="Dán link bạn bè gửi" aria-label="Link phòng của bạn bè" autocomplete="off" spellcheck="false"><button id="vaoPhong" class="phu">Vào phòng</button></div>
+      <div class="hang" id="chungVao"><label class="o o-ma">KT-<input id="nhapPhong" aria-label="Mã phòng, 8 ký tự sau chữ KT-" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button id="vaoPhong" class="phu">Vào phòng</button></div>
       <button id="vaoMoi" class="chinh" hidden>Vào phòng</button>
       <button id="roiPhong" class="phu" hidden></button>
       <p class="mo-ta">File nhạc gửi thẳng sang máy bạn bè và không được lưu lại ở đâu. Hai máy nối thẳng với nhau nên biết địa chỉ mạng của nhau.</p>
@@ -172,6 +198,7 @@
 <script src="bat-muoi.js"></script>
 <script src="tap-hat.js"></script>
 <script src="nghe-chung.js"></script>
+<script src="nghe-youtube.js"></script>
 <script src="ung-dung.js"></script>
 </body>
 </html>

@@ -6,9 +6,31 @@
 */
 const TRANG_WEB = 'https://trieutrem.github.io/quanh-tai/';
 
+// Mã 10 ký tự: KT, rồi 8 chữ và số ngẫu nhiên. Bỏ I, L, O, 0, 1 vì đọc cho nhau nghe hay nhầm.
+const MA = {
+  CHU: 'ABCDEFGHJKMNPQRSTUVWXYZ23456789',
+  moi() { for (;;) { const s = Array.from(crypto.getRandomValues(new Uint32Array(8)), v => MA.CHU[v % 31]).join(''); if (/\d/.test(s) && /[A-Z]/.test(s)) return `KT-${s}`; } },
+  // Tìm mã trong thứ người dùng gõ hoặc dán vào: mã trần, link, hay cả câu nhắn có mã
+  doc(s) {
+    const m = /(?:^|[^a-z0-9])KT-([a-z0-9]{8})(?![a-z0-9])/i.exec(s) || /^\s*KT([a-z0-9]{8})\s*$/i.exec(s);
+    return m ? `KT-${m[1].toUpperCase()}` : (/phong=([a-z0-9]{10})\s*$/.exec(s) || [])[1] || '';   // dòng sau: link của bản 2.3.0
+  },
+  // Ô nhập: chữ KT- in sẵn bên ngoài, người dùng chỉ gõ 8 ký tự sau
+  o(o, nut) {
+    o.oninput = () => { const v = o.value, m = MA.doc(v); o.value = m.startsWith('KT-') ? m.slice(3) : /phong=/.test(v) ? v : v.replace(/^\s*KT\s*-/i, '').replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 8); };
+    o.onkeydown = e => { if (e.key === 'Enter') nut.click(); };
+    return () => MA.doc(/phong=/.test(o.value) ? o.value : `KT-${o.value}`);
+  },
+};
+async function chepChu(chu) {
+  try { await navigator.clipboard.writeText(chu); return true; } catch { /* trang không được phép thì thử cách cũ */ }
+  const o = document.createElement('textarea'); o.value = chu; o.style.cssText = 'position:fixed;opacity:0'; document.body.append(o); o.select();
+  const duoc = document.execCommand('copy'); o.remove(); return duoc;
+}
+
 // Người chuyển lời lúc hai máy chưa nối được với nhau
 class TongDai {
-  constructor(id, khiTin) { this.id = id; this.khiTin = khiTin; this.the = Math.random().toString(36).slice(2); this.dongRoi = false; }
+  constructor(id, khiTin, the) { this.id = id; this.khiTin = khiTin; this.the = the || Math.random().toString(36).slice(2); this.dongRoi = false; }
   mo() {
     return new Promise((ok, loi) => {
       const ws = this.ws = new WebSocket(`wss://0.peerjs.com/peerjs?key=peerjs&id=${this.id}&token=${this.the}&version=1.5.4`), het = setTimeout(() => { loi(new Error('cham')); ws.close(); }, 12000);
@@ -19,16 +41,24 @@ class TongDai {
         else if (m.type === 'ID-TAKEN' || m.type === 'ERROR') { clearTimeout(het); loi(new Error(m.type)); }
         else this.khiTin(m);
       };
-      ws.onclose = () => { clearTimeout(het); clearInterval(this.nhip); loi(new Error('dut')); if (vao && !this.dongRoi) setTimeout(() => this.dongRoi || this.mo().catch(() => {}), 3000); };
+      ws.onclose = () => { clearTimeout(het); clearInterval(this.nhip); loi(new Error('dut')); if (vao && !this.dongRoi) setTimeout(() => this.moLai(), 3000); };
     });
   }
+  moLai() { if (!this.dongRoi) this.mo().catch(() => setTimeout(() => this.moLai(), 6000)); }   // rớt mạng thì thử tới khi có lại
   gui(type, dst, payload) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify({ type, dst, payload })); }
   dong() { this.dongRoi = true; clearInterval(this.nhip); this.ws?.close(); }
 }
 
-// Một đường nối thẳng giữa hai máy: tin là lời nhắn ngắn, file là nhạc
+// Tiếng gửi thẳng mặc định là một kênh, 32 kbps. Đổi thành hai kênh, 256 kbps, không thì mất hết 8D.
+const tiengDep = sdp => {
+  const so = (/a=rtpmap:(\d+) opus\/48000/i.exec(sdp) || [])[1];
+  return so ? sdp.replace(new RegExp(`(a=fmtp:${so} )([^\\r\\n]*)`), (d, dau, t) => dau + t.split(';').filter(x => x && !/stereo|maxaverage/.test(x)).concat('stereo=1', 'sprop-stereo=1', 'maxaveragebitrate=256000').join(';')) : sdp;
+};
+
+// Một đường nối thẳng giữa hai máy: tin là lời nhắn ngắn, file là nhạc.
+// tieng (nghe-youtube.js): 'nhan' là chờ nhận tiếng, còn là một luồng tiếng thì gửi luồng đó đi.
 class DayNoi {
-  constructor(dai, ban, khi, chuDong) {
+  constructor(dai, ban, khi, chuDong, tieng) {
     this.dai = dai; this.ban = ban; this.khi = khi; this.cho = []; this.xong = false;
     this.ma = `dc_${Math.random().toString(36).slice(2, 12)}`;
     const pc = this.pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] });
@@ -38,6 +68,7 @@ class DayNoi {
       if (pc.connectionState === 'failed' || pc.connectionState === 'closed') this.mat();
       else if (pc.connectionState === 'disconnected') this.henMat = setTimeout(() => this.mat(), 8000);
     };
+    if (tieng === 'nhan') { pc.addTransceiver('audio', { direction: 'recvonly' }); pc.ontrack = e => khi.tieng(e.track, e.receiver); } else if (tieng) pc.addTrack(tieng);
     const nhanKenh = c => {
       c.binaryType = 'arraybuffer'; this[c.label] = c;
       c.onmessage = e => typeof e.data === 'string' ? khi.tin(JSON.parse(e.data)) : khi.khuc(e.data);
@@ -48,14 +79,15 @@ class DayNoi {
   }
   // Máy chủ PeerJS chỉ chuyển những tin đúng khuôn của nó, sai khuôn là nó cắt đường dây
   bao(type, them) { this.dai.gui(type, this.ban, { ...them, type: 'data', connectionId: this.ma }); }
-  async chao() { await this.pc.setLocalDescription(await this.pc.createOffer()); this.bao('OFFER', { sdp: this.pc.localDescription, label: this.ma, reliable: true, serialization: 'binary' }); }
+  async dat(m) { await this.pc.setLocalDescription({ type: m.type, sdp: tiengDep(m.sdp) }); }
+  async chao() { await this.dat(await this.pc.createOffer()); this.bao('OFFER', { sdp: this.pc.localDescription, label: this.ma, reliable: true, serialization: 'binary' }); }
   async nhan({ type, payload }) {
     const { pc } = this;
     try {
       if (type === 'CANDIDATE') { if (!pc.remoteDescription) return void this.cho.push(payload.candidate); await pc.addIceCandidate(payload.candidate); return; }
       await pc.setRemoteDescription(payload.sdp);
       for (const c of this.cho.splice(0)) await pc.addIceCandidate(c);
-      if (type === 'OFFER') { await pc.setLocalDescription(await pc.createAnswer()); this.ma = payload.connectionId; this.bao('ANSWER', { sdp: pc.localDescription }); }
+      if (type === 'OFFER') { await this.dat(await pc.createAnswer()); this.ma = payload.connectionId; this.bao('ANSWER', { sdp: pc.localDescription }); }
     } catch (e) { console.warn('Nối máy:', e); }
   }
   gui(m) { if (this.tin?.readyState === 'open') this.tin.send(JSON.stringify(m)); }
@@ -63,19 +95,17 @@ class DayNoi {
 }
 
 function cheNgheChung(qt) {
-  const { $, app } = qt, CHU = 'abcdefghjkmnpqrstuvwxyz23456789', TOI_DA = 8;
+  const { $ } = qt, TOI_DA = 8;
   const dungDuoc = window.top === window && !!window.RTCPeerConnection;     // trang nhúng trong claude.ai không được mở kết nối
   let phong = null, moi = '';                                               // moi: mã phòng trong link vừa mở
-  const maMoi = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), v => CHU[v % CHU.length]).join('');
   const linkCua = ma => `${/^https?:$/.test(location.protocol) ? location.origin + location.pathname : TRANG_WEB}#phong=${ma}`;
-  const docMa = s => (/(?:phong=)?([a-z0-9]{10})\s*$/.exec(s.trim().toLowerCase()) || [])[1] || '';
   const treMay = () => (qt.au === qt.truc && qt.ctx ? (qt.ctx.outputLatency || qt.ctx.baseLatency || 0) + qt.treChen : 0);
   const khach = () => !!phong && !phong.chu;
 
   // ================= Chủ phòng =================
   async function tao() {
     if (phong) return;
-    const p = phong = { chu: true, ma: maMoi(), ds: new Map(), chu_: 'Đang mở phòng' }; ve();
+    const p = phong = { chu: true, ma: MA.moi(), ds: new Map(), chu_: 'Đang mở phòng' }; ve();
     p.dai = new TongDai(`quanh-tai-${p.ma}`, m => {
       if (m.type === 'OFFER') {
         if (p.ds.size >= TOI_DA) return p.dai.gui('ANSWER', m.src, { sdp: { type: 'answer', sdp: 'day' }, type: 'data', connectionId: m.payload.connectionId });
@@ -136,13 +166,13 @@ function cheNgheChung(qt) {
 
   // ================= Khách =================
   async function vao(ma) {
-    if (phong || !ma) return ma ? undefined : qt.bao('Link này không có mã phòng. Bạn chép lại cả link nhé.');
-    qt.ngungTab(); qt.dungNhac(); qt.moMay();                              // mở loa ngay trong lần chạm này, lát nữa bài mới tự phát được
+    if (phong || !ma) return ma ? undefined : qt.bao('Mã phòng có đủ 8 ký tự sau chữ KT-. Bạn xem lại mã nhé.');
+    $('bao').hidden = true; qt.thoiXa(); qt.ngungTab(); qt.dungNhac(); qt.moMay();                              // mở loa ngay trong lần chạm này, lát nữa bài mới tự phát được
     const p = phong = { chu: false, ma, kho: new Map(), do_: [], moc: [], mau: [], lech: null, bu: .05, nghi: 0, chinh: 0, so: 0, chu_: 'Đang tìm phòng' }; ve();
     let gom = null, chuId = `quanh-tai-${ma}`;
     const hong = chu => { if (phong !== p) return; dong(); qt.bao(chu); };
-    p.dai = new TongDai(`quanh-tai-k-${maMoi()}`, m => {
-      if (m.type === 'EXPIRE' && !p.mo) return hong('Phòng này không còn mở.');
+    p.dai = new TongDai(`quanh-tai-k-${MA.moi()}`, m => {
+      if (m.type === 'EXPIRE' && !p.mo) return hong(/^KT/.test(ma) ? `Không thấy phòng ${ma}. Xem lại mã, hoặc chủ phòng đã đóng phòng.` : 'Phòng này không còn mở.');
       if (m.src !== chuId) return;
       if (m.payload?.sdp?.sdp === 'day') return hong('Phòng đã đủ người.');
       p.day?.nhan(m);
@@ -213,10 +243,10 @@ function cheNgheChung(qt) {
   function veTin() {
     const p = phong; let chu = '';
     if (!dungDuoc) chu = '';
-    else if (!p) chu = moi ? 'Bạn được mời vào nghe chung. Đeo tai nghe rồi bấm Vào phòng.' : 'Tạo phòng rồi gửi link cho bạn bè. Bạn phát bài nào, mọi người nghe đúng giây đó của bài. Bạn bè mở link là nghe được, không cần cài gì.';
+    else if (!p) chu = moi ? `Bạn được mời vào phòng ${/^KT/.test(moi) ? moi : 'nghe chung'}. Đeo tai nghe rồi bấm Vào phòng.` : 'Tạo phòng rồi đưa mã cho bạn bè. Bạn phát bài nào, mọi người nghe đúng giây đó của bài.';
     else if (p.chu) {
       const n = cacKhach().length, t = cacKhach().filter(k => k.tien !== null).map(k => k.tien);
-      chu = !p.san ? p.chu_ : !n ? 'Phòng đã mở. Gửi link này cho bạn bè, ai vào sẽ nghe cùng bạn.' : `Có ${n} người đang nghe cùng bạn.`;
+      chu = !p.san ? p.chu_ : !n ? 'Phòng đã mở. Bạn bè mở Quanh tai, vào Nghe chung rồi nhập mã này. Gửi link thì họ bấm vào là tới luôn.' : `Có ${n} người đang nghe cùng bạn.`;
       if (n && t.length) chu += ` Đang gửi bài sang, ${Math.round(Math.min(...t) * 100)}%.`;
       if (n && qt.tab) chu += ' Tiếng lấy từ YouTube và trang web khác không gửi sang phòng được, bạn phát bài trong danh sách nhé.';
     } else if (!p.mo) chu = p.chu_;
@@ -230,22 +260,19 @@ function cheNgheChung(qt) {
     const p = phong;
     veTin();
     $('chungNgoai').hidden = dungDuoc; $('taoPhong').hidden = !dungDuoc || !!p || !!moi; $('phatLuon').hidden = !p?.dangCho;
-    $('chungLink').hidden = !p?.chu || !p.san; if (p?.chu) $('linkPhong').value = linkCua(p.ma);
+    $('chungLink').hidden = !p?.chu || !p.san; if (p?.chu) $('maPhong').textContent = p.ma;
     $('chungVao').hidden = !dungDuoc || !!p || !!moi; $('vaoMoi').hidden = !dungDuoc || !!p || !moi;
     $('roiPhong').hidden = !p; $('roiPhong').textContent = p?.chu ? 'Đóng phòng' : 'Rời phòng';
     $('che-chung').parentElement.classList.toggle('dang-mo', !!p);
     qt.veThanh();
   }
   $('taoPhong').onclick = tao; $('roiPhong').onclick = dong; $('phatLuon').onclick = () => phong?.phatLuon?.();
-  $('vaoPhong').onclick = () => vao(docMa($('nhapPhong').value)); $('nhapPhong').onkeydown = e => { if (e.key === 'Enter') $('vaoPhong').click(); };
+  const maNhap = MA.o($('nhapPhong'), $('vaoPhong')); $('vaoPhong').onclick = () => vao(maNhap());
   $('vaoMoi').onclick = () => vao(moi);
   $('ngoaiLink').href = TRANG_WEB;
-  $('chepLink').onclick = async () => {
-    const o = $('linkPhong'); let duoc = false;
-    try { await navigator.clipboard.writeText(o.value); duoc = true; } catch { o.focus(); o.select(); duoc = document.execCommand('copy'); }
-    qt.bao(duoc ? 'Đã chép link phòng.' : 'Chưa chép được, bạn bôi đen link rồi chép tay nhé.');
-  };
-  const docLink = () => { moi = dungDuoc ? docMa((/^#phong=(.*)$/.exec(location.hash) || [])[1] || '') : ''; return !!moi; };
+  $('chepMa').onclick = async () => qt.bao(await chepChu(phong.ma) ? 'Đã chép mã phòng.' : `Chưa chép được, mã phòng là ${phong.ma}.`);
+  $('chepLink').onclick = async () => qt.bao(await chepChu(linkCua(phong.ma)) ? 'Đã chép link phòng.' : `Chưa chép được, bạn gửi mã ${phong.ma} nhé.`);
+  const docLink = () => { moi = dungDuoc && /^#phong=/.test(location.hash) ? MA.doc(location.hash) : ''; return !!moi; };
 
   return {
     ten: 'Nghe chung', cho, khach, docLink, veTin: ve, vao: () => ve(), chuPhong: () => !!phong?.chu, xem: () => phong,

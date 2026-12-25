@@ -17,7 +17,7 @@ function cheDanhSach(qt) {
   const dangXem = () => { const t = tron(tim).split(/\s+/).filter(Boolean), ds = cua(xem); return t.length ? ds.filter(b => { const s = tron(`${b.ten} ${b.caSi}`); return t.every(x => s.includes(x)); }) : ds; };
 
   // ---- Ảnh bìa ----
-  const url = new WeakMap(), urlAnh = b => { if (b?.yt && !b.anh) return `https://i.ytimg.com/vi/${b.yt}/mqdefault.jpg`; if (!b?.anh) return ''; if (!url.has(b.anh)) url.set(b.anh, URL.createObjectURL(b.anh)); return url.get(b.anh); };
+  const url = new WeakMap(), urlAnh = b => { if (b?.yt && !b.anh) return `https://i.ytimg.com/vi/${b.yt}/mqdefault.jpg`; if (!b?.anh) return ''; if (typeof b.anh === 'string') return b.anh; if (!url.has(b.anh)) url.set(b.anh, URL.createObjectURL(b.anh)); return url.get(b.anh); };
   function veBia(o, b) {                                    // không có ảnh thì hiện chữ đầu của tên bài
     const u = urlAnh(b); o.hidden = !b; if (!b || o.dataset.u === (u || b.ten)) return;
     o.dataset.u = u || b.ten; o.style.backgroundImage = u ? `url("${u}")` : ''; o.textContent = u ? '' : (/[\p{L}\p{N}]/u.exec(b.ten) || ['?'])[0].toUpperCase();
@@ -86,7 +86,7 @@ function cheDanhSach(qt) {
       !co && { chu: 'Thêm vào Tất cả bài', async lam() { await catYt(t); bao(`Đã thêm ${t.ten}. Bài nằm ở mục Nghe nhạc.`); } },
       ...dsp.map(d => ({ chu: `Thêm vào ${d.ten}`, async lam() { them(await catYt(t), d); } })),
       { chu: 'Thêm vào danh sách mới', async lam() { const ten = await hoiChu('Tên danh sách mới', '', 'Tạo'); if (!ten) return; const b = await catYt(t); await taoMoi([b.id], ten); bao(`Đã tạo ${ten}. Danh sách nằm ở mục Nghe nhạc.`); } },
-      (qt.app || qt.cuaDs) && !qt.khach() && !qt.chung().chuPhong() && qt.dang?.yt !== t.id && { chu: 'Phát kế tiếp', ke: true, lam() { const b = co || taoYt(t); qt.hangDoi = [...qt.hangDoi.filter(x => x.yt !== t.id), b]; bao(`Hết bài này sẽ tới ${t.ten}.`); } },
+      (qt.app || qt.cuaDs) && !qt.khach() && qt.dang?.yt !== t.id && { chu: 'Phát kế tiếp', ke: true, lam() { const b = co || taoYt(t); qt.hangDoi = [...qt.hangDoi.filter(x => x.yt !== t.id), b]; bao(`Hết bài này sẽ tới ${t.ten}.`); } },
     ], t.ten);
   }
   // Danh sách từ Spotify (spotify-ds.js): tạo một danh sách phát, tìm được bài nào trên YouTube thì thêm ngay bài đó
@@ -95,7 +95,7 @@ function cheDanhSach(qt) {
   $('spDung').onclick = () => { if (sp) sp.dung = true; };
   async function themSpotify(nguon) {
     if (sp) return bao('Đang lấy một danh sách khác. Chờ xong hoặc bấm Dừng đã nhé.');
-    if (qt.khach()) return bao('Bạn đang nghe chung. Rời phòng rồi mới mở nhạc của mình được.');
+    if (qt.khach()) return bao('Đang nghe chung thì chủ phòng chọn bài. Rời phòng rồi mở nhạc của mình nhé.');
     const p = sp = { dung: false }, thuTu = new Map(); let d = null, toi = 0, tong = 0, hang = Promise.resolve();
     // Phát bài đầu danh sách. Bài đầu chưa thấy mà đã có hai bài khác thì thôi khỏi chờ nó.
     const phatDau = b => { if (p.phat || !b) return; p.phat = true; if (tong === 1 || qt.au.paused && !qt.webTin?.chay && !qt.xaDang?.chay && $('manYt').hidden) qt.phatBai(b, { ds: d?.id || '' }); };

@@ -60,7 +60,7 @@ function cheChinhThem(qt) {
     app.docUngDung().then(veUd); for (const k of ['moCung', 'phimNong']) $(k).onclick = async () => veUd(await app.datUngDung({ [k]: !ud[k] }));
     // cửa sổ nhỏ: cùng một trang, giao-dien.css xếp lại theo lớp nho
     const nut = $('thuNho'); nut.hidden = false; nut.onclick = () => app.thuNho();
-    app.khiThuNho(co => { document.documentElement.classList.toggle('nho', co); const c = co ? 'Mở lại cửa sổ lớn' : 'Thu thành cửa sổ nhỏ'; nut.title = c; nut.setAttribute('aria-label', c); moMenu.dong?.(); qt.thuc(); });
+    app.khiThuNho(co => { document.documentElement.classList.toggle('nho', co); document.body.classList.remove('mo-rong'); const c = co ? 'Mở lại cửa sổ lớn' : 'Thu thành cửa sổ nhỏ'; nut.title = c; nut.setAttribute('aria-label', c); moMenu.dong?.(); qt.thuc(); });
   } else $('riengApp').remove();
 
   $('moThem').onclick = () => { aside.classList.add('them'); ve(); aside.scrollTop = trang.scrollTop = 0; if (matchMedia('(max-width: 940px), (max-height: 620px)').matches) trang.scrollIntoView({ block: 'start' }); $('themXong').focus({ preventScroll: true }); };

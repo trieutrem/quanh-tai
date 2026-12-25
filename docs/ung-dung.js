@@ -95,7 +95,7 @@
   // ================= Danh sách phát =================
   // ds: mọi bài trong máy. dsPhat: đang phát theo danh sách nào (danh-sach.js), rỗng là tất cả. hangDoi: các bài được xin phát kế tiếp.
   let ds = [], dang = null, lichSu = [], urlDang = null, dsPhat = '', hangDoi = [];
-  const hang = () => { const h = DS.cua(dsPhat); return CHE.chung?.chuPhong?.() ? h.filter(b => !b.yt) : h; };   // bài YouTube không gửi sang phòng nghe chung được
+  const hang = () => DS.cua(dsPhat);
   const BAI_MAU = { id: 'mau', ten: 'Bài mẫu', caSi: 'Nghe thử hiệu ứng', dai: 0, stt: -1, blob: null };
 
   const gio = s => {
@@ -144,7 +144,7 @@
 
   // tuDs: bấm phát từ danh sách nào. noi: nối vào bài đang phát trong mấy giây.
   async function phatBai(b, { ds: tuDs = dsPhat, noi = 0 } = {}) {
-    if (khach()) return bao('Bạn đang nghe chung. Rời phòng rồi mới mở nhạc của mình được.');
+    if (khach()) return b.yt ? CHE.chung.xinYt({ id: b.yt, ten: b.ten, kenh: b.caSi }) : bao('Đang nghe chung thì chủ phòng chọn bài. Rời phòng rồi mở nhạc của mình nhé.');
     if (b.yt) return phatYt(b, tuDs);
     dsPhat = tuDs; if (hangDoi.includes(b)) hangDoi.splice(hangDoi.indexOf(b), 1);
     if (dang && dang !== b) lichSu.push(dang);
@@ -174,10 +174,10 @@
   // Bài YouTube. Ứng dụng Windows phát bằng cửa sổ web ẩn, trang web thì nhờ máy tính đã nối (nghe-youtube.js).
   // Bài nằm trong danh sách thì có trong ds. Bài bấm từ chỗ tìm YouTube thì có thêm tam: 'thich' là hết bài sang bài kế trong Yêu thích,
   // 'kq' là phát được rồi thì để YouTube tự chọn bài tiếp, 'cho' là đang nghe thả như vậy mà có bài được xin phát kế.
+  // xin: bài bạn bè trong phòng nghe chung xin, hết bài thì quay lại danh sách đang nghe dở.
   let henYt = 0, hongYt = 0;
   const cuaDs = () => xa() ? !!xa().cuaDs : tab ? !!dang?.yt && !/^(kq|thich)$/.test(dang.tam) : true;   // đang nghe theo danh sách của mình
   async function phatYt(b, tuDs) {
-    if (CHE.chung.chuPhong()) return bao('Phòng nghe chung chỉ gửi được file nhạc trong máy. Đóng phòng rồi nghe bài YouTube nhé.');
     if (!CHE.yt.san()) { doiChe('yt'); return bao('Bài này nằm trên YouTube. Nối với máy tính rồi nghe nhé.'); }
     if (!b.tam) dsPhat = tuDs;
     if (hangDoi.includes(b)) hangDoi.splice(hangDoi.indexOf(b), 1);
@@ -204,7 +204,7 @@
   }
   function theoYt(t) {
     if (t.id !== dang.yt) { if (!henYt && t.id) { dang = null; app.thoiTheo(); veDs(); } return; }   // người nghe tự mở bài khác ở cửa sổ web
-    if (t.chay && t.luc > 0) { clearTimeout(henYt); henYt = hongYt = 0; if (dang.tam === 'kq') { dang = null; return veDs(); } }
+    if (t.chay && t.luc > 0) { clearTimeout(henYt); henYt = hongYt = 0; if (dang.tam === 'kq') { dang = null; veDs(); return veThanh(); } }
     if (t.dai && t.chay && dang.dai !== t.dai) { dang.dai = t.dai; if (ds.includes(dang)) { kho.ghi(dang).catch(() => {}); veDs(); } }
     if (t.het && !henYt) keTiep(true);
   }
@@ -262,12 +262,12 @@
     if (xa()) CHE.yt.lam('dung'); choNghi();
   }
   // Hết bài thì phát gì, null là dừng ở đây
-  function tiepTheo() { const b = baiKe(); if (dang?.yt && !ds.includes(dang) && !hangDoi.length) return null; return !b || (!cd.tron && cd.lap === 'khong' && !hangDoi.length && hang().indexOf(b) === 0) ? null : b; }
+  function tiepTheo() { const b = baiKe(); if (dang?.yt && !dang.xin && !ds.includes(dang) && !hangDoi.length) return null; return !b || (!cd.tron && cd.lap === 'khong' && !hangDoi.length && hang().indexOf(b) === 0) ? null : b; }
   // Bài sẽ phát sau bài này. Trộn bài thì chọn một lần rồi giữ, để còn dựng sẵn được.
   let keChon = null;
   function baiKe() {
     if (hangDoi.length) return hangDoi[0];
-    const h = hang(); if (!cd.tron || h.length < 2) return h[(h.indexOf(dang) + 1) % h.length];
+    const h = hang(); if (!cd.tron || h.length < 2) return h[(h.indexOf(dang?.xin ? lichSu.findLast(b => h.includes(b)) : dang) + 1) % h.length];
     if (!h.includes(keChon) || keChon === dang) {
       const gan = lichSu.slice(-Math.floor(h.length / 2)), con = h.filter(b => b !== dang && !gan.includes(b));
       keChon = con[Math.floor(Math.random() * con.length)] || h.find(b => b !== dang);
@@ -471,7 +471,7 @@
   let tab = null, webTin = null;           // webTin: trang nhạc trong cửa sổ web đang phát gì (chỉ bản .exe)
   async function layTab() {
     if (tab) return ngungTab();
-    if (khach()) return bao('Bạn đang nghe chung. Rời phòng rồi mới mở nhạc của mình được.');
+    if (khach() && !CHE.chung.coNgoai()) return bao('Đang nghe chung thì chủ phòng chọn bài. Rời phòng rồi mở nhạc của mình nhé.');
     let luong;
     try {
       luong = await navigator.mediaDevices.getDisplayMedia({
@@ -509,11 +509,10 @@
     choNghi(); veDs(); veThanh(); CHE.yt.dut();
   }
   const coQuyen = () => { try { return document.featurePolicy?.allowsFeature('display-capture') ?? true; } catch { return true; } };
-  $('layTab').hidden = !app && (!navigator.mediaDevices?.getDisplayMedia || !coQuyen() || matchMedia('(pointer: coarse)').matches);
-  // Bản .exe: chọn trang nhạc trong menu, trang mở ở cửa sổ riêng rồi main.js gọi layTab
-  $('layTab').onclick = () => app && !tab ? app.chonWeb() : layTab();
+  const coTab = !app && !!navigator.mediaDevices?.getDisplayMedia && coQuyen() && !matchMedia('(pointer: coarse)').matches;
+  // Bản .exe: chọn trang nhạc trong bảng Nghe từ (nguon-nghe.js), trang mở ở cửa sổ riêng rồi main.js gọi layTab. Trang web thì nút này chỉ hiện lúc đang lấy tiếng, để ngừng.
+  $('layTab').onclick = () => app ? qt.nguon.mo() : layTab();
   let dangLay;
-  $('hienWeb').onclick = () => app.hienWeb();
   app?.khiWebTin(t => {
     const cu = webTin; webTin = t; t.moc = performance.now();
     vaTen(t); if (dang?.yt) theoYt(t);
@@ -526,7 +525,7 @@
   const chinhTo = d => { const v = $('volume'); v.value = Math.min(1, Math.max(0, +v.value + d)); v.dispatchEvent(new Event('input')); };
   app?.khiLam(viec => viec === 'to' || viec === 'nho' ? chinhTo(viec === 'to' ? .05 : -.05) : viec === 'previoustrack' ? lui() : viec !== 'phat' ? keTiep(false) : au.paused && !tab && !dang?.yt && CHE.nen.dangBat().length ? CHE.nen.tatHet() : doiPhat());   // bấm từ biểu tượng cạnh đồng hồ
   // Cập nhật: tải về máy, báo phần trăm, hỏi rồi cài, tất cả ngay ở dòng này
-  const MOI_CO = 'nghe YouTube đỡ rè khi máy bận, mở được YouTube ngay trên điện thoại, và nghe được danh sách từ Spotify';
+  const MOI_CO = 'nghe chung được cả YouTube, Spotify, SoundCloud, xem được ai đang ở trong phòng, và có nút tải lại';
   let banTin = {}, boQua = '';
   function veMoi(t) {
     banTin = t; const { tt, ban, pt } = t, an = tt === 'nghi' || boQua === `${tt} ${ban}`;
@@ -552,7 +551,7 @@
   const toDay = r => r.style.setProperty('--p', `${(r.value - r.min) / (r.max - r.min) * 100}%`);
 
   function veThanh() {
-    const x = xa(), yt = !x && dang?.yt ? dang : null, W = !x && tab && app ? tinTab() : null, bia = x ? x.id && { ten: x.ten, yt: x.id } : yt || (tab ? W?.id && { ten: W.ten, yt: W.id } : dang);
+    const x = xa(), yt = !x && dang?.yt ? dang : null, W = !x && tab && app ? tinTab() : null, bia = x ? (x.id || x.anh) && { ten: x.ten, yt: x.id, anh: x.anh } : yt || (tab ? W?.id && { ten: W.ten, yt: W.id } : dang);
     thuc(); DS.veBia($('bia'), bia || null);
     CHE.hat?.xemBai();
     const chay = x ? x.chay : tab ? !app || !!W?.chay : !au.paused;
@@ -560,20 +559,18 @@
     const nhan = tab && !app ? 'Ngừng lấy tiếng' : chay ? 'Tạm dừng' : 'Phát';
     $('phat').setAttribute('aria-label', nhan); $('phat').title = nhan;
     $('ten').textContent = x ? x.ten : yt ? yt.ten : tab ? (app ? webTin?.ten || 'Đang nghe từ cửa sổ web' : 'Đang lấy tiếng từ tab khác') : dang ? dang.ten : 'Chưa phát bài nào';
-    $('caSi').textContent = x ? (x.dangMo || x.cho ? x.thang ? 'Đang mở trên YouTube' : 'Máy tính đang mở bài' : x.caSi) : yt ? (henYt ? 'Đang mở trên YouTube' : yt.caSi) : tab ? (app ? webTin?.caSi || 'Chọn bài ở cửa sổ web' : 'Phát, dừng nhạc ở tab bên kia') : dang ? dang.caSi : 'Bấm phát để nghe bài mẫu';
+    $('caSi').textContent = x ? (x.dangMo || x.cho ? x.nhung ? 'Bấm phát trong khung để nghe' : x.thang ? 'Đang mở trên YouTube' : 'Máy tính đang mở bài' : x.caSi) : yt ? (henYt ? 'Đang mở trên YouTube' : yt.caSi) : tab ? (app ? webTin?.caSi || 'Chọn bài ở cửa sổ web' : 'Phát, dừng nhạc ở tab bên kia') : dang ? dang.caSi : 'Bấm phát để nghe bài mẫu';
     if (!x && !dang && !ds.includes(BAI_MAU)) $('caSi').textContent = ds.length ? '' : 'Thêm nhạc để bắt đầu';
-    $('layTab').textContent = tab ? 'Ngừng lấy tiếng' : app ? 'Nghe từ YouTube, web' : 'Lấy tiếng từ tab khác';
-    $('layTab').setAttribute('aria-pressed', !!tab);
-    $('hienWeb').hidden = !app || !tab;
+    $('layTab').hidden = !app && !tab; $('layTab').textContent = app ? 'Nghe từ' : 'Ngừng lấy tiếng';
     app?.baoPhat(!tab && (!au.paused || banRon.has('nen')));
-    $('tua').disabled = x ? !x.dai : tab ? !W?.dai : !dang || !!dang.yt || khach();
+    $('tua').disabled = khach() || (x ? !x.dai : tab ? !W?.dai : !dang || !!dang.yt);
     $('themVao').hidden = !(x ? x.id : yt || (tab ? W?.id : dang && dang !== BAI_MAU && ds.includes(dang))); $('luuBai').hidden = !x && !tab && !dang;
-    $('truoc').disabled = $('sau').disabled = !x && ((!!tab && !app) || khach());
+    $('truoc').disabled = $('sau').disabled = khach() || !x && !!tab && !app;
     document.title = x && chay ? `${x.ten} | Quanh tai` : chay && dang && (yt || !tab) ? `${dang.ten} | Quanh tai` : 'Quanh tai';
     veLuc();
     if ('mediaSession' in navigator) {
       const nenDang = au.paused && !tab && !x ? CHE.nen.dangBat() : [];
-      navigator.mediaSession.metadata = x ? new MediaMetadata({ title: x.ten, artist: x.caSi, artwork: x.id ? [{ src: `https://i.ytimg.com/vi/${x.id}/mqdefault.jpg`, sizes: '320x180', type: 'image/jpeg' }] : [] }) : nenDang.length ? new MediaMetadata({ title: nenDang.join(', '), artist: 'Quanh tai' }) : dang && !tab ? new MediaMetadata({ title: dang.ten, artist: dang === BAI_MAU ? 'Quanh tai' : dang.caSi, artwork: DS.urlAnh(dang) ? [{ src: DS.urlAnh(dang), sizes: '320x320', type: 'image/jpeg' }] : [] }) : null;
+      navigator.mediaSession.metadata = x ? new MediaMetadata({ title: x.ten, artist: x.caSi, artwork: bia ? [{ src: DS.urlAnh(bia), sizes: '320x180', type: 'image/jpeg' }] : [] }) : nenDang.length ? new MediaMetadata({ title: nenDang.join(', '), artist: 'Quanh tai' }) : dang && !tab ? new MediaMetadata({ title: dang.ten, artist: dang === BAI_MAU ? 'Quanh tai' : dang.caSi, artwork: DS.urlAnh(dang) ? [{ src: DS.urlAnh(dang), sizes: '320x320', type: 'image/jpeg' }] : [] }) : null;
       navigator.mediaSession.playbackState = chay || nenDang.length ? 'playing' : 'paused';
       if (x) try { x.dai ? navigator.mediaSession.setPositionState({ duration: x.dai, position: CHE.yt.luc(), playbackRate: 1 }) : navigator.mediaSession.setPositionState(); } catch { /* bỏ qua */ }
       else if (nen && dang && daiBai()) try { navigator.mediaSession.setPositionState({ duration: daiBai(), position: Math.min(lucBai(), daiBai()), playbackRate: 1 }); } catch { /* bỏ qua */ }
@@ -659,7 +656,7 @@
 
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession;
-    for (const [a, f] of [['play', () => khach() ? CHE.chung.doiPhat() : xa() ? CHE.yt.lam('chay') : phat()], ['pause', () => xa() ? CHE.yt.lam('dung') : au.paused && CHE.nen.dangBat().length ? CHE.nen.tatHet() : khach() ? CHE.chung.doiPhat() : au.pause()], ['nexttrack', () => keTiep(false)], ['previoustrack', lui], ['seekto', e => { if (!khach()) datLuc(e.seekTime); }]])
+    for (const [a, f] of [['play', () => khach() ? CHE.chung.doiPhat() : xa() ? CHE.yt.lam('chay') : phat()], ['pause', () => khach() && !(au.paused && !xa() && CHE.nen.dangBat().length) ? CHE.chung.doiPhat() : xa() ? CHE.yt.lam('dung') : au.paused && CHE.nen.dangBat().length ? CHE.nen.tatHet() : au.pause()], ['nexttrack', () => keTiep(false)], ['previoustrack', lui], ['seekto', e => { if (!khach()) datLuc(e.seekTime); }]])
       try { ms.setActionHandler(a, f); } catch { /* trình duyệt cũ */ }
   }
 
@@ -898,7 +895,7 @@
   }
 
   // Số cũ tính cho 60 hình mỗi giây. hs đổi ra cho đúng khoảng cách thật giữa hai lần vẽ, vẽ thưa hay dày thì nhịp vẫn thế.
-  let vetT = 0, docT = 0, chamT = 0, truocVe = 0, buocVe = 1, gioVet = 0;
+  let vetT = 0, docT = 0, chamT = 0, taiT = 0, truocVe = 0, buocVe = 1, gioVet = 0;
   const hs = k => 1 - (1 - k) ** buocVe;
   function ve(t = performance.now() / 1000) {
     if (!W) return;
@@ -910,6 +907,7 @@
     if (may && xa()) { may.tuFile = xa().chay && !xa().dangMo && !xa().thang; if (xa().tin) may.tin = xa().tin; else if (!may.tuFile) may.tin = { ...may.tin, m: [0, 0, 0, 0] }; } else if (may && !nen) may.tuFile = false;
     const tieng = cacTieng(), muc = may ? may.muc() : [0, 0, 0, 0], phu = [CHE.nen.muc(), CHE.muoi.muc()], [a, b] = [0, 1].map(i => Math.max(muc[i], ...phu.map(m => m[i])));
     mucT += (a - mucT) * hs(a > mucT ? .5 : .14); mucP += (b - mucP) * hs(b > mucP ? .5 : .14);
+    if (t - taiT > .09 && mucNhe() < 2 && !itChuyenDong.matches) { taiT = t; const s = $('bia').style; s.setProperty('--tt', (1 + Math.min(.5, mucT * 1.1)).toFixed(2)); s.setProperty('--tp', (1 + Math.min(.5, mucP * 1.1)).toFixed(2)); }   // hai chụp tai ở ảnh bìa phập phồng theo tiếng từng bên
     const ghiVet = (ctx?.state === 'running' || may?.tuFile) && gioVet - vetT > Math.min(.04, Math.max(.024, cd.giay / 280)) * (mucNhe() ? 1.6 : 1);
     tieng.forEach((n, i) => {
       const m = n.i ? muc[n.i] : Math.max(muc[0], muc[1]);
@@ -1077,21 +1075,31 @@
     theKhoa, cacThe: nen ? [truc, nen] : thes, BAI_MAU, hinh, veDau, veHuong, huong, mauBen, elip, itChuyenDong, khung: () => ({ cx, cy, P }), khach: () => khach(), imNen: co => CHE.nen.im(co),
     thuc, hs, lucBai, datLuc, phatBai, boBai, doBai, theoNhip, datTo, giayBay, doiDuongVe, banDung, luuDang, datMuc, mucNhe, boTheo() { if (dang?.yt) { clearTimeout(henYt); henYt = 0; dang = null; } }, hongYt: hongYtXa, nhoDai, keTiep, doiPhat, hen: () => HEN, nhacNen: () => CHE.nen, xuat: b => XUAT.moi(b), xuatLam: (...a) => XUAT.lam(...a), loi: () => LOI, danhSach: () => DS, chung: () => CHE.chung, yt: () => CHE.yt, veChe: k => { if (che !== k) doiChe(k); }, duaDiem: e => { const r = hinh.getBoundingClientRect(); return { x: (e.clientX - r.left - cx) / P, z: (e.clientY - r.top - cy) / P }; },
     get hangDoi() { return hangDoi; }, set hangDoi(v) { hangDoi = v; keChon = null; giuYt(); }, get xaDang() { return xa(); }, get cuaDs() { return cuaDs(); }, get webTin() { return tab ? webTin : null; }, get g() { return g; }, get truc() { return truc; }, set ds(v) { ds = v; },
-    get ctx() { return ctx; }, get may() { return may; }, get dangMo() { return dangMo; }, get au() { return au; }, get dang() { return dang; }, get ds() { return ds; }, get tab() { return tab; }, get treChen() { return treChen; }, get dungXoay() { return dungXoay; },
+    get ctx() { return ctx; }, get may() { return may; }, get dangMo() { return dangMo; }, get au() { return au; }, get dang() { return dang; }, get ds() { return ds; }, get tab() { return tab; }, get treChen() { return treChen; }, get dungXoay() { return dungXoay; }, coTab, layTab: () => layTab(),
   };
   let che = 'nhac';
   const CHE = { nhac: { ten: 'Nghe nhạc' } }, HEN = cheHen(qt), DS = cheDanhSach(qt), LOI = cheLoi(qt), CHINH = cheChinhThem(qt), VE = cheTuVe(qt), XUAT = cheXuat(qt);
   const veDs = () => { DS.ve(); CHE.yt?.veDs?.(); };
-  $('che').innerHTML = [['nhac', 'Nghe nhạc'], ['yt', 'YouTube'], ['nen', 'Tiếng nền'], ['hat', 'Tập hát'], ['chung', 'Nghe chung'], ['muoi', 'Bắt muỗi']].map(([k, t]) => `<label><input type="radio" name="che" id="che-${k}" value="${k}"><span>${t}</span></label>`).join('');
+  // Trang web: mục Nghe từ là một nút, bấm vào hiện bảng chọn. Ứng dụng: YouTube là một mục riêng, còn nút Nghe từ nằm trên đầu trang.
+  $('che').innerHTML = [['nhac', 'Nghe nhạc'], ['yt', app ? 'YouTube' : 'Nghe từ'], ['chung', 'Nghe chung'], ['nen', 'Tiếng nền'], ['hat', 'Tập hát'], ['muoi', 'Bắt muỗi']].map(([k, t]) => {
+    const trong = `<span><svg aria-hidden="true"><use href="#c-${k}"/></svg>${t}</span>`; return !app && k === 'yt' ? `<button type="button" id="che-yt" aria-haspopup="dialog">${trong}</button>` : `<label><input type="radio" name="che" id="che-${k}" value="${k}">${trong}</label>`;
+  }).join('');
+  qt.pip = app ? null : cuaSoNho(qt); qt.nguon = cheNguon(qt);
   Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) });
   function doiChe(k) {
     if (k !== che) CHE[che].roi?.();
-    che = k; $(`che-${k}`).checked = true; document.body.dataset.che = k;
+    che = k; document.body.dataset.che = k; for (const r of $('che').querySelectorAll('input')) r.checked = r.value === k;
+    if (!app) k === 'yt' ? $('che-yt').setAttribute('aria-current', 'true') : $('che-yt').removeAttribute('aria-current');
     for (const e of document.querySelectorAll('[data-cho]')) e.hidden = !e.dataset.cho.split(' ').includes(k);
     CHINH.dong(); VE.thoi(); CHE[k].vao?.(); thuc();
   }
   $('che').onchange = e => doiChe(e.target.value);
-  $('che').onclick = e => { if (!app && e.target.value === 'yt' && che === 'yt') CHE.yt.vao(); };   // đang ở mục YouTube mà bấm YouTube lần nữa thì mở lại
+  if (!app) $('che-yt').onclick = () => qt.nguon.mo();
+  // Điện thoại: thanh phát thu gọn thành một dòng, bấm vào tên bài thì mở đủ nút
+  const moRong = co => { document.body.classList.toggle('mo-rong', co); $('moRong').setAttribute('aria-expanded', co); const c = co ? 'Thu gọn thanh phát' : 'Mở đủ nút'; $('moRong').title = c; $('moRong').setAttribute('aria-label', c); };
+  $('moRong').onclick = () => moRong(!document.body.classList.contains('mo-rong')); moRong(false);
+  document.querySelector('footer .bai').addEventListener('click', e => { if (!e.target.closest('button') && $('moRong').offsetParent) moRong(!document.body.classList.contains('mo-rong')); });
+  $('phuDen').onclick = () => moRong(false); addEventListener('keydown', e => { if (e.key === 'Escape') moRong(false); });
   const theoLink = () => { if (CHE.chung.docLink()) { doiChe('chung'); CHE.chung.veTin(); } else if (CHE.yt.docLink()) doiChe('yt'); };
   addEventListener('hashchange', theoLink);
 

@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const kho = await caches.open(KHO), cu = await kho.match(e.request, { ignoreSearch: !phongChu });
     if (cu && phongChu) return cu;
-    const moi = fetch(e.request).then(r => { if (r.ok) kho.put(e.request, r.clone()); return r; });
+    const moi = (phongChu ? fetch(e.request) : fetch(e.request, { cache: 'no-cache' })).then(r => { if (r.ok) kho.put(e.request, r.clone()); return r; });
     if (!cu) return moi;
     return Promise.race([moi.catch(() => cu), new Promise(ok => setTimeout(ok, 3000, cu))]);
   })());

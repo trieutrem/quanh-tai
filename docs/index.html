@@ -90,10 +90,14 @@
 
     <section class="bang" data-cho="yt" hidden>
       <div class="dau"><h2>YouTube</h2><button id="ytMo" class="chu">Mở trang YouTube</button><button id="spMo" class="chu">Mở Spotify</button></div>
+      <div id="thKhoi" class="khoi">
+        <p>Nghe ngay ở đây, không cần máy tính.</p>
+        <div class="hang"><button id="thMoYt" class="chinh">YouTube</button><button id="thMoSp" class="phu">Spotify</button><button id="thMoSc" class="phu">SoundCloud</button></div>
+      </div>
       <div id="ytXa" class="khoi">
         <p id="ytNgoai" hidden>Phần này cần mở ở <a id="ytNgoaiLink" target="_blank" rel="noopener">trang web Quanh tai</a>.</p>
         <div id="ytChua" class="khoi">
-          <p>Nghe YouTube trên điện thoại, không quảng cáo, khóa máy vẫn nghe tiếp.</p>
+          <h3>Nghe 8D, không quảng cáo, khóa máy vẫn nghe tiếp</h3>
           <p>Máy tính của bạn mở bài rồi gửi tiếng sang đây, nên máy tính phải bật. Trên máy tính, mở ứng dụng, vào YouTube, bấm Cho điện thoại nghe rồi nhập mã hiện ra vào ô này. Máy chưa có thì <a id="ytTai">Tải ứng dụng Quanh tai</a>.</p>
         </div>
         <div class="hang" id="ytVao"><label class="o o-ma">KT-<input id="ytNhap" aria-label="Mã trên máy tính, 8 ký tự sau chữ KT-" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button id="ytNoi" class="chinh">Nối máy tính</button></div>
@@ -291,6 +295,31 @@
   <nav><button id="manLui" class="phu">Quay lại</button><button id="manGoNut" class="phu">Gõ chữ</button><button id="manDong" class="chinh">Thu xuống</button></nav>
 </div>
 
+<div id="thang" role="dialog" aria-label="Nghe thẳng, không qua máy tính" hidden>
+  <div id="thDau">
+    <div class="chon" role="radiogroup" aria-label="Nghe từ đâu" id="thNguon"></div>
+    <button id="thThu" class="tron-nut" title="Thu xuống hoặc mở to" aria-label="Thu xuống hoặc mở to"><svg class="net" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button id="thTat" class="tron-nut" title="Tắt" aria-label="Tắt"><svg aria-hidden="true"><use href="#i-bo"/></svg></button>
+  </div>
+  <div id="thHinh"></div>
+  <div id="thNhung" hidden></div>
+  <p id="thNhac" role="status" hidden>Chưa ra tiếng thì chạm vào hình. Đang có quảng cáo thì hết quảng cáo mới vào bài.</p>
+  <div id="thBai">
+    <p><b id="thTen"></b><small id="thCaSi"></small></p>
+    <button id="thYeu" class="tron-nut yeu" title="Yêu thích" aria-label="Yêu thích bài đang nghe"><svg aria-hidden="true"><use href="#i-yeu"/></svg></button>
+    <div id="thNut"><button id="thTruoc" class="tron-nut" title="Bài trước" aria-label="Bài trước"><svg aria-hidden="true"><use href="#i-truoc"/></svg></button><button id="thPhat" class="tron-nut" aria-label="Phát"></button><button id="thSau" class="tron-nut" title="Bài sau" aria-label="Bài sau"><svg aria-hidden="true"><use href="#i-sau"/></svg></button></div>
+  </div>
+  <div id="thCuon">
+    <div class="hang" id="thTimKhung"><input id="thTim" class="o" type="search" enterkeyhint="search" autocomplete="off"><button id="thTimNut" class="chinh">Tìm</button><button id="thDan" class="phu">Dán link</button></div>
+    <a id="thNgoai" class="phu" target="_blank" rel="noopener" hidden></a>
+    <div id="thThem" hidden><p id="thThemChu" class="mo-ta"></p><button id="thQua" class="chinh" hidden>Nghe hết bài qua máy tính</button><a id="thMo" class="phu" target="_blank" rel="noopener"></a></div>
+    <div class="chon" id="thMuc" role="radiogroup" aria-label="Xem danh sách nào"></div>
+    <p id="thKem" class="mo-ta">Kiểu nghe này có quảng cáo của YouTube, không có 8D. <button id="thMay" class="chu">Nối máy tính để nghe 8D</button></p>
+    <p id="thTT" class="mo-ta" role="status"></p>
+    <ol id="thDs"></ol>
+  </div>
+</div>
+
 <script src="tai-nguoi.js"></script>
 <script src="loi-am-thanh.js"></script>
 <script src="du-phong.js"></script>
@@ -312,6 +341,7 @@
 <script src="tap-hat.js"></script>
 <script src="nghe-chung.js"></script>
 <script src="spotify-ds.js"></script>
+<script src="nghe-thang.js"></script>
 <script src="nghe-youtube.js"></script>
 <script src="ung-dung.js"></script>
 </body>

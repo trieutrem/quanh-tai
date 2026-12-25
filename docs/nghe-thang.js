@@ -1,0 +1,286 @@
+'use strict';
+/*
+  Nghe thẳng ở trang web, không cần máy tính: YouTube, Spotify, SoundCloud mở bằng khung phát chính chủ của họ, nằm ngay trong trang.
+  Khung phát là của trang khác nên Quanh tai không lấy được tiếng ra: kiểu nghe này không có 8D, quảng cáo do bên họ, khóa máy thì YouTube dừng.
+  Muốn 8D, không quảng cáo, khóa máy vẫn nghe thì nối với máy tính (nghe-youtube.js).
+
+  Danh sách nhạc lấy từ các bảng xếp hạng của YouTube, tên bài hỏi YouTube từng bài rồi nhớ lại. Tìm theo tên thì YouTube đòi khóa:
+  chủ trang điền vào khoa-youtube.json ở trang web, khuôn { "khoa": "..." }. Chưa điền thì tìm trong các bảng nhạc đã có, hoặc mở YouTube tìm rồi dán link.
+*/
+const laSoundCloud = s => /^(https?:\/\/)?((www|m|on)\.)?soundcloud\.com\//i.test(String(s).trim());
+
+function ngheThang(qt, { bang, sangMay, doi }) {
+  const { $, bao } = qt, man = $('thang'), duoc = window.top === window && /^https?:$/.test(location.protocol), nghi = ms => new Promise(f => setTimeout(f, ms));
+  const BANG = { viet: ['Nhạc Việt', 'PL4fGSI1pDJn4bRKr6tjRWaGlqRg_zY_is'], mv: ['MV hôm nay', 'PL4fGSI1pDJn57DkisEwlIpcs9FAt5yudJ'], the: ['Quốc tế', 'PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i'], lofi: ['Lofi', 'PL6NdkXsPL07KN01gH2vucrHCEyyNmVEx4'] };
+  const NHA = {
+    yt: { ten: 'YouTube', go: 'Tên bài hoặc link', tim: c => `https://www.youtube.com/results?search_query=${encodeURIComponent(c)}` },
+    sp: { ten: 'Spotify', go: 'Dán link Spotify', tim: c => `https://open.spotify.com/search/${encodeURIComponent(c)}`, trang: 'https://open.spotify.com/', san: [['37i9dQZEVXbLdGSmz6xilI', 'Top 50 - Vietnam'], ['37i9dQZF1DX0F4i7Q9pshJ', 'Hot Hits Vietnam'], ['37i9dQZF1DX4g8Gs5nUhpp', 'V-Pop Không Thể Thiếu'], ['37i9dQZF1DXcBWIGoYBM5M', 'Today’s Top Hits'], ['37i9dQZEVXbMDoHDwVN2tF', 'Top 50 - Global'], ['37i9dQZF1DWWQRwui0ExPn', 'lofi beats']].map(([id, ten]) => ({ uri: `spotify:playlist:${id}`, link: `https://open.spotify.com/playlist/${id}`, ten, loai: 'Danh sách' })) },
+    sc: { ten: 'SoundCloud', go: 'Dán link SoundCloud', tim: c => `https://soundcloud.com/search?q=${encodeURIComponent(c)}`, trang: 'https://soundcloud.com/', san: [{ uri: 'https://api.soundcloud.com/playlists/1782750867', link: 'https://soundcloud.com/lofi_girl/sets/peaceful-piano-music-to-focus', ten: 'Peaceful Piano', loai: 'Lofi Girl' }] },
+  };
+  const LOAI = { track: 'Bài hát', album: 'Album', playlist: 'Danh sách', artist: 'Nghệ sĩ', episode: 'Tập podcast', show: 'Podcast' };
+
+  let nho = { ten: {}, ds: {}, tim: [], sp: [], sc: [], anh: {} }, henLuu = 0;
+  try { const c = JSON.parse(localStorage.getItem('quanhtai.thang')); for (const k in nho) if (c?.[k] && Array.isArray(c[k]) === Array.isArray(nho[k])) nho[k] = c[k]; } catch { /* bỏ qua */ }
+  const luu = () => { clearTimeout(henLuu); henLuu = setTimeout(() => {
+    const t = Object.entries(nho.ten); if (t.length > 1500) nho.ten = Object.fromEntries(t.slice(-1200));
+    try { localStorage.setItem('quanhtai.thang', JSON.stringify(nho)); } catch { /* bỏ qua */ }
+  }, 600); };
+
+  // x: bài YouTube đang nghe, cùng khuôn với bài nghe qua máy tính. nh: khung Spotify hay SoundCloud đang mở. che: '' là đóng, 'to' là cả màn hình, 'nho' là thu xuống đáy.
+  let pl = null, plCho = null, choCue = null, x = null, nh = null, che = '', nguon = 'yt', muc = 'viet', hang = [], dan = null, kq = null, chuLoc = '', chuKq = '', lan = 0, henNhac = 0, lienHong = 0, khoaDs = '', vuaRaNgoai = false;
+  const hongBai = new Set();
+
+  // ================= Khung YouTube =================
+  const nap = src => nap[src] ??= new Promise((ok, hong) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete nap[src]; s.remove(); hong(new Error(src)); }; document.head.append(s); });
+  function layPl() {
+    return plCho ??= (async () => {
+      await nap('https://www.youtube.com/iframe_api'); for (let i = 0; !window.YT?.Player && i < 100; i++) await nghi(100);
+      $('thHinh').innerHTML = '<div id="thYt"></div>';
+      return pl = await new Promise((ok, hong) => {
+        const p = new YT.Player('thYt', { width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, hl: 'vi', origin: location.origin }, events: { onReady: () => { p.setVolume?.(Math.round(qt.cd.volume * 100)); ok(p); }, onStateChange: e => trangThai(e.data), onError: e => loi(e.data) } });
+        setTimeout(hong, 15000, new Error('cham'));
+      });
+    })().catch(() => { plCho = null; chuKq = 'Chưa mở được YouTube. Kiểm tra mạng rồi bấm lại.'; veChu(); return null; });
+  }
+  function trangThai(s) {
+    if (s === 5) return choCue?.(); const v = pl?.getVideoData?.() || {};
+    if (s === 1) {
+      clearTimeout(henNhac); $('thNhac').hidden = true; lienHong = 0;
+      if (x?.dangMo && v.video_id === x.truoc && x.truoc !== x.id) return;
+      if (!x || v.video_id && v.video_id !== x.id) {      // người nghe bấm thẳng trong khung của YouTube
+        if (qt.khach()) return pl.pauseVideo(); if (x?.cuaDs) qt.boTheo(); if (!x) hang = dsNay();
+        x = moiX({ id: v.video_id, ten: v.title, kenh: v.author });
+      }
+      if (v.title && CHUA(x.ten)) { x.ten = v.title; x.caSi = v.author || x.caSi; }
+      if (v.title && !nho.ten[x.id]) { nho.ten[x.id] = [v.title, v.author || '']; luu(); }
+      x.chay = true; x.dangMo = false; qt.dungMayNay(); dungNhung();
+    } else if (!x) return;
+    else if (s === 2) x.chay = x.dangMo;
+    else if (s === 0) { if (x.dangMo) return; x.chay = false; ve(); return hetBai(); }
+    ve();
+  }
+  const CHUA = t => !t || /^(Đang mở bài|Bài trên YouTube)$/.test(t), moiX = (b, them) => ({ id: b.id, goc: b.id, ten: b.ten || 'Đang mở bài', caSi: b.kenh || 'YouTube', chay: true, dangMo: true, luc: 0, dai: 0, moc: performance.now(), tin: null, thang: true, cuaDs: false, ...them });
+  const moNgoai = id => window.open(`https://www.youtube.com/watch?v=${id}`, '_blank', 'noopener');
+  function loi(ma) {
+    if (choCue) return choCue('hong'); if (!x) return;
+    const { id, cuaDs, tuChay } = x; hongBai.add(id); x.chay = x.dangMo = false; clearTimeout(henNhac); $('thNhac').hidden = true; ve();
+    if (cuaDs ? qt.hongYt() : tuChay && ++lienHong < 4) return cuaDs || sang(1);
+    bao(ma === 101 || ma === 150 ? 'Chủ bài này không cho phát ở trang khác.' : ma === 100 ? 'Bài này đã bị gỡ khỏi YouTube.' : 'YouTube chưa mở được bài này.', 'Mở ở YouTube', () => moNgoai(id), 9000);
+  }
+  function hetBai() {
+    if (x.cuaDs) return qt.keTiep(true); if (qt.hen().hetBai()) return qt.hen().xong();
+    if (qt.cd.lap === 'mot') { tua(0); return lam('chay'); } sang(1);
+  }
+  function sang(d) {
+    let i = hang.findIndex(b => b.id === x?.id) + d; while (hang[i] && (hongBai.has(hang[i].id) || nho.ten[hang[i].id] === 0)) i += d;
+    if (hang[i]) phat(hang[i], hang, false, true); else if (d < 0) tua(0); else bao('Hết danh sách rồi.');
+  }
+  // h: phát theo danh sách nào ở đây. cuaDs: theo danh sách phát của mình, ung-dung.js lo bài kế.
+  async function phat(b, h, cuaDs = false, tuChay = false) {
+    if (!b?.id) return; if (qt.khach()) return bao('Bạn đang nghe chung. Rời phòng rồi mới mở nhạc của mình được.');
+    qt.dungMayNay(); sangMay.dung(); dungNhung(); if (!cuaDs) qt.boTheo(); hang = h || [b];
+    const n = x = moiX(b, { cuaDs, tuChay, truoc: x?.id }), t = nho.ten[b.id]; if (t && CHUA(n.ten)) [n.ten, n.caSi] = t;
+    if (nguon !== 'yt') datNguon('yt'); hien(che || (cuaDs ? 'nho' : 'to')); $('thNhac').hidden = true; ve();
+    const p = await layPl(); if (!p) { if (x === n) thoi(); return; } if (x !== n) return;
+    p.loadVideoById(b.id); clearTimeout(henNhac);
+    henNhac = setTimeout(() => { if (x === n && n.dangMo) $('thNhac').hidden = false; }, 4000);      // iPhone đòi chạm vào khung một lần đầu mới cho ra tiếng. Lúc chạy quảng cáo cũng rơi vào đây.
+  }
+  function lam(viec) {
+    if (!x) return; if (viec === 'nexttrack') return sang(1); if (viec === 'previoustrack') return x.luc > 4 ? tua(0) : sang(-1);
+    if (!pl || !x.dai && hongBai.has(x.id)) return; viec === 'chay' ? pl.playVideo() : pl.pauseVideo();
+  }
+  function tua(s) { if (!x || !pl) return; pl.seekTo(s, true); x.luc = s; x.moc = performance.now(); qt.veLuc(); }
+  function thoi() { clearTimeout(henNhac); $('thNhac').hidden = true; if (!x) return; x = null; pl?.stopVideo?.(); if (che === 'nho' && !nh?.chay) hien(''); ve(); }
+  setInterval(() => {
+    if (!x || x.dangMo || !pl) return; const dai = pl.getDuration?.() || 0, moi = !x.dai !== !dai;
+    x.luc = pl.getCurrentTime?.() || 0; x.dai = dai; x.moc = performance.now(); moi ? qt.veThanh() : che === 'nho' && qt.veLuc();
+    if (x.chay && x.luc > 3 && dai && x.daNho !== x.id) { x.daNho = x.id; bang.nhoQua(x); if (x.cuaDs) qt.nhoDai(x.id, dai); if (muc === 'qua') veDs(); }
+  }, 500);
+
+  // ================= Danh sách và tên bài =================
+  const hopLe = id => /^[\w-]{11}$/.test(id), bai = id => ({ id, ten: nho.ten[id]?.[0] || '', kenh: nho.ten[id]?.[1] || '', dai: '' });
+  // Khung YouTube trả danh sách chậm một nhịp, phải gọi hai lần mới ra đúng danh sách vừa xin. Chỉ đọc lúc không có bài nào đang mở.
+  let hangDoc = Promise.resolve();
+  const docDs = ma => hangDoc = hangDoc.then(async () => {
+    const p = await layPl(); if (!p || x) return null; let hong = false;
+    for (let i = 0; i < 2; i++) { await new Promise(ok => { const h = setTimeout(ok, 5000); choCue = k => { clearTimeout(h); hong ||= k === 'hong'; ok(); }; p.cuePlaylist({ list: ma, listType: 'playlist' }); }); choCue = null; if (x || hong) return null; }
+    await nghi(60); const d = p.getPlaylist?.(); return Array.isArray(d) && d.length ? d.filter(hopLe) : null;
+  }).catch(() => null);
+  let dangDoc = false;
+  async function docBang() {
+    if (dangDoc || x) return; dangDoc = true; let coMoi = false;
+    for (const k of [muc, ...Object.keys(BANG)]) if (BANG[k] && !(Date.now() - nho.ds[k]?.luc < 12 * 36e5)) {
+      const ids = await docDs(BANG[k][1]); if (ids) { nho.ds[k] = { luc: Date.now(), ids }; coMoi = true; luu(); if (muc === k) veDs(); } else if (x || !pl) break;
+    }
+    dangDoc = false; veChu(); if (!x && pl && (coMoi || !pl.getVideoData?.()?.video_id)) { const dau = dsNay().find(b => nho.ten[b.id] !== 0); if (dau && nguon === 'yt') pl.cueVideoById(dau.id); }
+  }
+  const choTen = new Set(); let dangTen = 0, henVe = 0;
+  const xinTen = id => { if (nho.ten[id] === undefined) { choTen.add(id); hoiTen(); } };
+  function hoiTen() {
+    while (dangTen < 6 && choTen.size) {
+      const [id] = choTen; choTen.delete(id); dangTen++;
+      fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`).then(r => r.ok ? r.json() : [400, 401, 403, 404].includes(r.status) ? 0 : Promise.reject(r.status)).then(j => {
+        nho.ten[id] = j ? [String(j.title), String(j.author_name || '')] : 0; luu(); vaDong(id); if (x?.id === id && CHUA(x.ten) && j) { [x.ten, x.caSi] = nho.ten[id]; ve(); }
+        if (chuLoc) { clearTimeout(henVe); henVe = setTimeout(loc, 250); }
+      }).catch(() => {}).finally(() => { dangTen--; hoiTen(); });
+    }
+  }
+  const nhin = new IntersectionObserver(ds => { for (const e of ds) if (e.isIntersecting) { nhin.unobserve(e.target); xinTen(e.target.dataset.id); } }, { root: $('thCuon'), rootMargin: '500px' });
+  function vaDong(id) {
+    for (const li of $('thDs').children) if (li.dataset.id === id) { const t = nho.ten[id]; if (!t) { li.hidden = true; continue; } const m = li.firstChild; if (!m.querySelector('b').textContent) { const b = bai(id); m.querySelector('b').textContent = b.ten; m.querySelector('small').textContent = b.kenh; Object.assign(li.bai, b); } }
+  }
+  const dsNay = () => muc === 'thich' || muc === 'qua' ? bang.kho()[muc] : muc === 'kq' ? kq || [] : muc === 'dan' ? (dan?.ids || []).map(bai) : (nho.ds[muc]?.ids || []).map(bai);
+  function veDs() {
+    if (!che) return; const o = $('thDs');
+    if (nguon !== 'yt') { const ds = [...nho[nguon], ...NHA[nguon].san.filter(m => !nho[nguon].some(n => n.uri === m.uri))], khoa = nguon + JSON.stringify(ds.map(m => m.uri)); if (khoa !== khoaDs) { khoaDs = khoa; o.replaceChildren(...ds.map(dongNhung)); } for (const li of o.children) li.classList.toggle('dang', li.dataset.uri === nh?.uri); return; }
+    const ds = dsNay(), khoa = muc + JSON.stringify(ds.map(b => b.id));
+    if (khoa !== khoaDs) {
+      khoaDs = khoa; nhin.disconnect();
+      o.replaceChildren(...ds.map(b => { const li = bang.dong(b, () => x?.id === b.id ? lam(x.chay && !x.dangMo ? 'dung' : 'chay') : phat(b, dsNay())); li.bai = b; li.hidden = nho.ten[b.id] === 0; if (!b.ten) nhin.observe(li); return li; }));
+    }
+    for (const li of o.children) { const co = li.dataset.id === x?.id; li.classList.toggle('dang', co); co ? li.firstChild.setAttribute('aria-current', 'true') : li.firstChild.removeAttribute('aria-current'); }
+  }
+
+  // ================= Tìm bài, dán link =================
+  let khoaCho = null;
+  const layKhoa = () => khoaCho ??= fetch('khoa-youtube.json', { cache: 'no-cache', signal: AbortSignal.timeout?.(5000) }).then(r => r.ok ? r.json() : null).then(j => /^[\w-]{20,80}$/.test(j?.khoa || '') ? j.khoa : '').catch(() => { khoaCho = null; return ''; });
+  async function timKhoa(chu, khoa) {
+    const cu = nho.tim.find(t => t[0] === chu.toLowerCase() && Date.now() - t[1] < 3 * 864e5); if (cu) return cu[2];
+    const hoi = (viec, t) => fetch(`https://www.googleapis.com/youtube/v3/${viec}?${new URLSearchParams({ ...t, key: khoa })}`).then(async r => r.ok ? r.json() : Promise.reject((await r.json().catch(() => null))?.error?.errors?.[0]?.reason || String(r.status)));
+    const d = await hoi('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: '25', regionCode: 'VN', relevanceLanguage: 'vi', q: chu }), giai = s => new DOMParser().parseFromString(String(s || ''), 'text/html').body.textContent;
+    const ds = (d.items || []).filter(i => hopLe(i.id?.videoId)).map(i => ({ id: i.id.videoId, ten: giai(i.snippet.title), kenh: giai(i.snippet.channelTitle), dai: '' }));
+    const v = ds.length ? await hoi('videos', { part: 'contentDetails', id: ds.map(b => b.id).join() }).catch(() => null) : null;
+    for (const i of v?.items || []) { const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(i.contentDetails?.duration || ''), b = ds.find(b => b.id === i.id); if (m && b) b.dai = qt.gio((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0)); }
+    nho.tim = [[chu.toLowerCase(), Date.now(), ds], ...nho.tim.filter(t => t[0] !== chu.toLowerCase())].slice(0, 30); luu(); return ds;
+  }
+  const tron = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+  // Chưa có khóa thì tìm trong các bảng nhạc, Yêu thích, Đã nghe và các bài YouTube đã cất
+  function loc() {
+    if (!chuLoc || muc !== 'kq') return; const tu = tron(chuLoc).split(/\s+/).filter(Boolean), co = new Map();
+    for (const b of [...bang.kho().thich, ...bang.kho().qua, ...qt.ds.filter(b => b.yt).map(b => ({ id: b.yt, ten: b.ten, kenh: b.caSi, dai: b.dai ? qt.gio(b.dai) : '' })), ...Object.keys(nho.ten).map(bai)]) if (b.ten && !co.has(b.id) && tu.every(t => tron(`${b.ten} ${b.kenh}`).includes(t))) co.set(b.id, b);
+    kq = [...co.values()].slice(0, 60); chuKq = kq.length ? 'Đây là các bài khớp trong những bảng nhạc có sẵn.' : choTen.size || dangTen ? 'Đang tìm trong các bảng nhạc.' : 'Các bảng nhạc ở đây chưa có bài này.'; veChu(); veDs();
+  }
+  async function tim() {
+    const chu = $('thTim').value.trim(); if (!chu) return $('thTim').focus(); $('thTim').blur();
+    if (docLinkYT(chu) || laSpotify(chu) || laSoundCloud(chu) || /https?:\/\//.test(chu)) { $('thTim').value = ''; return moLink(chu); }
+    if (nguon !== 'yt') { chuKq = ''; $('thNgoai').href = NHA[nguon].tim(chu); $('thNgoai').textContent = `Tìm “${chu}” trên ${NHA[nguon].ten}`; $('thNgoai').hidden = false; return veChu(); }
+    const l = ++lan; muc = 'kq'; kq = null; chuLoc = ''; chuKq = 'Đang tìm.'; $('thNgoai').hidden = true; veMuc(); $('thCuon').scrollTop = 0;
+    const khoa = await layKhoa(); if (l !== lan) return; let vi = '';
+    if (khoa) try { const d = await timKhoa(chu, khoa); if (l !== lan) return; kq = d; chuKq = d.length ? '' : 'Không thấy bài nào. Thử gõ tên khác xem.'; return veMuc(); } catch (e) { if (l !== lan) return; vi = /quota|rateLimit|429/i.test(e) ? 'Hôm nay trang đã dùng hết lượt tìm. ' : ''; }
+    $('thNgoai').href = NHA.yt.tim(chu); $('thNgoai').textContent = `Tìm “${chu}” trên YouTube`; $('thNgoai').hidden = false;
+    chuLoc = chu; for (const k in BANG) nho.ds[k]?.ids.forEach(xinTen); loc(); if (vi) { chuKq = vi + chuKq; veChu(); }
+  }
+  async function moLink(s) {
+    const l = (/(https?:\/\/[^\s<>"]+|spotify:\w+:\w+)/i.exec(s) || [s])[0].trim(), y = docLinkYT(l); vuaRaNgoai = false; $('thDan').classList.remove('chinh'); $('thDan').classList.add('phu');
+    if (y?.id || y?.ds) {
+      if (qt.khach()) return bao('Bạn đang nghe chung. Rời phòng rồi mới mở nhạc của mình được.');
+      if (nguon !== 'yt') datNguon('yt'); hien('to'); let ids = null;
+      if (y.ds && !/^(WL|LL)/.test(y.ds)) { thoi(); chuKq = 'Đang mở danh sách.'; veChu(); ids = await docDs(y.ds); chuKq = ''; if (ids) { dan = { ids }; muc = 'dan'; veMuc(); } else if (!y.id) { veChu(); return bao('Chưa mở được danh sách này. Danh sách riêng tư thì không mở được ở đây.'); } }
+      return phat(bai(y.id || ids[0]), ids ? ids.map(bai) : null);
+    }
+    if (laSpotify(l) || laSoundCloud(l)) {
+      datNguon(laSpotify(l) ? 'sp' : 'sc'); hien('to'); chuKq = 'Đang mở link.'; veChu(); const m = await docNhung(l); chuKq = ''; veChu();
+      if (!m) return bao(`Chưa mở được link này. Xem lại link, hoặc bài đang để riêng tư trên ${NHA[nguon].ten}.`);
+      nho[nguon] = [m, ...nho[nguon].filter(n => n.uri !== m.uri)].slice(0, 30); luu(); return moNhung(m);
+    }
+    bao('Đây chưa phải link YouTube, Spotify hay SoundCloud.');
+  }
+  $('thDan').onclick = async () => {
+    let s = ''; try { s = await navigator.clipboard.readText(); } catch { $('thTim').focus(); return bao('Giữ ngón tay vào ô tìm rồi chọn Dán nhé.'); }
+    s.trim() ? moLink(s) : bao('Chưa chép link nào. Ở YouTube hay Spotify, bấm Chia sẻ rồi chọn Sao chép liên kết.');
+  };
+
+  // ================= Spotify, SoundCloud =================
+  async function docNhung(s) {
+    const sp = laSpotify(s), goc = sp ? s.trim().replace(/^spotify:(\w+):(\w+)$/i, 'https://open.spotify.com/$1/$2').replace(/[?#].*$/, '') : s.trim().replace(/[?#].*$/, ''), link = /^https?:/i.test(goc) ? goc : `https://${goc}`;
+    const r = await fetch(`https://${sp ? 'open.spotify.com' : 'soundcloud.com'}/oembed?format=json&url=${encodeURIComponent(link)}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!r) return null;
+    const src = new DOMParser().parseFromString(String(r.html || ''), 'text/html').querySelector('iframe')?.getAttribute('src') || '', anh = /^https:\/\/[\w.-]+\.(spotifycdn\.com|scdn\.co|sndcdn\.com)\//.test(r.thumbnail_url || '') ? r.thumbnail_url : '';
+    if (sp) { const k = new RegExp(`/(${Object.keys(LOAI).join('|')})/(\\w{10,40})`).exec(`${src} ${link}`); return k ? { uri: `spotify:${k[1]}:${k[2]}`, link: `https://open.spotify.com/${k[1]}/${k[2]}`, ten: String(r.title || 'Spotify'), loai: LOAI[k[1]], anh } : null; }
+    let uri = ''; try { uri = new URL(src).searchParams.get('url') || ''; } catch { /* bỏ qua */ }
+    return /^https:\/\/api\.soundcloud\.com\//.test(uri) ? { uri, link, ten: String(r.title || 'SoundCloud').replace(/ by [^]*$/, ''), loai: String(r.author_name || 'SoundCloud'), anh } : null;
+  }
+  const nhungChay = co => { if (!nh) return; const doi = nh.chay !== co; nh.chay = co; if (co) { if (qt.khach()) return dungNhung(); qt.dungMayNay(); sangMay.dung(); if (x) { x = null; pl?.stopVideo?.(); } } if (doi) ve(); };
+  let spApi = null, scKhung = null;
+  async function moNhung(m) {
+    if (qt.khach()) return bao('Bạn đang nghe chung. Rời phòng rồi mới mở nhạc của mình được.');
+    qt.dungMayNay(); sangMay.dung(); thoi(); const loai = m.uri.startsWith('spotify:') ? 'sp' : 'sc', o = $('thNhung'), cu = nh?.loai === loai ? nh : null; if (!cu) dungNhung();
+    const n = nh = { ...m, kieu: m.loai, loai, chay: false, dk: cu?.dk }; if (nguon !== loai) datNguon(loai); hien('to'); ve(); $('thCuon').scrollTop = 0;
+    try {
+      if (n.dk) return loai === 'sp' ? (n.dk.loadUri(m.uri), n.dk.play()) : n.dk.load(m.uri, { auto_play: true, show_comments: false, hide_related: true });
+      o.innerHTML = '<div></div>';
+      if (loai === 'sp') {
+        spApi ??= new Promise((ok, hong) => { window.onSpotifyIframeApiReady = ok; nap('https://open.spotify.com/embed/iframe-api/v1').catch(hong); setTimeout(hong, 15000, new Error('cham')); });
+        const A = await spApi; if (nh !== n) return;
+        A.createController(o.firstChild, { uri: m.uri, width: '100%', height: '100%' }, c => { n.dk = c; if (nh !== n) return nh?.loai === 'sp' && !nh.dk ? (nh.dk = c, c.loadUri(nh.uri)) : c.destroy(); c.addListener('ready', () => { try { c.play(); } catch { /* máy đòi tự bấm */ } }); c.addListener('playback_update', e => nhungChay(!e.data?.isPaused)); });
+      } else {
+        const f = document.createElement('iframe'); f.allow = 'autoplay; encrypted-media'; f.title = 'SoundCloud'; f.src = `https://w.soundcloud.com/player/?${new URLSearchParams({ url: m.uri, auto_play: 'true', visual: 'false', show_comments: 'false', hide_related: 'true', color: '713369' })}`; o.replaceChildren(f);
+        await nap('https://w.soundcloud.com/player/api.js'); if (nh !== n) return; const w = n.dk = SC.Widget(f); w.bind(SC.Widget.Events.PLAY, () => nhungChay(true)); w.bind(SC.Widget.Events.PAUSE, () => nhungChay(false)); w.bind(SC.Widget.Events.FINISH, () => nhungChay(false));
+      }
+    } catch { spApi = null; if (nh === n) { nh = null; o.innerHTML = ''; ve(); bao(`Chưa mở được ${NHA[loai].ten}. Kiểm tra mạng rồi thử lại.`); } }
+  }
+  function dungNhung() { if (!nh) return; const k = nh; nh = null; try { k.dk?.destroy?.(); } catch { /* đã gỡ */ } $('thNhung').innerHTML = ''; ve(); }
+  function dongNhung(m) {
+    const li = document.createElement('li'), nut = document.createElement('button'), anh = new Image(), ten = document.createElement('b'), loai = document.createElement('small');
+    li.dataset.uri = m.uri; anh.alt = ''; anh.loading = 'lazy'; anh.referrerPolicy = 'no-referrer'; const co = m.anh || nho.anh[m.uri]; if (co) anh.src = co; else docNhung(m.link).then(r => { if (r?.anh) { anh.src = nho.anh[m.uri] = r.anh; luu(); } });
+    ten.textContent = m.ten; loai.textContent = m.loai; nut.className = 'mo vuong'; nut.append(anh, ten, loai); nut.onclick = () => moNhung(m); li.append(nut);
+    if (nho[nguon].includes(m)) { const bo = document.createElement('button'), n = nguon; bo.className = 'nhieu'; bo.title = 'Bỏ'; bo.setAttribute('aria-label', `Bỏ ${m.ten}`); bo.innerHTML = '<svg aria-hidden="true"><use href="#i-bo"/></svg>'; bo.onclick = () => { const i = nho[n].indexOf(m); nho[n].splice(i, 1); luu(); veDs(); bao(`Đã bỏ ${m.ten}.`, 'Hoàn tác', () => { nho[n].splice(i, 0, m); luu(); veDs(); }); }; li.append(bo); }
+    return li;
+  }
+
+  // ================= Màn hình =================
+  function hien(c) {
+    if (c === che) return; const cu = che; che = c; man.hidden = !c; man.classList.toggle('nho', c === 'nho'); document.body.classList.toggle('co-man', c === 'to'); document.body.classList.toggle('co-nho', c === 'nho');
+    if (c === 'to') { if (!history.state?.thang) history.pushState({ thang: 1 }, ''); $('thThu').focus({ preventScroll: true }); veDs(); }
+    if (cu === 'to' && c !== 'to') $('thTim').blur();
+  }
+  const thuNho = () => hien(x || nh?.chay ? 'nho' : '');
+  addEventListener('popstate', () => { if (che === 'to') thuNho(); });      // nút lùi của điện thoại cũng thu xuống
+  $('thThu').onclick = () => che === 'nho' ? hien('to') : history.state?.thang ? history.back() : thuNho();
+  $('thTat').onclick = () => { const to = che === 'to'; dungNhung(); thoi(); hien(''); if (to && history.state?.thang) history.back(); };
+  $('thTruoc').onclick = () => x?.cuaDs ? $('truoc').click() : lam('previoustrack'); $('thSau').onclick = () => x?.cuaDs ? $('sau').click() : lam('nexttrack');
+  $('thPhat').onclick = () => { if (x) return lam(x.chay && !x.dangMo ? 'dung' : 'chay'); const d = dsNay().find(b => nho.ten[b.id] !== 0); if (d) phat(d, dsNay()); };
+  $('thYeu').onclick = () => { if (x) { bang.thich({ id: x.id, ten: x.ten, kenh: x.caSi, dai: x.dai ? qt.gio(x.dai) : '' }); ve(); } };
+  $('thTimNut').onclick = tim; $('thTim').onkeydown = e => { if (e.key === 'Enter') tim(); }; $('thNgoai').onclick = () => { vuaRaNgoai = true; };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && vuaRaNgoai && che) { $('thDan').classList.add('chinh'); $('thDan').classList.remove('phu'); } });
+  $('thQua').onclick = () => { const l = nh?.link; if (!l) return; $('thTat').click(); qt.danhSach().themSpotify({ link: l }); };
+  $('thDan').hidden = !navigator.clipboard?.readText; $('thMay').onclick = () => { $('thTat').click(); sangMay.xem(); };
+  $('thNguon').innerHTML = Object.entries(NHA).map(([k, n]) => `<label><input type="radio" name="thNguon" value="${k}"><span>${n.ten}</span></label>`).join(''); $('thNguon').onchange = e => datNguon(e.target.value);
+  $('thMuc').onchange = e => { muc = e.target.value; lan++; if (muc !== 'kq') { chuKq = ''; chuLoc = ''; $('thNgoai').hidden = true; } veMuc(); $('thCuon').scrollTop = 0; if (BANG[muc] && !nho.ds[muc]) docBang(); };
+  let mucCu = '';
+  function veMuc() {
+    const m = [kq || muc === 'kq' ? ['kq', 'Tìm thấy'] : 0, dan ? ['dan', 'Vừa dán'] : 0, ...Object.entries(BANG).map(([k, v]) => [k, v[0]]), ['thich', 'Yêu thích'], ['qua', 'Đã nghe']].filter(Boolean), k = m.map(v => v[0]).join();
+    if (k !== mucCu) { mucCu = k; $('thMuc').innerHTML = m.map(([v, c]) => `<label><input type="radio" name="thMuc" value="${v}"><span>${c}</span></label>`).join(''); }
+    const o = $('thMuc').querySelector(`[value=${muc}]`); if (o && !o.checked) o.checked = true; o?.parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest' }); veChu(); veDs();
+  }
+  function veChu() {
+    const trong = nguon !== 'yt' ? '' : muc === 'thich' && !bang.kho().thich.length ? 'Bấm hình trái tim cạnh một bài để cất vào đây.' : muc === 'qua' && !bang.kho().qua.length ? 'Các bài đã nghe sẽ hiện ở đây.' : BANG[muc] && !nho.ds[muc] ? (x ? 'Danh sách này hiện ra khi bạn tắt bài đang nghe.' : 'Đang lấy danh sách.') : '';
+    $('thTT').textContent = chuKq || trong; $('thTT').hidden = !(chuKq || trong);
+  }
+  function datNguon(k) {
+    nguon = k; $('thNguon').querySelector(`[value=${k}]`).checked = true; man.dataset.nguon = k; $('thTim').placeholder = NHA[k].go; $('thTim').setAttribute('aria-label', NHA[k].go); $('thMuc').hidden = k !== 'yt'; $('thThem').hidden = k === 'yt'; chuKq = ''; $('thNgoai').hidden = true;
+    if (k !== 'yt') { $('thMo').href = NHA[k].trang; $('thMo').textContent = `Mở ${NHA[k].ten}`; $('thThemChu').textContent = k === 'sp' ? 'Trên điện thoại, Spotify chỉ cho trang khác phát thử khoảng 30 giây mỗi bài. Muốn nghe hết bài thì mở ứng dụng Spotify, hoặc nối với máy tính.' : 'Mở SoundCloud tìm bài, bấm Chia sẻ, sao chép liên kết rồi quay lại đây bấm Dán link.'; }
+    ve(); k === 'yt' ? veMuc() : (veChu(), veDs());
+  }
+  function ve() {
+    // Cái gì đang phát thì khung của nó luôn hiện, kể cả khi người nghe lật sang mục khác xem
+    const n = nh && (nguon !== 'yt' || nh.chay) ? nh : null, khungYt = !n && (nguon === 'yt' || !!x?.chay), ten = n ? n.ten : x && khungYt ? x.ten : nguon === 'yt' ? 'Chọn bài để nghe' : 'Chọn danh sách để nghe';
+    $('thTen').textContent = ten; $('thCaSi').textContent = n ? n.kieu : x && khungYt ? (x.dangMo ? 'Đang mở trên YouTube' : x.caSi) : '';
+    $('thHinh').hidden = $('thNut').hidden = !khungYt; $('thNhung').hidden = !n; man.dataset.khung = n ? 'nhung' : 'yt'; const chay = !!x?.chay;
+    $('thPhat').innerHTML = `<svg aria-hidden="true"><use href="#i-${chay ? 'dung' : 'phat'}"/></svg>`; $('thPhat').setAttribute('aria-label', chay ? 'Tạm dừng' : 'Phát');
+    $('thYeu').hidden = !x || !khungYt; $('thKem').hidden = nguon !== 'yt' || !!x; $('thYeu').setAttribute('aria-pressed', !!x && bang.coThich(x.id)); $('thTruoc').disabled = $('thSau').disabled = !x;
+    $('thQua').hidden = !(n?.loai === 'sp' && nguon === 'sp' && sangMay.co());
+    if (n && nguon !== 'yt') { $('thMo').href = n.link; $('thMo').textContent = `Mở trong ${NHA[nguon].ten}`; }
+    if (muc === 'thich' || muc === 'qua') veChu(); veDs(); qt.veThanh(); qt.veDs(); doi();
+  }
+  function mo(k = nguon) {
+    if (!duoc) return; if (qt.khach()) return bao('Bạn đang nghe chung. Rời phòng rồi mới mở nhạc của mình được.');
+    hien('to'); if (k !== nguon || !man.dataset.nguon) datNguon(k); else k === 'yt' ? veMuc() : veDs();
+    if (k === 'yt') { layPl(); layKhoa(); docBang(); }
+  }
+  if (duoc) for (const [id, k] of [['thMoYt', 'yt'], ['thMoSp', 'sp'], ['thMoSc', 'sc']]) $(id).onclick = () => mo(k); else $('thKhoi').remove();
+
+  return {
+    duoc, mo, phat, thoi() { dungNhung(); thoi(); }, lam, tua, moLink, veDs, xa: () => x, dangMo: () => !!che, toMan: () => che === 'to', dong() { $('thTat').click(); }, datVolume(v) { pl?.setVolume?.(Math.round(v * 100)); },
+    luc: () => !x ? 0 : Math.min(x.dai || Infinity, x.luc + (x.chay && !x.dangMo ? Math.min(.7, (performance.now() - x.moc) / 1000) : 0)),
+  };
+}

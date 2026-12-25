@@ -223,7 +223,7 @@
   function dungNhac() { if (xa()?.chay) CHE.yt.lam('dung'); dungMayNay(); }
   // Hết giờ hẹn tắt: nhỏ dần rồi dừng, và trả lại âm lượng cho lần nghe sau
   function nhoDan(giay) {
-    if (!may) return;
+    if (!may || xa()?.thang) return dungNhac();
     banRon.add('tat'); boCu?.(); may.volume.gain.setTargetAtTime(0, ctx.currentTime, giay / 5);
     setTimeout(() => { dungNhac(); banRon.delete('tat'); may.volume.gain.cancelScheduledValues(ctx.currentTime); may.datVolume(cd.volume); choNghi(); }, giay * 1000);
   }
@@ -560,7 +560,7 @@
     const nhan = tab && !app ? 'Ngừng lấy tiếng' : chay ? 'Tạm dừng' : 'Phát';
     $('phat').setAttribute('aria-label', nhan); $('phat').title = nhan;
     $('ten').textContent = x ? x.ten : yt ? yt.ten : tab ? (app ? webTin?.ten || 'Đang nghe từ cửa sổ web' : 'Đang lấy tiếng từ tab khác') : dang ? dang.ten : 'Chưa phát bài nào';
-    $('caSi').textContent = x ? (x.dangMo || x.cho ? 'Máy tính đang mở bài' : x.caSi) : yt ? (henYt ? 'Đang mở trên YouTube' : yt.caSi) : tab ? (app ? webTin?.caSi || 'Chọn bài ở cửa sổ web' : 'Phát, dừng nhạc ở tab bên kia') : dang ? dang.caSi : 'Bấm phát để nghe bài mẫu';
+    $('caSi').textContent = x ? (x.dangMo || x.cho ? x.thang ? 'Đang mở trên YouTube' : 'Máy tính đang mở bài' : x.caSi) : yt ? (henYt ? 'Đang mở trên YouTube' : yt.caSi) : tab ? (app ? webTin?.caSi || 'Chọn bài ở cửa sổ web' : 'Phát, dừng nhạc ở tab bên kia') : dang ? dang.caSi : 'Bấm phát để nghe bài mẫu';
     if (!x && !dang && !ds.includes(BAI_MAU)) $('caSi').textContent = ds.length ? '' : 'Thêm nhạc để bắt đầu';
     $('layTab').textContent = tab ? 'Ngừng lấy tiếng' : app ? 'Nghe từ YouTube, web' : 'Lấy tiếng từ tab khác';
     $('layTab').setAttribute('aria-pressed', !!tab);
@@ -907,7 +907,7 @@
       may.tuFile = au === nen && !nen.paused;
       if (au === nen && !xa()) may.tin = banNen.vet ? { ...DungSan.luc(banNen.vet, nen.currentTime), pha: banNen.pha + banNen.v * lucFile(), lech: banNen.lech } : { ...may.tin, m: [0, 0, 0, 0] };
     }
-    if (may && xa()) { may.tuFile = xa().chay && !xa().dangMo; if (xa().tin) may.tin = xa().tin; else if (!may.tuFile) may.tin = { ...may.tin, m: [0, 0, 0, 0] }; } else if (may && !nen) may.tuFile = false;
+    if (may && xa()) { may.tuFile = xa().chay && !xa().dangMo && !xa().thang; if (xa().tin) may.tin = xa().tin; else if (!may.tuFile) may.tin = { ...may.tin, m: [0, 0, 0, 0] }; } else if (may && !nen) may.tuFile = false;
     const tieng = cacTieng(), muc = may ? may.muc() : [0, 0, 0, 0], phu = [CHE.nen.muc(), CHE.muoi.muc()], [a, b] = [0, 1].map(i => Math.max(muc[i], ...phu.map(m => m[i])));
     mucT += (a - mucT) * hs(a > mucT ? .5 : .14); mucP += (b - mucP) * hs(b > mucP ? .5 : .14);
     const ghiVet = (ctx?.state === 'running' || may?.tuFile) && gioVet - vetT > Math.min(.04, Math.max(.024, cd.giay / 280)) * (mucNhe() ? 1.6 : 1);
@@ -986,7 +986,7 @@
   // Chỉ vẽ khi có thứ đang động. 30 hình mỗi giây là đủ mượt, lúc kéo tay, tự vẽ hay bắt muỗi thì vẽ hết cỡ.
   // Đang nhìn cửa sổ khác thì vẽ thưa một nửa. Mọi thứ đứng yên thì thôi hẳn, có gì đổi thì thuc() gọi dậy.
   let khuat = false, veToi = 0, henVe = 0, xinVe = 0;
-  const dangDong = () => performance.now() < veToi || ctx?.state === 'running' || !!may?.tuFile || !!xa()?.chay || !au.paused;
+  const dangDong = () => performance.now() < veToi || ctx?.state === 'running' || !!may?.tuFile || !!xa()?.chay && !xa().thang || !au.paused;
   function thuc(ms = 400) { veToi = Math.max(veToi, performance.now() + ms); if (!xinVe && !khuat) { clearTimeout(henVe); xinVe = requestAnimationFrame(lap); } }
   function lap() {
     xinVe = 0; if (khuat) return;
@@ -1091,6 +1091,7 @@
     CHINH.dong(); VE.thoi(); CHE[k].vao?.(); thuc();
   }
   $('che').onchange = e => doiChe(e.target.value);
+  $('che').onclick = e => { if (!app && e.target.value === 'yt' && che === 'yt') CHE.yt.vao(); };   // đang ở mục YouTube mà bấm YouTube lần nữa thì mở lại
   const theoLink = () => { if (CHE.chung.docLink()) { doiChe('chung'); CHE.chung.veTin(); } else if (CHE.yt.docLink()) doiChe('yt'); };
   addEventListener('hashchange', theoLink);
 

@@ -27,10 +27,12 @@ function cheChinhThem(qt) {
     if ($('nhipChu').textContent !== c) $('nhipChu').textContent = c;
   }
   function ve() {
-    veEq(); veNhip(); for (const k of ['nhip', 'deu']) $(k).setAttribute('aria-checked', cd[k]);
+    veEq(); veNhip(); veNhe(); for (const k of ['nhip', 'deu']) $(k).setAttribute('aria-checked', cd[k]);
     aside.querySelector(`#coTai [value=${cd.tai}]`).checked = true;
     $('noi').value = cd.noi; $('noi-o').textContent = cd.noi ? `${cd.noi} giây` : 'tắt'; toDay($('noi'));
   }
+  function veNhe() { $('nhe').value = cd.nhe; $('nheChu').textContent = `Hình vẽ thưa và gọn lại, bớt tiếng dội trong phòng.${cd.nhe === 'tu' ? ` Máy này đang ${['chạy đủ hình', 'giảm bớt hình', 'ở mức nhẹ nhất'][qt.mucNhe()]}.` : ''}`; }
+  $('nhe').onchange = e => { cd.nhe = e.target.value; cd.mucTu = -1; luu(); qt.datMuc(); };
   $('noiKhung').hidden = qt.laIOS;
 
   // Nghe thử cỡ tai: tiếng gõ đi một vòng quanh đầu, vừa nghe vừa đọc xem nó đang ở đâu
@@ -49,7 +51,7 @@ function cheChinhThem(qt) {
   function ngungThu() { if (!thu) return; thu = 0; qt.banRon.delete('tai'); qt.choNghi(); $('thuTai').textContent = 'Nghe thử'; $('thuTaiChu').textContent = CHU_TAI; }
   const CHU_TAI = 'Tai mỗi người mỗi khác. Đeo tai nghe, nghe thử từng cỡ, cỡ nào nghe rõ tiếng ở ngoài đầu và phân biệt được trước với sau thì chọn.';
   $('thuTaiChu').textContent = CHU_TAI;
-  $('luuFile').onclick = () => qt.dang && !qt.tab && !qt.xaDang ? qt.xuat(qt.dang) : bao('Phát một bài trong danh sách trước đã.');
+  $('luuFile').onclick = qt.luuDang;
 
   // ---- Riêng cho ứng dụng Windows ----
   if (app?.docUngDung) {
@@ -65,5 +67,5 @@ function cheChinhThem(qt) {
   const dong = () => { if (!aside.classList.contains('them')) return; ngungThu(); aside.classList.remove('them'); $('moThem').focus({ preventScroll: true }); };
   $('themXong').onclick = dong; trang.onkeydown = e => { if (e.key === 'Escape') dong(); };
   BoCham.doiTai(cd.tai); veEq();
-  return { ve, veNhip, dong };
+  return { ve, veNhip, veNhe, dong };
 }

@@ -49,7 +49,7 @@ function cheHen(qt) {
   }
   const mo = nut => moMenu(nut, [
     ...PHUT.map(p => ({ chu: `Tắt sau ${p} phút`, lam: () => { dat(p); qt.bao(`${p} phút nữa nhạc nhỏ dần rồi tắt.`); } })),
-    { chu: 'Hết bài này thì tắt', tat: !!qt.tab || !!qt.xaDang || !qt.dang || qt.khach(), chon: bai, lam: () => dat(0, true) },
+    { chu: 'Hết bài này thì tắt', tat: !qt.dang || !qt.cuaDs && qt.dang.tam !== 'thich' || qt.khach(), chon: bai, lam: () => dat(0, true) },
     (den || bai) && { chu: 'Thôi hẹn giờ', ke: true, lam: () => dat(0) },
   ], 'Hẹn giờ tắt');
   for (const k of ['henGio', 'henNen']) $(k).onclick = () => mo($(k));

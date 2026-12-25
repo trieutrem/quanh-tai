@@ -76,6 +76,7 @@ function cheXuat(qt) {
     catch (e) { if (e.name !== 'AbortError') { console.warn('Lưu file:', e); bao('Máy không làm được file này. Đóng bớt chương trình khác rồi thử lại, hoặc chọn loại file kia.'); } }
     finally { if (viec === x) { viec = null; $('luuDang').hidden = true; } }
   }
+  qt.app?.khiDaLuu?.(({ ten, duoc }) => duoc ? bao(`Đã lưu ${ten}.`, 'Mở thư mục', () => qt.app.moChoLuu(), 12000) : bao('Chưa lưu được file. Xem ổ đĩa còn chỗ trống không rồi thử lại.'));
   $('luuThoi').onclick = () => { viec?.huy(); viec = null; $('luuDang').hidden = true; };
   addEventListener('beforeunload', e => { if (viec) e.preventDefault(); });
   return { lam, moi(b) { if (!b.blob) return bao('Bài này chưa sẵn sàng, thử lại sau vài giây.'); return lam(b, { ...qt.banDung(b), dai: b.dai, chu: 'File sẽ có cách bay, không gian và âm sắc như đang chỉnh. Đeo tai nghe mở ở máy nào cũng nghe được 8D.' }); } };

@@ -370,6 +370,7 @@ function loiAmThanh() {
       this.duong = t.duong;                                // các kiểu bay
       this.bo = t.bo;                                      // hệ số cân độ to
       this.batDau(t);
+      this.nhip = t.dungSan ? 6 : 12; this.nhe = !!t.nhe;   // báo vị trí mỗi 6 khối (dung-san.js cần đúng vậy) hay 12 khối, tức 31 lần mỗi giây
       if (!t.dungSan) { this.chayNong(); this.batDau(t); }
       this.port.onmessage = e => this.nhan(e.data);
     }
@@ -419,6 +420,7 @@ function loiAmThanh() {
         if (this.duong[this.kieu].turn) { this.lechGoc = Math.atan2(this.tay.x, -this.tay.z) - this.pha * HAI_PI; this.doiKieu = 1; }
         this.coTay = false;
       }
+      if (m.nhe !== undefined) this.nhe = m.nhe;
       if (m.pha !== undefined) { this.pha = m.pha; this.lechGoc = m.lech; this.buPha = 0; }
       if (m.theo !== undefined) { const d = m.theo - this.pha; this.buPha = d - Math.round(d); }   // bay theo nhịp: lướt dần tới đúng góc
       if (m.duong) Object.assign(this.duong, m.duong);       // đường bay người dùng tự vẽ
@@ -479,13 +481,15 @@ function loiAmThanh() {
     // Tiếng dội bậc một của một vị trí, cộng thẳng vào hai tai
     doi(ds, p, vong) {
       const P = this.cd.phong, to = this.bo.doi * Math.sqrt(this.mVang) * P.phan * P.cach, q = this.q, r = P.cach / (Math.hypot(p.x, p.y, p.z) || 1);
+      const n = this.nhe ? 2 : ds.length;                   // máy yếu: chỉ giữ hai tiếng dội bên trái, bên phải
       for (let i = 0; i < ds.length; i++) {
+        if (i >= n && !ds[i].to) { ds[i].dau = true; continue; }
         const c = TUONG[i][0], v = TUONG[i][1];
         q[0] = p.x * r; q[1] = p.y * r; q[2] = p.z * r;
         q[c] = 2 * (c === 0 ? P.x : c === 1 ? P.y : P.z)[v] - q[c];
         const d = Math.hypot(q[0], q[1], q[2]);
         ds[i].lp = P.hut;
-        ds[i].nap(vong, this.w, this.hai, (d - P.cach) / 343 * sampleRate, to / d, q[0] / d);
+        ds[i].nap(vong, this.w, this.hai, (d - P.cach) / 343 * sampleRate, i < n ? to / d : 0, q[0] / d);
       }
     }
 
@@ -542,8 +546,8 @@ function loiAmThanh() {
       }
 
       const D = this.do; D[0] += mL; D[1] += mR; D[2] += mG; D[3] += mN;
-      if (++this.dem === 6) {                               // 62 lần mỗi giây, đủ mượt cho phần hình
-        const k = 1 / (6 * KHOI);
+      if (++this.dem >= this.nhip) {
+        const k = 1 / (this.dem * KHOI);
         if (!this.im) this.port.postMessage({ g: [this.pG.x, this.pG.y, this.pG.z], n: [this.pN.x, this.pN.y, this.pN.z], m: D.map(x => x * k), pha: this.pha, lech: this.lechGoc });
         D.fill(0); this.dem = 0;
       }

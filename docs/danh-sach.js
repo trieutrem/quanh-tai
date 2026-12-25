@@ -17,16 +17,17 @@ function cheDanhSach(qt) {
   const dangXem = () => { const t = tron(tim).split(/\s+/).filter(Boolean), ds = cua(xem); return t.length ? ds.filter(b => { const s = tron(`${b.ten} ${b.caSi}`); return t.every(x => s.includes(x)); }) : ds; };
 
   // ---- Ảnh bìa ----
-  const url = new WeakMap(), urlAnh = b => { if (!b?.anh) return ''; if (!url.has(b.anh)) url.set(b.anh, URL.createObjectURL(b.anh)); return url.get(b.anh); };
+  const url = new WeakMap(), urlAnh = b => { if (b?.yt && !b.anh) return `https://i.ytimg.com/vi/${b.yt}/mqdefault.jpg`; if (!b?.anh) return ''; if (!url.has(b.anh)) url.set(b.anh, URL.createObjectURL(b.anh)); return url.get(b.anh); };
   function veBia(o, b) {                                    // không có ảnh thì hiện chữ đầu của tên bài
     const u = urlAnh(b); o.hidden = !b; if (!b || o.dataset.u === (u || b.ten)) return;
     o.dataset.u = u || b.ten; o.style.backgroundImage = u ? `url("${u}")` : ''; o.textContent = u ? '' : (/[\p{L}\p{N}]/u.exec(b.ten) || ['?'])[0].toUpperCase();
   }
 
   // ---- Vẽ danh sách ----
+  const TRONG = $('trong').textContent;
   function ve() {
     if (xem && !layDs(xem)) xem = '';
-    const dsXem = dangXem(), phat = !qt.tab && !qt.xaDang ? qt.dang : null, tao = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+    const dsXem = dangXem(), phat = qt.dang?.yt || !qt.tab && !qt.xaDang ? qt.dang : null, tao = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
     ol.replaceChildren(...dsXem.map(b => {
       const li = tao('li'), mo = tao('button', 'mo'), bia = tao('span', 'bia'), ten = tao('b'), t = tao('time'), n = tao('button', 'nhieu');
       li.bai = b; ten.textContent = b.ten; t.textContent = b.dai ? gio(b.dai) : ''; veBia(bia, b); bia.setAttribute('aria-hidden', 'true');
@@ -39,7 +40,7 @@ function cheDanhSach(qt) {
     $('dsChon').replaceChildren(...[['', `Tất cả bài${that ? ` (${that})` : ''}`], ...dsp.map(d => [d.id, `${d.ten} (${cua(d.id).length})`]), ['+', 'Tạo danh sách mới']].map(([v, c]) => new Option(c, v, false, v === xem)));
     $('dsNhieu').hidden = !xem; $('timKhung').hidden = that < 7 && !tim;
     $('trong').hidden = dsXem.length > (xem || tim ? 0 : that ? 0 : 1);
-    $('trong').textContent = tim ? 'Không có bài nào khớp.' : xem ? 'Danh sách này chưa có bài. Bấm nút ba chấm cạnh một bài rồi chọn Thêm vào danh sách.' : 'Kéo file nhạc thả vào đây, hoặc bấm Thêm nhạc. File nằm trên máy bạn, không tải lên đâu cả.';
+    $('trong').textContent = tim ? 'Không có bài nào khớp.' : xem ? 'Danh sách này chưa có bài. Bấm nút ba chấm cạnh một bài rồi chọn Thêm vào danh sách, hoặc vào YouTube bấm dấu cộng cạnh bài muốn thêm.' : TRONG;
     if (qt.dang !== cuon) { cuon = qt.dang; ol.querySelector('.dang')?.scrollIntoView({ block: 'nearest' }); }
     qt.chung()?.doiDs?.();
   }
@@ -58,10 +59,11 @@ function cheDanhSach(qt) {
 
   // ---- Làm gì với một bài ----
   function them(b, d) { if (d.bai.includes(b.id)) return bao(`${b.ten} đã có trong ${d.ten}.`); d.bai.push(b.id); luu(); ve(); bao(`Đã thêm vào ${d.ten}.`); }
+  const mucDs = b => [...dsp.map(x => ({ chu: x.ten, lam: () => them(b, x) })), { chu: 'Danh sách mới', ke: !!dsp.length, async lam() { const x = await taoMoi([b.id]); if (x) bao(`Đã tạo ${x.ten}.`); } }];
   const muc = b => { const mau = b === BAI_MAU, d = layDs(xem); return [
     { chu: 'Phát kế tiếp', tat: b === qt.dang || qt.khach(), lam: () => { qt.hangDoi = [...qt.hangDoi.filter(x => x !== b), b]; bao(`Hết bài này sẽ tới ${b.ten}.`); } },
-    !mau && { chu: 'Thêm vào danh sách', lam: () => [...dsp.map(x => ({ chu: x.ten, lam: () => them(b, x) })), { chu: 'Danh sách mới', ke: !!dsp.length, async lam() { const x = await taoMoi([b.id]); if (x) bao(`Đã tạo ${x.ten}.`); } }] },
-    { chu: 'Lưu thành file 8D', lam: () => qt.xuat(b) },
+    !mau && { chu: 'Thêm vào danh sách', lam: () => mucDs(b) },
+    !b.yt && { chu: 'Lưu thành file 8D', lam: () => qt.xuat(b) },
     !mau && b.loi && { chu: 'Xem lời bài hát', lam: () => qt.loi().moHet(b) },
     !mau && { chu: b.loi ? 'Đổi lời bài hát' : 'Gắn lời bài hát', lam: () => qt.loi().gan(b) },
     d && { chu: `Bỏ khỏi ${d.ten}`, ke: true, lam: () => { const i = d.bai.indexOf(b.id); d.bai.splice(i, 1); luu(); ve(); bao(`Đã bỏ ${b.ten} khỏi ${d.ten}.`, 'Hoàn tác', () => { d.bai.splice(i, 0, b.id); luu(); ve(); }); } },
@@ -69,10 +71,30 @@ function cheDanhSach(qt) {
   ]; };
   function boKhoi(b) { const cu = dsp.map(d => [d, d.bai.indexOf(b.id)]).filter(([, i]) => i >= 0); for (const [d] of cu) d.bai = d.bai.filter(x => x !== b.id); if (cu.length) luu(); return () => { for (const [d, i] of cu) d.bai.splice(i, 0, b.id); luu(); }; }
 
+  // ---- Bài YouTube: chỉ ghi mã video với tên bài, tới lúc nghe mới mở trên mạng ----
+  const giay = d => typeof d === 'number' ? d : String(d || '').split(':').reduce((s, v) => s * 60 + (+v || 0), 0), timYt = id => qt.ds.find(b => b.yt === id);
+  const taoYt = t => ({ id: `yt-${t.id}`, ten: t.ten || 'Bài trên YouTube', caSi: t.kenh || '', dai: giay(t.dai), yt: t.id });
+  async function catYt(t) {
+    const cu = timYt(t.id); if (cu) return cu;
+    const b = { ...taoYt(t), stt: Math.max(0, ...qt.ds.map(x => x.stt)) + 1 }, v = qt.ds.indexOf(BAI_MAU);
+    v === qt.ds.length - 1 && v >= 0 ? qt.ds.splice(v, 0, b) : qt.ds.push(b);
+    await kho.ghi(b).catch(() => bao('Đã thêm, nhưng máy không cho lưu. Lần sau mở lại bạn cần thêm lại bài này.')); ve(); return b;
+  }
+  // t: { id, ten, kenh, dai }, bấm từ dấu cộng ở chỗ tìm YouTube hoặc cạnh tên bài đang nghe
+  function themYt(t, nut) {
+    const co = timYt(t.id); moMenu(nut, [
+      !co && { chu: 'Thêm vào Tất cả bài', async lam() { await catYt(t); bao(`Đã thêm ${t.ten}. Bài nằm ở mục Nghe nhạc.`); } },
+      ...dsp.map(d => ({ chu: `Thêm vào ${d.ten}`, async lam() { them(await catYt(t), d); } })),
+      { chu: 'Thêm vào danh sách mới', async lam() { const ten = await hoiChu('Tên danh sách mới', '', 'Tạo'); if (!ten) return; const b = await catYt(t); await taoMoi([b.id], ten); bao(`Đã tạo ${ten}. Danh sách nằm ở mục Nghe nhạc.`); } },
+      (qt.app || qt.cuaDs) && !qt.khach() && !qt.chung().chuPhong() && qt.dang?.yt !== t.id && { chu: 'Phát kế tiếp', ke: true, lam() { const b = co || taoYt(t); qt.hangDoi = [...qt.hangDoi.filter(x => x.yt !== t.id), b]; bao(`Hết bài này sẽ tới ${t.ten}.`); } },
+    ], t.ten);
+  }
+  const moThem = (b, nut) => moMenu(nut, mucDs(b), b.ten);
+
   let vuaKeo = false;
   ol.onclick = e => {
     const li = e.target.closest('li'); if (!li || vuaKeo) return; const b = li.bai, n = e.target.closest('.nhieu');
-    if (n) moMenu(n, muc(b), b.ten); else if (e.target.closest('.mo')) b === qt.dang && !qt.tab && !qt.xaDang ? qt.doiPhat() : qt.phatBai(b, { ds: xem });
+    if (n) moMenu(n, muc(b), b.ten); else if (e.target.closest('.mo')) b === qt.dang && (b.yt || !qt.tab && !qt.xaDang) ? qt.doiPhat() : qt.phatBai(b, { ds: xem });
   };
   ol.oncontextmenu = e => { const li = e.target.closest('li'); if (li && !keo) { e.preventDefault(); moMenu(li.querySelector('.nhieu'), muc(li.bai), li.bai.ten); } };
 
@@ -161,9 +183,9 @@ function cheDanhSach(qt) {
   }
   // Bài thêm từ bản cũ chưa có ảnh bìa và lời, phát tới bài nào thì đọc bài đó
   async function docThem(b) {
-    if (b === BAI_MAU || b.anh !== undefined || !qt.ds.includes(b)) return;
+    if (b === BAI_MAU || !b.blob || b.anh !== undefined || !qt.ds.includes(b)) return;
     const t = await docThe(b.blob).catch(() => ({})); b.anh = t.anh ? await thuNho(t.anh).catch(() => null) : null; b.loi ??= t.loi || '';
     kho.ghi(b).catch(() => {}); if (b.anh) ve(); if (b === qt.dang) { qt.veThanh(); qt.loi().doiBai(); }
   }
-  return { ve, tron, cua, xem: () => xem, xemBai, dangXem, them: themFile, boKhoi, veBia, urlAnh, docThem, docTep };
+  return { ve, tron, cua, xem: () => xem, xemBai, dangXem, them: themFile, boKhoi, veBia, urlAnh, docThem, docTep, themYt, moThem };
 }

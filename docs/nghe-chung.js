@@ -102,7 +102,6 @@ function cheNgheChung(qt) {
   const { $, cd } = qt, TOI_DA = 8, CX = ['❤️', '👏', '🔥', '😂', '😮', '🎉'], DAI_TEN = 24;
   const dungDuoc = window.top === window && !!window.RTCPeerConnection;     // trang nhúng trong claude.ai không được mở kết nối
   let phong = null, moi = '';                                               // moi: mã phòng trong link vừa mở
-  const linkCua = ma => `${/^https?:$/.test(location.protocol) ? location.origin + location.pathname : TRANG_WEB}#phong=${ma}`;
   const treMay = () => (qt.au === qt.truc && qt.ctx ? (qt.ctx.outputLatency || qt.ctx.baseLatency || 0) + qt.treChen : 0);
   const khach = () => !!phong && !phong.chu;
 
@@ -170,7 +169,7 @@ function cheNgheChung(qt) {
 
   // ---- Bạn bè xin bài và thả biểu cảm ----
   const chuNgan = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n), tenKhach = k => k.ten || 'Một người bạn';
-  const dsGui = () => cd.choXin ? qt.danhSach().cua(qt.danhSach().xem()).slice(0, 300).map(b => ({ id: b.id, ten: chuNgan(b.ten, 80), caSi: chuNgan(b.caSi, 40) })) : null;
+  const dsGui = () => cd.choXin ? qt.danhSach().cua(qt.danhSach().xem()).filter(b => !b.yt).slice(0, 300).map(b => ({ id: b.id, ten: chuNgan(b.ten, 80), caSi: chuNgan(b.caSi, 40) })) : null;
   let henDs, dsCu = '';
   function doiDs() { if (!cacKhach().length) return; clearTimeout(henDs); henDs = setTimeout(() => { const ds = dsGui(), c = JSON.stringify(ds); if (c === dsCu) return; dsCu = c; for (const k of cacKhach()) k.day.gui({ k: 'ds', ds }); }, 600); }
   const dongNhanh = (k, n, giay) => { const nay = performance.now(); k.luot = (k.luot || []).filter(t => nay - t < giay * 1000); if (k.luot.length >= n) return true; k.luot.push(nay); return false; };   // một người bấm liên tục thì bỏ bớt
@@ -297,7 +296,7 @@ function cheNgheChung(qt) {
     else if (!p) chu = moi ? `Bạn được mời vào phòng ${/^KT/.test(moi) ? moi : 'nghe chung'}. Đeo tai nghe rồi bấm Vào phòng.` : 'Tạo phòng rồi đưa mã cho bạn bè. Bạn phát bài nào, mọi người nghe đúng giây đó của bài.';
     else if (p.chu) {
       const n = cacKhach().length, t = cacKhach().filter(k => k.tien !== null).map(k => k.tien);
-      chu = !p.san ? p.chu_ : !n ? 'Phòng đã mở. Bạn bè mở Quanh tai, vào Nghe chung rồi nhập mã này. Gửi link thì họ bấm vào là tới luôn.' : `Có ${n} người đang nghe cùng bạn.`;
+      chu = !p.san ? p.chu_ : !n ? 'Phòng đã mở. Bạn bè mở Quanh tai, vào Nghe chung rồi nhập mã này.' : `Có ${n} người đang nghe cùng bạn.`;
       if (n && t.length) chu += ` Đang gửi bài sang, ${Math.round(Math.min(...t) * 100)}%.`;
       if (n && qt.tab) chu += ' Tiếng lấy từ YouTube và trang web khác không gửi sang phòng được, bạn phát bài trong danh sách nhé.';
     } else if (!p.mo) chu = p.chu_;
@@ -323,7 +322,7 @@ function cheNgheChung(qt) {
   $('vaoMoi').onclick = () => vao(moi);
   $('ngoaiLink').href = TRANG_WEB;
   $('chepMa').onclick = async () => qt.bao(await chepChu(phong.ma) ? 'Đã chép mã phòng.' : `Chưa chép được, mã phòng là ${phong.ma}.`);
-  $('chepLink').onclick = async () => qt.bao(await chepChu(linkCua(phong.ma)) ? 'Đã chép link phòng.' : `Chưa chép được, bạn gửi mã ${phong.ma} nhé.`);
+  // Mời bằng mã. Link kiểu #phong= vẫn mở được vì các bản trước 2.6.0 còn gửi.
   const docLink = () => { moi = dungDuoc && /^#phong=/.test(location.hash) ? MA.doc(location.hash) : ''; return !!moi; };
 
   return {

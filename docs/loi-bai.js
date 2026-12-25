@@ -5,15 +5,15 @@
 function cheLoi(qt) {
   const { $, cd, bao } = qt, o = $('loiBai'), het = $('hopLoi'), sua = $('hopSuaLoi');
   let dong = [], bai = null, co = false, nay = -2, moCua = null, dongHet = [], ke = -2;
-  const khoLoi = b => b && !qt.tab && !qt.xaDang ? docLoi(b.loi) : [];
+  const dangCo = () => qt.dang?.yt || !qt.tab && !qt.xaDang ? qt.dang : null, khoLoi = b => b ? docLoi(b.loi) : [];   // bài YouTube trong danh sách cũng gắn lời được
   const viTri = (ds, t) => { let a = 0, b = ds.length; while (a < b) { const m = (a + b) >> 1; ds[m].t <= t ? a = m + 1 : b = m; } return a - 1; };
 
   function doiBai() {
-    bai = qt.tab || qt.xaDang ? null : qt.dang; dong = khoLoi(bai); co = !!dong.length && dong[0].t !== null; nay = -2;
+    bai = dangCo(); dong = khoLoi(bai); co = !!dong.length && dong[0].t !== null; nay = -2;
     o.classList.toggle('an', !co || !cd.loi); $('coLoi').hidden = !dong.length || (co && cd.loi); khung();
   }
   function khung() {                                        // chạy theo từng khung hình, chỉ sửa trang khi sang câu mới
-    if ((qt.tab || qt.xaDang ? null : qt.dang) !== bai) return doiBai();
+    if (dangCo() !== bai) return doiBai();
     if (co && cd.loi) { const i = viTri(dong, qt.lucBai() + .1); if (i !== nay) { nay = i; ['loiTruoc', 'loiNay', 'loiSau'].forEach((k, j) => { $(k).textContent = dong[i - 1 + j]?.chu || (j === 1 && i < 0 ? '...' : ''); }); } }
     if (het.open && moCua === qt.dang && dongHet[0]?.t !== null) { const i = viTri(dongHet, qt.lucBai() + .1); if (i !== ke) { $('loiHet').children[ke]?.classList.remove('nay'); ke = i; const li = $('loiHet').children[i]; li?.classList.add('nay'); li?.scrollIntoView({ block: 'center', behavior: qt.itChuyenDong.matches ? 'auto' : 'smooth' }); } }
   }

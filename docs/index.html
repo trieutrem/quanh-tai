@@ -49,7 +49,7 @@
   </div>
 </header>
 
-<p class="cai" id="moi" hidden><span id="moiChu"></span><button id="moiCai" class="chu"></button><button id="moiSau" class="chu">Để sau</button></p>
+<div class="cai" id="moi" hidden><span id="moiChu" role="status"></span><progress id="moiPt" max="100" aria-label="Đã tải"></progress><button id="moiCai" class="chinh">Cập nhật</button><button id="moiSau" class="chu"></button></div>
 <p class="cai" id="cai" hidden><span>Để mở như một ứng dụng, bấm nút Chia sẻ của Safari rồi chọn Thêm vào MH chính.</span><button id="caiXong" class="chu">Đã hiểu</button></p>
 
 <main>
@@ -82,13 +82,14 @@
         <button id="dsNhieu" class="nhieu" aria-label="Đổi tên hoặc xóa danh sách này" aria-haspopup="menu" hidden><svg aria-hidden="true"><use href="#i-nhieu"/></svg></button>
         <label class="chu" for="thuMuc" id="themThuMuc">Thêm thư mục</label><input id="thuMuc" class="an-o" type="file" webkitdirectory multiple>
       </div>
+      <div id="spTT" class="hang" hidden><span id="spChu" role="status"></span><button id="spDung" class="chu">Dừng</button></div>
       <div id="timKhung" hidden><input id="timBai" class="o" type="search" placeholder="Tìm bài, tìm ca sĩ" aria-label="Tìm bài, tìm ca sĩ" autocomplete="off"></div>
       <ol id="ds"></ol>
       <p class="trong" id="trong">Kéo file nhạc thả vào đây, hoặc bấm Thêm nhạc. Không có file thì vào YouTube, bấm dấu cộng cạnh bài muốn thêm. File nằm trên máy bạn, không tải lên đâu cả.</p>
     </section>
 
     <section class="bang" data-cho="yt" hidden>
-      <div class="dau"><h2>YouTube</h2><button id="ytMo" class="chu">Mở trang YouTube</button></div>
+      <div class="dau"><h2>YouTube</h2><button id="ytMo" class="chu">Mở trang YouTube</button><button id="spMo" class="chu">Mở Spotify</button></div>
       <div id="ytXa" class="khoi">
         <p id="ytNgoai" hidden>Phần này cần mở ở <a id="ytNgoaiLink" target="_blank" rel="noopener">trang web Quanh tai</a>.</p>
         <div id="ytChua" class="khoi">
@@ -97,7 +98,7 @@
         </div>
         <div class="hang" id="ytVao"><label class="o o-ma">KT-<input id="ytNhap" aria-label="Mã trên máy tính, 8 ký tự sau chữ KT-" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button id="ytNoi" class="chinh">Nối máy tính</button></div>
       </div>
-      <div class="hang" id="ytTimKhung"><input id="ytTim" class="o" type="search" enterkeyhint="search" placeholder="Tên bài hoặc link YouTube" aria-label="Tên bài hoặc link YouTube" autocomplete="off"><button id="ytTimNut" class="chinh">Tìm</button></div>
+      <div class="hang" id="ytTimKhung"><input id="ytTim" class="o" type="search" enterkeyhint="search" placeholder="Tên bài, link YouTube, Spotify" aria-label="Tên bài, link YouTube hoặc link Spotify" autocomplete="off"><button id="ytTimNut" class="chinh">Tìm</button></div>
       <p id="ytTT" role="status"></p>
       <button id="ytThu" class="phu">Nối lại</button>
       <div class="chon" role="radiogroup" aria-label="Xem danh sách nào" id="ytMuc" hidden></div>
@@ -156,6 +157,7 @@
         <button id="phimNong" class="cong-tac" role="switch" aria-checked="false" aria-describedby="phimChu"><span class="ray"></span>Phím tắt ở mọi nơi</button>
         <p class="mo-ta" id="phimChu">Đang ở chương trình khác vẫn bấm được: Ctrl+Alt+P để phát hoặc dừng, Ctrl+Alt+mũi tên trái, phải để đổi bài, lên, xuống để chỉnh âm lượng, Ctrl+Alt+M để thu thành cửa sổ nhỏ.</p>
         <p id="phimHong" role="status"></p>
+        <div class="hang"><span id="banChu"></span><button id="xemMoi" class="phu">Kiểm tra cập nhật</button></div>
         <button id="moCung" class="cong-tac" role="switch" aria-checked="false" aria-describedby="cungChu"><span class="ray"></span>Mở cùng Windows</button>
         <p class="mo-ta" id="cungChu">Bật máy lên là Quanh tai chạy sẵn cạnh đồng hồ, không hiện cửa sổ.</p>
       </div>
@@ -282,10 +284,18 @@
   <div class="hang"><button class="chinh" value="co">Lưu lời</button><label class="phu" for="suaFile">Mở file .lrc</label><input id="suaFile" class="an-o" type="file" accept=".lrc,.txt,text/plain"><button class="chu" value="">Thôi</button></div>
 </form></dialog>
 
+<div id="manYt" role="dialog" aria-label="YouTube" hidden>
+  <video id="manHinh" muted playsinline autoplay disablepictureinpicture aria-label="Trang YouTube. Chạm, vuốt như bình thường."></video>
+  <p id="manTT" role="status"></p>
+  <form id="manGo" hidden><input id="manChu" class="o" type="search" enterkeyhint="search" placeholder="Gõ vào ô đang chọn" aria-label="Chữ gõ vào trang YouTube" autocomplete="off"><button class="chinh">Tìm</button></form>
+  <nav><button id="manLui" class="phu">Quay lại</button><button id="manGoNut" class="phu">Gõ chữ</button><button id="manDong" class="chinh">Thu xuống</button></nav>
+</div>
+
 <script src="tai-nguoi.js"></script>
 <script src="loi-am-thanh.js"></script>
 <script src="du-phong.js"></script>
 <script src="am-thanh.js"></script>
+<script src="dem-tieng.js"></script>
 <script src="bai-mau.js"></script>
 <script src="dung-san.js"></script>
 <script src="doc-the.js"></script>
@@ -301,6 +311,7 @@
 <script src="thu-giong.js"></script>
 <script src="tap-hat.js"></script>
 <script src="nghe-chung.js"></script>
+<script src="spotify-ds.js"></script>
 <script src="nghe-youtube.js"></script>
 <script src="ung-dung.js"></script>
 </body>

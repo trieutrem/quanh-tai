@@ -239,7 +239,7 @@ function cheTiengNen(qt) {
     henFile = setTimeout(async () => {
       $('nenKhoa').textContent = 'Đang chuẩn bị để nghe khi khóa máy.';
       try {
-        const DAI = 90, CHONG = 2, o = new OfflineAudioContext(2, (DAI + CHONG) * SR_NEN, SR_NEN); await napLoi(o);
+        const DAI = 90, CHONG = 2, o = new OfflineAudioContext(2, (DAI + CHONG) * SR_NEN, SR_NEN); await napVao(o, loiAmThanh, 'loi-am-thanh.js');
         const b2 = new BoCham(o, KHOA.length, PHONG.phong, o.destination, KHOA.map(thamSo));
         dangBat().forEach(k => { const s = o.createBufferSource(), b = o.createBuffer(tt[k].mau.length, tt[k].mau[0].length, SR_NEN), i = KHOA.indexOf(k); tt[k].mau.forEach((d, j) => b.copyToChannel(d, j)); s.buffer = b; s.loop = true; if (b2.du) b2.dat(i, thamSo(k)); b2.noi(i, s); s.start(); });
         const buf = await o.startRendering(), kenh = [0, 1].map(i => buf.getChannelData(i)); if (lan !== lanFile) return;

@@ -62,11 +62,12 @@ function docTai() {
   };
 }
 
-async function napLoi(ctx) {
+// Nạp một hàm vào luồng âm thanh. ten: file chứa đúng hàm đó, gọi thẳng được thì khỏi gói lại.
+async function napVao(ctx, ham, ten) {
   // Mở bằng cách bấm đúp (file://) thì Chrome không cho nạp thẳng file, cũng không cho blob:, chỉ nhận data:
   // Có nơi nhúng trang thì ngược lại, cấm data: mà nhận blob:. Thử lần lượt.
-  const ma = `(${loiAmThanh})()`, kieu = 'text/javascript;charset=utf-8';
-  const cach = [() => 'loi-am-thanh.js', () => `data:${kieu},${encodeURIComponent(ma)}`, () => URL.createObjectURL(new Blob([ma], { type: kieu }))];
+  const ma = `(${ham})()`, kieu = 'text/javascript;charset=utf-8';
+  const cach = [() => ten, () => `data:${kieu},${encodeURIComponent(ma)}`, () => URL.createObjectURL(new Blob([ma], { type: kieu }))];
   if (location.protocol === 'file:') cach.shift();
   let loi;
   for (const c of cach) try { return await ctx.audioWorklet.addModule(c()); } catch (e) { loi = e; }
@@ -75,7 +76,7 @@ async function napLoi(ctx) {
 
 class May8D {
   static async tao(ctx, cd) {
-    const [vang] = await Promise.all([taoVang(ctx.sampleRate, PHONG[cd.phong]), napLoi(ctx)]);
+    const [vang] = await Promise.all([taoVang(ctx.sampleRate, PHONG[cd.phong]), napVao(ctx, loiAmThanh, 'loi-am-thanh.js')]);
     return new May8D(ctx, cd, vang);
   }
 

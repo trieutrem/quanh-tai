@@ -90,7 +90,7 @@ class DayNoi {
       if (pc.connectionState === 'failed' || pc.connectionState === 'closed') this.mat();
       else if (pc.connectionState === 'disconnected') this.henMat = setTimeout(() => this.mat(), 8000);
     };
-    if (tieng === 'nhan') { pc.addTransceiver('audio', { direction: 'recvonly' }); pc.ontrack = e => khi.tieng(e.track, e.receiver); } else if (tieng) pc.addTrack(tieng);
+    if (tieng === 'nhan') { pc.addTransceiver('audio', { direction: 'recvonly' }); pc.addTransceiver('video', { direction: 'recvonly' }); pc.ontrack = e => e.track.kind === 'video' ? khi.hinh?.(e.track, e.receiver) : khi.tieng(e.track, e.receiver); } else if (tieng) pc.addTrack(tieng);
     const nhanKenh = c => {
       c.binaryType = 'arraybuffer'; this[c.label] = c;
       c.onmessage = e => typeof e.data === 'string' ? khi.tin(JSON.parse(e.data)) : khi.khuc(e.data);
@@ -109,6 +109,7 @@ class DayNoi {
       if (type === 'CANDIDATE') { if (!pc.remoteDescription) return void this.cho.push(payload.candidate); await pc.addIceCandidate(payload.candidate); return; }
       await pc.setRemoteDescription(payload.sdp);
       for (const c of this.cho.splice(0)) await pc.addIceCandidate(c);
+      const v = type === 'OFFER' && this.khi.coHinh && pc.getTransceivers().find(t => t.receiver.track.kind === 'video'); if (v) { v.direction = 'sendonly'; this.hinh = v.sender; }   // điện thoại có chờ nhận hình
       if (type === 'OFFER') { await this.dat(await pc.createAnswer()); this.ma = payload.connectionId; this.bao('ANSWER', { sdp: pc.localDescription }); }
     } catch (e) { console.warn('Nối máy:', e); }
   }

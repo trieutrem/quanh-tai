@@ -491,7 +491,8 @@
     }
     au.pause();
     await moMay();
-    const nguon = ctx.createMediaStreamSource(new MediaStream([tieng]));
+    const nguon = await nguonTieng(ctx, tieng, mucNhe() === 2 ? .26 : .13);
+    if (tieng.readyState === 'ended') return nguon.thoi();
     nguon.connect(cua);
     tab = { luong, nguon };
     if (app) hinh.stop();                  // chỉ cần tiếng, thôi chụp hình cho nhẹ máy
@@ -502,7 +503,7 @@
     if (!tab) return;
     const { luong, nguon } = tab;
     tab = webTin = null;
-    nguon.disconnect();
+    nguon.disconnect(); nguon.thoi();
     luong.getTracks().forEach(t => t.stop());
     giu === true ? app?.lamWeb('dung') : app?.dongWeb();
     choNghi(); veDs(); veThanh(); CHE.yt.dut();
@@ -524,13 +525,26 @@
   setInterval(() => { if (tab && webTin?.chay && !khuat && !dangTua) veLuc(); }, 250);
   const chinhTo = d => { const v = $('volume'); v.value = Math.min(1, Math.max(0, +v.value + d)); v.dispatchEvent(new Event('input')); };
   app?.khiLam(viec => viec === 'to' || viec === 'nho' ? chinhTo(viec === 'to' ? .05 : -.05) : viec === 'previoustrack' ? lui() : viec !== 'phat' ? keTiep(false) : au.paused && !tab && !dang?.yt && CHE.nen.dangBat().length ? CHE.nen.tatHet() : doiPhat());   // bấm từ biểu tượng cạnh đồng hồ
-  app?.khiCoBanMoi(({ ban, tay }) => {
-    $('moiChu').textContent = tay ? `Đã có bản ${ban}. Bản chạy ngay không tự cập nhật được, bạn tải file mới về dùng nhé.` : `Đã tải xong bản ${ban}. Cập nhật thì ứng dụng tắt một lát rồi tự mở lại.`;
-    $('moiCai').textContent = tay ? 'Tải bản mới' : 'Cập nhật';
-    $('moi').hidden = false;
-  });
-  $('moiCai').onclick = () => { $('moi').hidden = true; app.capNhat(); };
-  $('moiSau').onclick = () => { $('moi').hidden = true; };
+  // Cập nhật: tải về máy, báo phần trăm, hỏi rồi cài, tất cả ngay ở dòng này
+  const MOI_CO = 'nghe YouTube đỡ rè khi máy bận, mở được YouTube ngay trên điện thoại, và nghe được danh sách từ Spotify';
+  let banTin = {}, boQua = '';
+  function veMoi(t) {
+    banTin = t; const { tt, ban, pt } = t, an = tt === 'nghi' || boQua === `${tt} ${ban}`;
+    const chu = { xem: 'Đang xem có bản mới không.', tai: `Đang tải bản ${ban} về máy, ${pt}%. Bạn cứ nghe nhạc bình thường.`, san: `Bản ${ban} đã tải xong. Bấm Cập nhật thì ứng dụng tắt chừng nửa phút rồi tự mở lại.`, cai: `Đang lên bản ${ban}. Ứng dụng sẽ tự mở lại.`,
+      moiNhat: `Bạn đang dùng bản mới nhất, ${ban}.`, loi: 'Chưa tải được bản mới. Kiểm tra mạng rồi thử lại.', tay: `Bản ${ban} đã nằm trong máy, ở thư mục vừa mở. Tắt ứng dụng này rồi mở file đó.`, vuaLen: `Đã lên bản ${ban}: ${MOI_CO}.` }[tt];
+    $('moi').hidden = an; if (an || !chu) return;
+    if (tt !== 'tai' || !$('moiChu').textContent.startsWith('Đang tải')) $('moiChu').textContent = chu; else $('moiChu').firstChild.data = chu;
+    $('moiChu').setAttribute('aria-live', tt === 'tai' ? 'off' : 'polite');
+    $('moiPt').hidden = tt !== 'tai'; $('moiPt').value = pt || 0; $('moiCai').hidden = tt !== 'san' && tt !== 'loi'; $('moiCai').textContent = tt === 'loi' ? 'Thử lại' : 'Cập nhật';
+    $('moiSau').hidden = tt === 'cai' || tt === 'xem'; $('moiSau').textContent = tt === 'san' ? 'Để sau' : tt === 'tai' ? 'Ẩn đi' : 'Đóng';
+  }
+  $('moiCai').onclick = () => banTin.tt === 'loi' ? app.xemCapNhat() : app.capNhat();
+  $('moiSau').onclick = () => { boQua = `${banTin.tt} ${banTin.ban}`; $('moi').hidden = true; };
+  if (app?.docBan) {
+    app.khiCapNhat(veMoi);
+    app.docBan().then(b => { $('banChu').textContent = `Bản ${b.ban}`; if (b.tin.tt !== 'nghi') veMoi(b.tin); else if (b.vuaLen) veMoi({ tt: 'vuaLen', ban: b.ban }); });
+    $('xemMoi').onclick = () => { boQua = ''; app.xemCapNhat(); };
+  }
   if (app) window.layTab = async () => { if (!tab) await (dangLay ??= layTab().finally(() => { dangLay = null; })); };
 
   // ================= Thanh phát =================
@@ -946,7 +960,7 @@
   // Để tự động thì đoán theo số nhân và bộ nhớ, rồi canh lúc chạy: hình ra trễ hoài thì xuống nhẹ, lần mở sau rảnh máy thì thử trả lại một mức.
   function doanMuc() { const n = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 8; return n <= 2 || m <= 2 ? 2 : n <= 4 || m <= 4 ? 1 : 0; }
   function mucNhe() { return cd.nhe === 'bat' ? 2 : cd.nhe === 'tat' ? 0 : cd.mucTu >= 0 ? Math.min(2, cd.mucTu) : doanMuc(); }
-  function datMuc() { doKhung(); may?.gui?.({ nhe: mucNhe() === 2 }); CHINH.veNhe(); }
+  function datMuc() { doKhung(); may?.gui?.({ nhe: mucNhe() === 2 }); tab?.nguon.datDem?.(mucNhe() === 2 ? .26 : .13); CHINH.veNhe(); }
   const canh = { truoc: 0, cho: 0, tre: 0, ton: 0, nang: 0, nhe: 0, thu: false, tu: performance.now() + 6000 };
   function canhMay(luc, ton) {
     const cach = luc - canh.truoc, dangNhin = document.hasFocus() && !document.hidden && cd.nhe === 'tu'; canh.truoc = luc;
@@ -957,6 +971,17 @@
     if (canh.nang > 3000 && muc < 2) doi(muc + 1);
     else if (canh.nhe > 25000 && muc > doanMuc() && !canh.thu) { canh.thu = true; doi(muc - 1); }
   }
+
+  // Đang nhìn sang cửa sổ khác thì canhMay ở trên không đo được, mà đó lại là lúc người nghe mở thêm thẻ. Nên đếm thẳng số lần loa bị thiếu tiếng.
+  let hutCu = -1, hutDon = 0, hutTu = 0;
+  setInterval(() => {
+    const s = ctx?.playbackStats; if (!s || ctx.state !== 'running') { hutCu = -1; return; }
+    const n = s.underrunEvents, them = hutCu < 0 ? 0 : n - hutCu; if (hutCu < 0) hutTu = performance.now() + 8000; hutCu = n;
+    if (performance.now() < hutTu) return;                  // vài giây đầu máy nào cũng hụt chút ít
+    hutDon = them ? hutDon + them : Math.max(0, hutDon - 1);
+    if (hutDon < 4 || cd.nhe !== 'tu' || mucNhe() === 2) return;
+    hutDon = 0; cd.mucTu = mucNhe() + 1; canh.nang = canh.nhe = 0; canh.thu = true; luu(); datMuc();
+  }, 3000);
 
   // Chỉ vẽ khi có thứ đang động. 30 hình mỗi giây là đủ mượt, lúc kéo tay, tự vẽ hay bắt muỗi thì vẽ hết cỡ.
   // Đang nhìn cửa sổ khác thì vẽ thưa một nửa. Mọi thứ đứng yên thì thôi hẳn, có gì đổi thì thuc() gọi dậy.
@@ -1050,7 +1075,7 @@
   const qt = {
     $, cd, luu, app, laIOS, bao, gio, toDay, kho, moMay, choNghi, banRon, chen, phat, dungNhac, dungMayNay, ngungTab, apTieng, veLuc, thoiXa: () => CHE.yt.thoi(), nhoDan, napKhach, boDang, veTruc, henDungNen, veThanh, veDs: () => veDs(), baiKe, daiBai,
     theKhoa, cacThe: nen ? [truc, nen] : thes, BAI_MAU, hinh, veDau, veHuong, huong, mauBen, elip, itChuyenDong, khung: () => ({ cx, cy, P }), khach: () => khach(), imNen: co => CHE.nen.im(co),
-    thuc, hs, lucBai, datLuc, phatBai, boBai, doBai, theoNhip, datTo, giayBay, doiDuongVe, banDung, luuDang, datMuc, mucNhe, boTheo() { if (dang?.yt) { clearTimeout(henYt); henYt = 0; dang = null; } }, hongYt: hongYtXa, nhoDai, keTiep, doiPhat, hen: () => HEN, nhacNen: () => CHE.nen, xuat: b => XUAT.moi(b), xuatLam: (...a) => XUAT.lam(...a), loi: () => LOI, danhSach: () => DS, chung: () => CHE.chung, duaDiem: e => { const r = hinh.getBoundingClientRect(); return { x: (e.clientX - r.left - cx) / P, z: (e.clientY - r.top - cy) / P }; },
+    thuc, hs, lucBai, datLuc, phatBai, boBai, doBai, theoNhip, datTo, giayBay, doiDuongVe, banDung, luuDang, datMuc, mucNhe, boTheo() { if (dang?.yt) { clearTimeout(henYt); henYt = 0; dang = null; } }, hongYt: hongYtXa, nhoDai, keTiep, doiPhat, hen: () => HEN, nhacNen: () => CHE.nen, xuat: b => XUAT.moi(b), xuatLam: (...a) => XUAT.lam(...a), loi: () => LOI, danhSach: () => DS, chung: () => CHE.chung, yt: () => CHE.yt, veChe: k => { if (che !== k) doiChe(k); }, duaDiem: e => { const r = hinh.getBoundingClientRect(); return { x: (e.clientX - r.left - cx) / P, z: (e.clientY - r.top - cy) / P }; },
     get hangDoi() { return hangDoi; }, set hangDoi(v) { hangDoi = v; keChon = null; giuYt(); }, get xaDang() { return xa(); }, get cuaDs() { return cuaDs(); }, get webTin() { return tab ? webTin : null; }, get g() { return g; }, get truc() { return truc; }, set ds(v) { ds = v; },
     get ctx() { return ctx; }, get may() { return may; }, get dangMo() { return dangMo; }, get au() { return au; }, get dang() { return dang; }, get ds() { return ds; }, get tab() { return tab; }, get treChen() { return treChen; }, get dungXoay() { return dungXoay; },
   };

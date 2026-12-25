@@ -374,3 +374,13 @@ html.nho #bao { bottom: 8px; min-height: 36px; font-size: 14px; padding: 2px 12p
   .ios header { padding-top: calc(10px + env(safe-area-inset-top)); }
   .ios footer { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 }
+#moi { flex-wrap: wrap; padding: 8px 16px; } #moi progress { width: 160px; accent-color: var(--chu); } #moi button { min-height: 34px; }
+
+/* ---- Trang YouTube trên điện thoại ---- */
+#manYt { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #0f0f0f; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#manHinh { flex: 1 1 0; min-height: 0; width: 100%; object-fit: fill; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#manTT { position: absolute; inset: 40% 24px auto; text-align: center; pointer-events: none; }
+#manYt nav, #manGo { flex: none; display: flex; gap: 8px; padding: 8px 12px; background: var(--nen-sau); }
+#manYt nav .phu { flex: 1; padding: 0 10px; } #manYt nav .chinh { flex: 1.3; padding: 0 10px; }
+#manGo { position: absolute; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); } #manGo .o { flex: 1; font-size: 16px; }
+.co-man { overflow: hidden; }

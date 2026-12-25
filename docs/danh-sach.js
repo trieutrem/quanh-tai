@@ -175,6 +175,7 @@ function cheDanhSach(qt) {
     else bao(them ? `Đã thêm ${them} bài${trung ? `, ${trung} bài đã có sẵn` : ''}.` : trung > 1 ? 'Các bài này đã có sẵn.' : 'Bài này đã có sẵn.');
     if (bai[0] && qt.au.paused && !qt.tab && !qt.xaDang && !qt.khach()) qt.phatBai(dau || bai[0], { ds: d?.id || '' });
     (async () => { for (const b of bai.slice(0, 6)) await qt.doBai(b); })();
+    return bai;
   }
   const docTep = async f => { const u = new Uint8Array(await f.arrayBuffer()), m = u[0] === 255 && u[1] === 254 ? 'utf-16' : u[0] === 254 && u[1] === 255 ? 'utf-16be' : 'utf-8'; return docChu(u, m); };
   async function ganLrc(lrc) {                              // chỉ thả file lời: gắn vào bài trùng tên, không có thì gắn vào bài đang phát

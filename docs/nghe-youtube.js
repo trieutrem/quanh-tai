@@ -91,7 +91,7 @@ function ytMayTinh(qt) {
   async function moDai() {
     clearTimeout(henLai); if (!cd.ytBat || dai) return;
     const d = dai = new TongDai(maYouTube(cd.ytMa), nhanLoi, cd.ytThe);
-    try { await d.mo(); if (d !== dai) return d.dong(); san = true; }
+    try { await Promise.all([d.mo(), MAY_NOI.lay()]); if (d !== dai) return d.dong(); san = true; }
     catch { d.dong(); if (d === dai) { dai = null; henLai = setTimeout(moDai, 8000); } }
     ve();
   }
@@ -108,7 +108,7 @@ function ytMayTinh(qt) {
   async function nhanLoi(m) { hang.push(m); if (hang.length > 1) return; while (hang.length) { await xuLy(hang[0]).catch(e => console.warn('Nối điện thoại:', e)); hang.shift(); } }
   async function xuLy(m) {
     if (m.type === 'OFFER') {
-      await qt.moMay(); qt.choNghi();
+      await Promise.all([qt.moMay(), MAY_NOI.lay()]); qt.choNghi();
       if (!qt.may?.layLuong || !dai) return;
       const d = new DayNoi(dai, m.src, {
         mo() { cho.delete(m.src); if (day) { day.gui({ k: 'thay' }); const cu = day; cu.khi.mat = () => {}; setTimeout(() => cu.mat(), 300); tra(); } day = d; an = false; guiBai(); ve(); },
@@ -217,8 +217,8 @@ function ytDienThoai(qt) {
     };
     const KHONG = `Chưa thấy máy tính mang mã ${ma}. Xem máy tính đã bật và đang mở ứng dụng Quanh tai chưa.`, THAY = p.thay = 'Điện thoại khác vừa nối vào máy tính này.';
     p.dai = new TongDai(`quanh-tai-yk-${MA.moi()}`, m => { if (m.type === 'EXPIRE' && !p.mo) return hong(KHONG); if (m.src === chu) p.day?.nhan(m); });
-    p.hen = setTimeout(() => { if (!p.mo) hong(p.day?.pc.remoteDescription ? 'Điện thoại và máy tính không nối thẳng được với nhau. Thử cho cả hai dùng chung một Wi-Fi.' : KHONG); }, 25000);
-    try { await p.dai.mo(); } catch { return hong('Không có mạng, hoặc mạng này chặn kết nối. Thử mạng khác nhé.'); }
+    p.hen = setTimeout(() => { if (!p.mo) hong(p.day?.daTraLoi ? KHONG_NOI : KHONG); }, 30000);
+    try { await Promise.all([p.dai.mo(), MAY_NOI.lay()]); } catch { return hong('Không có mạng, hoặc mạng này chặn kết nối. Thử mạng khác nhé.'); }
     if (noi !== p) return p.dai.dong();
     p.day = new DayNoi(p.dai, chu, {
       mo() {
@@ -235,7 +235,7 @@ function ytDienThoai(qt) {
         else if (t.k === 'thay') hong(THAY);
         else if (t.k === 'dong') { cd.ytNoi = ''; qt.luu(); xa = null; hong('Máy tính đã tắt phần cho điện thoại nghe.'); qt.veThanh(); }
       },
-      khuc() {}, mat() { hong(p.mo ? 'Mất kết nối với máy tính, đang nối lại.' : KHONG); },
+      khuc() {}, mat() { hong(p.mo ? 'Mất kết nối với máy tính, đang nối lại.' : p.day.daTraLoi ? KHONG_NOI : KHONG); },
     }, true, 'nhan');
   }
   function quen() { cd.ytNoi = ''; qt.luu(); clearTimeout(henNoi); thoi(); const p = noi; if (p) { noi = null; clearTimeout(p.hen); p.day?.gui({ k: 'di' }); p.dai?.dong(); setTimeout(() => { if (p.day) { p.day.khi.mat = () => {}; p.day.mat(); } }, 200); loa.srcObject = null; } bang.thoiTim(); chuTT = ''; ve(); }
@@ -296,7 +296,9 @@ function ytDienThoai(qt) {
   const maNhap = MA.o($('ytNhap'), $('ytNoi'));
   $('ytNoi').onclick = () => { const ma = maNhap(); if (!ma) return qt.bao('Mã có đủ 8 ký tự sau chữ KT-. Bạn xem lại mã trên máy tính nhé.'); moLoa(); ket(ma); };
   $('ytThu').onclick = () => { moLoa(); ket(cd.ytNoi); };
-  $('ytQuen').onclick = quen; $('ytTai').href = 'https://github.com/trieutrem/quanh-tai/releases/latest'; $('ytNgoaiLink').href = TRANG_WEB;
+  $('ytQuen').onclick = quen; $('ytTai').href = TAI_APP; $('ytNgoaiLink').href = TRANG_WEB;
+  // Bấm trên máy Windows thì tải bộ cài về luôn. Điện thoại không chạy được file đó nên chỉ đường sang máy tính.
+  $('ytTai').onclick = e => { if (/Windows/.test(navigator.userAgent)) return qt.bao('Đang tải bộ cài. Tải xong thì mở file Quanh-tai-cai-dat.exe.'); e.preventDefault(); qt.bao(`Ứng dụng chạy trên máy tính Windows. Trên máy tính, mở ${TRANG_WEB.slice(8, -1)}, vào mục YouTube rồi bấm Tải ứng dụng Quanh tai.`, 'Chép địa chỉ', async () => qt.bao(await chepChu(TRANG_WEB) ? 'Đã chép địa chỉ.' : `Chưa chép được, địa chỉ là ${TRANG_WEB}`), 12000); };
   $('ytMay').remove(); $('ytMo').remove();
   document.addEventListener('visibilitychange', () => {
     noi?.day?.gui({ k: 'an', co: document.hidden });

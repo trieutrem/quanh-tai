@@ -5,10 +5,28 @@
   Mỗi máy đo xem đồng hồ của mình lệch chủ phòng bao nhiêu, rồi chỉnh bài nhanh chậm một chút cho khớp.
 */
 const TRANG_WEB = 'https://trieutrem.github.io/quanh-tai/';
+// Tên file bộ cài giữ nguyên qua các bản, nên địa chỉ này lúc nào cũng tải về bản mới nhất
+const TAI_APP = 'https://github.com/trieutrem/quanh-tai/releases/latest/download/Quanh-tai-cai-dat.exe';
 
-// Máy chủ chuyển tiếp (TURN), dành cho hai máy ở hai mạng chặn nhau. Loại này phải đăng ký và thường mất tiền nên để trống.
-// Có tài khoản thì điền kiểu: [{ urls: 'turn:dia-chi:3478', username: '...', credential: '...' }]
-const MAY_CHUYEN = [];
+// Nhiều mạng (nhất là mạng dùng chung địa chỉ của nhà mạng) không cho hai máy ở hai nơi nối thẳng với nhau, lúc đó phải đi vòng qua máy chuyển tiếp (TURN).
+// Máy chuyển tiếp khai ở trang web, trong file chuyen-tiep.json. Điền file đó là mọi máy dùng được ngay, khỏi ra bản mới. Khuôn của nó:
+// { "dia_chi": "ten-may:3478", "ten": "...", "mat_khau": "..." }
+const MAY_NOI = {
+  chuyen: [], luc: -1e9, dang: null,
+  ds() { return [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...MAY_NOI.chuyen]; },
+  // Đi bằng UDP trước cho đỡ trễ, mạng chặn UDP thì đi TCP
+  loc(d) {
+    const chu = v => typeof v === 'string' ? v.trim() : '', may = chu(d?.dia_chi).replace(/^turns?:(\/\/)?/i, '').replace(/\?.*$/, ''), username = chu(d?.ten), credential = chu(d?.mat_khau);
+    return /^[\w-]+(\.[\w-]+)+(:\d{2,5})?$/.test(may) && username && credential ? [{ urls: [`turn:${may}`, `turn:${may}?transport=tcp`], username, credential }] : [];
+  },
+  // Không lấy được thì thôi, hai máy cứ thử nối thẳng
+  lay() {
+    if (performance.now() - MAY_NOI.luc < 600000) return Promise.resolve();
+    return MAY_NOI.dang ??= fetch(/^https?:$/.test(location.protocol) ? 'chuyen-tiep.json' : `${TRANG_WEB}chuyen-tiep.json`, { cache: 'no-cache', signal: AbortSignal.timeout?.(4000) })
+      .then(r => r.ok ? r.json() : null).then(d => { MAY_NOI.chuyen = MAY_NOI.loc(d); MAY_NOI.luc = performance.now(); }).catch(() => {}).finally(() => { MAY_NOI.dang = null; });
+  },
+};
+const KHONG_NOI = 'Mạng của hai bên không cho hai máy nối thẳng với nhau. Cho hai máy dùng chung một Wi-Fi rồi nối lại nhé.';
 
 // Mã 10 ký tự: KT, rồi 8 chữ và số ngẫu nhiên. Bỏ I, L, O, 0, 1 vì đọc cho nhau nghe hay nhầm.
 const MA = {
@@ -65,7 +83,7 @@ class DayNoi {
   constructor(dai, ban, khi, chuDong, tieng) {
     this.dai = dai; this.ban = ban; this.khi = khi; this.cho = []; this.xong = false;
     this.ma = `dc_${Math.random().toString(36).slice(2, 12)}`;
-    const pc = this.pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...MAY_CHUYEN] });
+    const pc = this.pc = new RTCPeerConnection({ iceServers: MAY_NOI.ds() });
     pc.onicecandidate = e => e.candidate && this.bao('CANDIDATE', { candidate: e.candidate });
     pc.onconnectionstatechange = () => {
       clearTimeout(this.henMat);
@@ -95,6 +113,7 @@ class DayNoi {
     } catch (e) { console.warn('Nối máy:', e); }
   }
   gui(m) { if (this.tin?.readyState === 'open') this.tin.send(JSON.stringify(m)); }
+  get daTraLoi() { return !!this.pc.remoteDescription; }   // bên kia có trả lời, vậy lỗi nằm ở đường nối chứ không phải nhập sai mã
   mat() { if (this.xong) return; this.xong = true; clearTimeout(this.henMat); this.pc.close(); this.khi.mat(); }
 }
 
@@ -112,6 +131,7 @@ function cheNgheChung(qt) {
     p.dai = new TongDai(`quanh-tai-${p.ma}`, m => {
       if (m.type === 'OFFER') {
         if (p.ds.size >= TOI_DA) return p.dai.gui('ANSWER', m.src, { sdp: { type: 'answer', sdp: 'day' }, type: 'data', connectionId: m.payload.connectionId });
+        MAY_NOI.lay();                                       // phòng mở lâu thì xem lại danh sách, cho người vào sau
         const k = { co: new Set(), hang: Promise.resolve(), tien: null };
         k.day = new DayNoi(p.dai, m.src, {
           mo() { k.mo = true; k.day.gui({ k: 'ds', ds: dsGui() }); baoSo(); if (qt.dang?.blob) { guiBai(k, qt.dang); nhip(); } guiKe(); ve(); },
@@ -122,7 +142,7 @@ function cheNgheChung(qt) {
       }
       p.ds.get(m.src)?.day.nhan(m);
     });
-    try { await p.dai.mo(); if (phong !== p) return p.dai.dong(); p.san = true; p.henNhip = setInterval(nhip, 2000); }
+    try { await Promise.all([p.dai.mo(), MAY_NOI.lay()]); if (phong !== p) return p.dai.dong(); p.san = true; p.henNhip = setInterval(nhip, 2000); }
     catch { if (phong === p) { dong(); qt.bao('Không mở được phòng. Kiểm tra mạng rồi thử lại.'); } }
     ve();
   }
@@ -224,7 +244,7 @@ function cheNgheChung(qt) {
       if (m.payload?.sdp?.sdp === 'day') return hong('Phòng đã đủ người.');
       p.day?.nhan(m);
     });
-    try { await p.dai.mo(); } catch { return hong('Không vào được phòng. Kiểm tra mạng rồi thử lại.'); }
+    try { await Promise.all([p.dai.mo(), MAY_NOI.lay()]); } catch { return hong('Không vào được phòng. Kiểm tra mạng rồi thử lại.'); }
     if (phong !== p) return p.dai.dong();
     p.day = new DayNoi(p.dai, chuId, {
       mo() { p.mo = true; p.chu_ = ''; p.dai.dong(); if (cd.ten) p.day.gui({ k: 'ten', ten: cd.ten }); for (let i = 0; i < 6; i++) setTimeout(ping, i * 150); p.ping = setInterval(ping, 3000); p.khop = setInterval(khop, 120); ve(); },
@@ -245,9 +265,9 @@ function cheNgheChung(qt) {
         }
       },
       khuc(d) { if (!gom) return; gom.phan.push(d); gom.nhan += d.byteLength; veTin(); },
-      mat() { hong(p.mo ? 'Mất kết nối với phòng.' : 'Hai máy không nối được với nhau. Thử đổi sang mạng khác, ví dụ Wi-Fi.'); },
+      mat() { hong(p.mo ? 'Mất kết nối với phòng.' : KHONG_NOI); },
     }, true);
-    setTimeout(() => { if (phong === p && !p.mo) hong('Hai máy không nối được với nhau. Thử đổi sang mạng khác, ví dụ Wi-Fi.'); }, 25000);
+    setTimeout(() => { if (phong === p && !p.mo) hong(p.day?.daTraLoi ? KHONG_NOI : 'Chủ phòng chưa trả lời. Nhờ chủ phòng xem lại mạng rồi bạn vào lại nhé.'); }, 30000);
   }
   const ping = () => phong?.day?.gui({ k: 'ping', t: performance.now() });
   // Chỗ mình phải đang phát, để tai mình nghe đúng giây mà tai chủ phòng đang nghe

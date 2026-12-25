@@ -526,7 +526,7 @@
   app?.khiLam(viec => viec === 'to' || viec === 'nho' ? chinhTo(viec === 'to' ? .05 : -.05) : viec === 'previoustrack' ? lui() : viec !== 'phat' ? keTiep(false) : au.paused && !tab && !dang?.yt && CHE.nen.dangBat().length ? CHE.nen.tatHet() : doiPhat());   // bấm từ biểu tượng cạnh đồng hồ
   app?.khiCoBanMoi(({ ban, tay }) => {
     $('moiChu').textContent = tay ? `Đã có bản ${ban}. Bản chạy ngay không tự cập nhật được, bạn tải file mới về dùng nhé.` : `Đã tải xong bản ${ban}. Cập nhật thì ứng dụng tắt một lát rồi tự mở lại.`;
-    $('moiCai').textContent = tay ? 'Mở trang tải' : 'Cập nhật';
+    $('moiCai').textContent = tay ? 'Tải bản mới' : 'Cập nhật';
     $('moi').hidden = false;
   });
   $('moiCai').onclick = () => { $('moi').hidden = true; app.capNhat(); };
@@ -602,13 +602,26 @@
   $('tua').oninput = () => { dangTua = true; veLuc(); };
   $('tua').onchange = () => { dangTua = false; if (xa() || tab || dang) datLuc(+$('tua').value); veLuc(); };
   // Hai nút cạnh tên bài: cất bài đang nghe vào danh sách phát, và lưu thành file
+  function baiYt() { const x = xa(), y = x || (tab ? webTin : null); return !x && dang?.yt ? { id: dang.yt, ten: dang.ten, kenh: dang.caSi, dai: dang.dai } : y?.id ? { id: y.id, ten: y.ten, kenh: y.caSi, dai: y.dai } : null; }
   function themDang() {
-    const x = xa(), y = x || (tab ? webTin : null), nut = $('themVao'), t = !x && dang?.yt ? { id: dang.yt, ten: dang.ten, kenh: dang.caSi, dai: dang.dai } : y?.id ? { id: y.id, ten: y.ten, kenh: y.caSi, dai: y.dai } : null;
+    const nut = $('themVao'), t = baiYt();
     if (t) DS.themYt(t, nut); else if (dang) DS.moThem(dang, nut);
   }
-  function luuDang() {
-    if (xa() || tab || dang?.yt) return bao('Nhạc nghe từ YouTube hay trang web không lưu thành file được, các trang này chỉ cho nghe trên mạng. Muốn có file 8D thì thêm một file nhạc có sẵn trong máy rồi bấm lưu.', 'Chọn file nhạc', () => $('file').click(), 12000);
-    dang ? XUAT.moi(dang) : bao('Phát một bài trong danh sách trước đã.');
+  // Bài YouTube và trang web chỉ nghe trên mạng, không có file để lưu. Bấm lưu thì cho cất bài để nghe lại, hoặc chọn file nhạc trong máy rồi làm bản 8D từ file đó.
+  let oChon = null;
+  function chonRoiLuu() {
+    const o = oChon = document.createElement('input'); o.type = 'file'; o.accept = $('file').accept;
+    o.onchange = async () => { oChon = null; const b = o.files[0] && (await DS.them([o.files[0]]))?.[0]; if (b) XUAT.moi(b); };
+    o.click();
+  }
+  function luuDang(e) {
+    if (!(xa() || tab || dang?.yt)) return dang ? XUAT.moi(dang) : bao('Phát một bài trong danh sách trước đã.');
+    const t = baiYt(), nut = e.currentTarget;
+    moMenu(nut, [
+      t && { chu: 'Cất bài này để nghe lại', lam: () => setTimeout(() => DS.themYt(t, nut)) },
+      { chu: 'Lưu file 8D từ file nhạc trong máy', lam: chonRoiLuu },
+      { chu: 'Vì sao không lưu thẳng thành file?', ke: true, lam: () => bao('YouTube và các trang nhạc chỉ cho nghe trên mạng, không cho lấy file. Bạn có file của bài này trong máy thì chọn file đó, Quanh tai lưu thành bản 8D ngay.', 'Chọn file nhạc', chonRoiLuu, 12000) },
+    ], 'Lưu bài đang nghe');
   }
   // Bài YouTube nghe từ danh sách trên điện thoại: máy tính mở không được, và biết bài dài bao nhiêu thì ghi lại
   function hongYtXa() { if (!dang?.yt) return false; hongBaiYt(dang); return true; }

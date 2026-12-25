@@ -4,7 +4,7 @@ Nghe nhạc 8D: đeo tai nghe vào, tiếng nhạc bay vòng quanh đầu bạn.
 
 Mở trên web: https://trieutrem.github.io/quanh-tai/
 
-Tải ứng dụng Windows: https://github.com/trieutrem/quanh-tai/releases/latest
+Tải ứng dụng Windows: [bộ cài](https://github.com/trieutrem/quanh-tai/releases/latest/download/Quanh-tai-cai-dat.exe), hoặc [bản chạy ngay không cần cài](https://github.com/trieutrem/quanh-tai/releases/latest/download/Quanh-tai-chay-ngay.exe)
 
 Có gì trong này:
 
@@ -18,7 +18,7 @@ Có gì trong này:
 - Bịt mắt bắt muỗi: nghe tiếng vo ve rồi đập đúng hướng.
 - Riêng trên Windows: cửa sổ nhỏ nổi trên màn hình, phím tắt dùng được khi đang ở chương trình khác, mở cùng Windows.
 
-File nhạc nằm trên máy bạn, bản thu giọng cũng vậy. Khi nghe chung, file đi thẳng từ máy chủ phòng sang máy bạn bè, và bạn bè thấy tên các bài trong danh sách của chủ phòng để xin bài. Chủ phòng tắt phần xin bài thì không ai thấy nữa. Hai máy tìm thấy nhau nhờ máy chủ miễn phí của [PeerJS](https://peerjs.com).
+File nhạc nằm trên máy bạn, bản thu giọng cũng vậy. Khi nghe chung, file đi từ máy chủ phòng sang máy bạn bè, và bạn bè thấy tên các bài trong danh sách của chủ phòng để xin bài. Chủ phòng tắt phần xin bài thì không ai thấy nữa. Hai máy tìm thấy nhau nhờ máy chủ miễn phí của [PeerJS](https://peerjs.com).
 
 Bộ lọc tai người rút gọn từ [SADIE II Database](https://www.york.ac.uk/sadie-project/database.html), Copyright 2018 University of York, giấy phép Apache 2.0.
 

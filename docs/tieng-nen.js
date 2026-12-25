@@ -157,13 +157,16 @@ class BoCham {
   constructor(ctx, so, phong, ra, dau) {
     this.muc = Array(so + 2).fill(0);
     try {
-      this.nut = new AudioWorkletNode(ctx, 'quanh-tai-cham', { numberOfInputs: so, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { tai: docTai(), bo: CAN_BANG, phong, so, dau } });
+      this.nut = new AudioWorkletNode(ctx, 'quanh-tai-cham', { numberOfInputs: so, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { tai: { ...docTai(), co: KIEU_TAI[BoCham.tai] }, bo: CAN_BANG, phong, so, dau } });
+      BoCham.ds.push(this.nut);
       this.nut.port.onmessage = e => { this.muc = e.data; };
       this.nut.connect(ra);
     } catch {
       this.du = Array.from({ length: so }, () => { const g = ctx.createGain(), p = new PannerNode(ctx, { panningModel: 'HRTF', refDistance: 1, rolloffFactor: 1, positionZ: -1 }); g.connect(p).connect(ra); return { g, p }; });
     }
   }
+  static tai = 'vua'; static ds = [];
+  static doiTai(k) { BoCham.tai = k; for (const n of BoCham.ds) n.port.postMessage({ tai: KIEU_TAI[k] }); }
   noi(i, nguon) { this.nut ? nguon.connect(this.nut, 0, i) : nguon.connect(this.du[i].g); }
   // p tính bằng mét, x là bên phải, z âm là phía trước
   dat(i, { p, to, rong, nhay }) {
@@ -215,7 +218,7 @@ function cheTiengNen(qt) {
       if (!t.mau) { t.cho = true; veBang(); await new Promise(f => setTimeout(f, 30)); t.mau = await (t.hua ??= TIENG_NEN[k].dung()); t.cho = false; }
       if (t.bat && !t.nguon) { banRon.add('nen'); veTrucTiep(); chay(k); }
     } else ngung(k);
-    if (!dangBat().length) { banRon.delete('nen'); datHen(0); qt.choNghi(); }
+    if (!dangBat().length) { banRon.delete('nen'); qt.choNghi(); }
     qt.veThanh(); veBang(); doi();
   }
   const tatHet = () => Promise.all(dangBat().map(k => bat(k, false)));
@@ -251,25 +254,8 @@ function cheTiengNen(qt) {
     }, 1500);
   }
 
-  // ---- Hẹn tắt ----
-  let hetLuc = 0, henTat;
-  function datHen(phut) {
-    clearInterval(henTat); hetLuc = phut ? Date.now() + phut * 60e3 : 0;
-    $(`hen-${phut}`).checked = true; veHen();
-    if (phut) henTat = setInterval(() => {
-      const con = hetLuc - Date.now(); veHen();
-      if (con > 0) return;
-      clearInterval(henTat);
-      for (const k of dangBat()) ngung(k, 2.5);            // nhỏ dần trong khoảng mười giây
-      qt.nhoDan(10); tatHet();
-    }, 1000);
-  }
-  const veHen = () => { const con = Math.max(0, hetLuc - Date.now()); $('henCon').textContent = hetLuc ? `Còn ${con > 60e3 ? `${Math.ceil(con / 60e3)} phút` : `${Math.ceil(con / 1000)} giây`} là tắt cả nhạc lẫn tiếng nền.` : ''; };
-
   // ---- Bảng bên phải ----
   $('nenDs').innerHTML = KHOA.map(k => `<li><button class="cong-tac" role="switch" id="nen-${k}" aria-checked="false"><span class="ray"></span>${TIENG_NEN[k].ten}</button><input type="range" min="0" max="1" step=".01" id="nenTo-${k}" aria-label="Độ to của ${TIENG_NEN[k].ten}"></li>`).join('');
-  $('hen').innerHTML = [[0, 'Không'], [15, '15 phút'], [30, '30 phút'], [60, '1 tiếng']].map(([v, c]) => `<label><input type="radio" name="hen" id="hen-${v}" value="${v}"${v ? '' : ' checked'}><span>${c}</span></label>`).join('');
-  $('hen').onchange = e => datHen(+e.target.value);
   for (const k of KHOA) {
     $(`nen-${k}`).onclick = () => bat(k, !tt[k].bat);
     $(`nenTo-${k}`).value = tt[k].to; toDay($(`nenTo-${k}`));
@@ -316,7 +302,7 @@ function cheTiengNen(qt) {
       qt.veDau(P * .3); qt.veHuong();
       KHOA.forEach((k, i) => {
         const n = tt[k], X = cx + n.x * P, Y = cy + n.z * P, to = n.bat && n.nguon ? mucRaThang(bo.muc[i + 2] * 1.5) : 0, r0 = P * .055 + 8;
-        m[i] += (to - m[i]) * .2;
+        m[i] += (to - m[i]) * qt.hs(.2);
         const r = r0 * (.8 + n.to * .5) * (1 + (qt.itChuyenDong.matches ? 0 : m[i]) * .22);
         n.nut.style.transform = `translate(${X}px, ${Y}px)`;
         n.nut.setAttribute('aria-label', `${TIENG_NEN[k].ten}, ${qt.huong({ x: n.x, z: n.z })}`);

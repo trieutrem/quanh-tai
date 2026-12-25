@@ -1,11 +1,14 @@
 'use strict';
 // Cất trang vào máy để mở được khi mất mạng. Có mạng thì luôn lấy bản mới nhất, quá 3 giây chưa xong thì dùng bản đã cất.
 const KHO = 'quanh-tai';
-const TEP = ['./', 'giao-dien.css', 'tai-nguoi.js', 'loi-am-thanh.js', 'du-phong.js', 'am-thanh.js', 'bai-mau.js', 'dung-san.js',
-  'tieng-nen.js', 'bat-muoi.js', 'tap-hat.js', 'nghe-chung.js', 'nghe-youtube.js', 'ung-dung.js',
-  'quanh-tai.webmanifest', 'bieu-tuong-180.png', 'bieu-tuong-192.png', 'bieu-tuong-512.png'];
+const TEP = ['./', 'giao-dien.css', 'quanh-tai.webmanifest', 'bieu-tuong-180.png', 'bieu-tuong-192.png', 'bieu-tuong-512.png'];
 
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(KHO).then(k => k.addAll(TEP))); });
+// Trang gọi tới script nào thì cất đúng những script đó
+const cat = async () => {
+  const kho = await caches.open(KHO), trang = await (await fetch('./', { cache: 'no-cache' })).text();
+  await kho.addAll([...TEP, ...Array.from(trang.matchAll(/<script src="([\w-]+\.js)"/g), m => m[1])]);
+};
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(cat()); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), phongChu = /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);

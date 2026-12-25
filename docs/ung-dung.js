@@ -1,23 +1,27 @@
 'use strict';
 {
   const $ = id => document.getElementById(id);
-  const truc = $('au');                    // thẻ audio đi qua bộ 8D trực tiếp
-  let au = truc;                           // thẻ đang phát. Trên iPhone có lúc là nen, xem phần nghe khi khóa máy
   const app = window.ungDung;              // chỉ có khi chạy trong bản .exe (dong-goi/preload.js)
   const laIOS = !app && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  const thes = laIOS ? [$('au')] : [$('au'), new Audio()], khoi = new Map();   // hai thẻ audio thay phiên để nối bài. khoi: nút to nhỏ của từng thẻ
+  let truc = thes[0];                      // thẻ audio đi qua bộ 8D trực tiếp
+  let au = truc;                           // thẻ đang phát. Trên iPhone có lúc là nen, xem phần nghe khi khóa máy
   const itChuyenDong = matchMedia('(prefers-reduced-motion: reduce)');
 
   // ================= Cài đặt nhớ lại giữa các lần mở =================
-  const MAC_DINH = { kieu: 'tron', lop: 'cung', giay: 10, chieu: 1, rong: 60, vang: 30, bass: 0, phong: 'sankhau' };
-  const cd = { ...MAC_DINH, giongHat: 20, volume: .85, bat: true, tron: false, lap: 'het', mau: true, ytBat: false, ytMa: '', ytThe: '', ytNoi: '' };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
+  const MAC_DINH = { kieu: 'tron', lop: 'cung', giay: 10, chieu: 1, rong: 60, vang: 30, bass: 0, phong: 'sankhau', eq: [0, 0, 0, 0, 0], tai: 'vua', nhip: false };
+  const cd = { ...MAC_DINH, giongHat: 20, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'het', mau: true, ytBat: false, ytMa: '', ytThe: '', ytNoi: '' };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
   try {
     const cu = JSON.parse(localStorage.getItem('quanhtai.caidat') || '{}');
     for (const k in cd) if (typeof cu[k] === typeof cd[k]) cd[k] = cu[k];
+    napDuongVe(cd);
+    if (!Array.isArray(cd.eq) || cd.eq.length !== 5 || !cd.eq.every(v => Math.abs(v) <= 12)) cd.eq = MAC_DINH.eq;
+    if (!KIEU_TAI[cd.tai]) cd.tai = 'vua';
     if (!KIEU_BAY[cd.kieu]) cd.kieu = 'tron';
     if (!PHONG[cd.phong]) cd.phong = 'sankhau';
     if (!LOP[cd.lop]) cd.lop = 'cung';
   } catch { /* trình duyệt chặn lưu thì dùng mặc định */ }
-  const luu = () => { try { localStorage.setItem('quanhtai.caidat', JSON.stringify(cd)); } catch { /* bỏ qua */ } doiTieng(); };
+  const luu = () => { try { localStorage.setItem('quanhtai.caidat', JSON.stringify(cd)); } catch { /* bỏ qua */ } doiTieng(); thuc(); };
   if (laIOS) { cd.volume = 1; document.documentElement.classList.add('ios'); }   // iPhone chỉ cho chỉnh to nhỏ bằng nút bên hông
 
   // ================= Kho bài hát trong trình duyệt (IndexedDB) =================
@@ -40,7 +44,8 @@
       });
     },
     tatCa() { return this.lam('readonly', s => s.getAll()); },
-    ghi(b) { const { id, ten, caSi, dai, stt, blob, hat } = b; return this.lam('readwrite', s => s.put({ id, ten, caSi, dai, stt, blob, hat })); },   // hat: tông và đoạn lặp lúc tập hát
+    // hat: tông và đoạn lặp lúc tập hát. anh: ảnh bìa đã thu nhỏ. loi: lời bài hát. do: độ to và nhịp, xem do-nhac.js. tep: tên và cỡ file, để khỏi thêm trùng
+    ghi(b) { const { id, ten, caSi, dai, stt, blob, hat, anh, loi, do: d, tep } = b; return this.lam('readwrite', s => s.put({ id, ten, caSi, dai, stt, blob, hat, anh, loi, do: d, tep })); },
     xoa(id) { return this.lam('readwrite', s => s.delete(id)); },
   };
 
@@ -51,12 +56,13 @@
     if (ctx) return;
     // đệm 80 ms: máy yếu vẫn không hụt tiếng, mà kéo tay vẫn thấy tiếng đi theo
     ctx = new AudioContext({ latencyHint: .08, sampleRate: 48000 });
-    const nguon = ctx.createMediaElementSource(truc);
+    const ra = thes.map(a => { const mo = ctx.createGain(), to = ctx.createGain(); ctx.createMediaElementSource(a).connect(mo).connect(to); khoi.set(a, { mo, to }); return to; });   // mo: to dần nhỏ dần lúc nối bài, to: cho các bài to đều nhau
     cua = ctx.createGain();
     // Rút tai nghe, đổi loa hay driver trục trặc thì trình duyệt tự dừng bộ âm thanh. Đang nghe thì nối lại.
-    ctx.onstatechange = () => { clearTimeout(henNoi); if (chuyenGoc()) return; if (ctx.state !== 'running' && canNghe()) henNoi = setTimeout(noiLai, 300); };
+    ctx.onstatechange = () => { thuc(900); clearTimeout(henNoi); if (chuyenGoc()) return; if (ctx.state !== 'running' && canNghe()) henNoi = setTimeout(noiLai, 300); };
     dangMo = taoMay(ctx, cd).then(m => {
-      may = m; nguon.connect(cua).connect(m.input);
+      may = m; for (const n of ra) n.connect(cua); cua.connect(m.input);
+      datTo(true); theoNhip();
       if (m instanceof MayDuPhong) $('lop').hidden = $('lop').previousElementSibling.hidden = true;   // bộ dự phòng không tách được giọng
       if (!canChay) ctx.suspend();
     });
@@ -86,7 +92,9 @@
   }
 
   // ================= Danh sách phát =================
-  let daCuon = null, ds = [], dang = null, lichSu = [], urlDang = null;
+  // ds: mọi bài trong máy. dsPhat: đang phát theo danh sách nào (danh-sach.js), rỗng là tất cả. hangDoi: các bài được xin phát kế tiếp.
+  let ds = [], dang = null, lichSu = [], urlDang = null, dsPhat = '', hangDoi = [];
+  const hang = () => DS.cua(dsPhat);
   const BAI_MAU = { id: 'mau', ten: 'Bài mẫu', caSi: 'Nghe thử hiệu ứng', dai: 0, stt: -1, blob: null };
 
   const gio = s => {
@@ -96,29 +104,47 @@
     return h ? `${h}:${String(m).padStart(2, '0')}:${g}` : `${m}:${g}`;
   };
 
-  function veDs() {
-    const nut = (cls, nhan) => { const b = document.createElement('button'); b.className = cls; if (nhan) b.setAttribute('aria-label', nhan); return b; };
-    $('ds').replaceChildren(...ds.map(b => {
-      const li = document.createElement('li');
-      const mo = nut('mo'), ten = document.createElement('b'), ca = document.createElement('small'), t = document.createElement('time');
-      ten.textContent = b.ten; ca.textContent = b.caSi || ''; t.textContent = b.dai ? gio(b.dai) : '';
-      mo.append(ten, t); if (b.caSi) mo.append(ca);
-      mo.onclick = () => b === dang && !tab && !xa() ? doiPhat() : phatBai(b);
-      if (b === dang && !tab && !xa()) { li.className = 'dang'; mo.setAttribute('aria-current', 'true'); }
-      const x = nut('xoa', `Bỏ ${b.ten} khỏi danh sách`);
-      x.innerHTML = '<svg aria-hidden="true"><use href="#i-bo"/></svg>';
-      x.onclick = () => boBai(b);
-      li.append(mo, x);
-      return li;
-    }));
-    const that = ds.filter(b => b !== BAI_MAU).length;
-    $('dem').textContent = that ? `${that} bài` : '';
-    $('trong').hidden = that > 0;
-    if (dang !== daCuon) { daCuon = dang; $('ds').querySelector('.dang')?.scrollIntoView({ block: 'nearest' }); }
+  // ---- Hai thẻ thay phiên: bài cũ nhỏ dần trên thẻ này trong lúc bài mới to dần trên thẻ kia ----
+  let boCu = null;
+  function doiThe(noi) {
+    boCu?.();
+    const cu = truc, kia = thes.find(a => a !== cu), urlCu = urlDang, xoa = () => { if (urlCu) URL.revokeObjectURL(urlCu); }, t = ctx?.currentTime;
+    const mo = (a, tu) => { const g = khoi.get(a)?.mo.gain; if (!g) return; g.cancelScheduledValues(t); if (!noi) return g.setValueAtTime(1, t); g.setValueCurveAtTime(Float32Array.from({ length: 33 }, (_, i) => Math.sin((tu ? 32 - i : i) / 32 * Math.PI / 2)), t, noi); };
+    if (!noi || !kia || !khoi.size || cu.paused) { noi = 0; mo(cu); return xoa(); }
+    mo(cu, 1); mo(kia, 0); truc = kia;
+    const hen = setTimeout(() => boCu?.(), noi * 1000 + 150);
+    boCu = () => { boCu = null; clearTimeout(hen); cu.pause(); cu.removeAttribute('src'); cu.load(); xoa(); };
   }
+  // Các bài to đều nhau: nhân mỗi bài với hệ số đo được
+  function datTo(ngay) {
+    const g = khoi.get(truc)?.to.gain; if (!g) return;
+    const h = cd.deu ? DoNhac.heSo(dang?.do) : 1, t = ctx.currentTime; g.cancelScheduledValues(t); ngay ? g.setValueAtTime(h, t) : g.setTargetAtTime(h, t, .6);
+  }
+  let hangDo = Promise.resolve();
+  function doBai(b) {
+    if (!b || b.do !== undefined || !(cd.deu || cd.nhip)) return null;
+    return hangDo = hangDo.then(async () => {
+      if (b.do !== undefined || !b.blob) return;
+      b.do = await DoNhac.do(b.blob, b.dai).catch(() => null);
+      if (b.do && b !== BAI_MAU && ds.includes(b)) kho.ghi(b).catch(() => {});
+      if (b === dang) { datTo(); theoNhip(); CHINH.veNhip(); }
+    });
+  }
+  // Bay theo nhịp: một vòng dài đúng mấy ô nhịp, chọn số ô gần với thanh Một vòng nhất. Đầu ô nhịp thì tiếng ở trước mặt.
+  function giayBay(b = dang) { const n = cd.nhip && !tab && !xa() && b?.do?.nhip; if (!n) return cd.giay; const o = 240 / n; return Math.max(1, Math.round(cd.giay / o)) * o; }
+  const gocNhip = (b, luc) => cd.chieu * (luc - b.do.dau) / giayBay(b);
+  function theoNhip() {
+    if (!may || daAp) return;
+    may.datGiay(giayBay());
+    if (cd.nhip && dang?.do?.nhip && !dungXoay && au === truc && !tab) may.gui?.({ theo: gocNhip(dang, truc.currentTime) });
+  }
+  // Nhớ đang nghe tới đâu, lần sau mở lại đúng chỗ đó
+  function nhoCho() { try { dang && dang !== BAI_MAU && ds.includes(dang) ? localStorage.setItem('quanhtai.cho', JSON.stringify({ id: dang.id, luc: Math.round(lucBai() * 10) / 10, ds: dsPhat })) : localStorage.removeItem('quanhtai.cho'); } catch { /* bỏ qua */ } }
 
-  async function phatBai(b) {
+  // tuDs: bấm phát từ danh sách nào. noi: nối vào bài đang phát trong mấy giây.
+  async function phatBai(b, { ds: tuDs = dsPhat, noi = 0 } = {}) {
     if (khach()) return bao('Bạn đang nghe chung. Rời phòng rồi mới mở nhạc của mình được.');
+    dsPhat = tuDs; if (hangDoi.includes(b)) hangDoi.splice(hangDoi.indexOf(b), 1);
     CHE.yt.thoi();
     if (tab) ngungTab();
     const sanCo = timBan(b);
@@ -131,33 +157,33 @@
     if (b === BAI_MAU && !b.blob) { $('caSi').textContent = 'Đang chuẩn bị bài mẫu'; await dungMau(); }
     if (dang !== b) return;
     if (CHE.chung.chuPhong()) { au.pause(); await CHE.chung.cho(b); if (dang !== b) return; }   // đợi bạn bè trong phòng nhận xong bài
-    if (urlDang) URL.revokeObjectURL(urlDang);
+    doiThe(noi);
     urlDang = URL.createObjectURL(b.blob);
     henDungNen(800);
+    setTimeout(async () => { if (dang !== b) return; await doBai(b); if (!nen) doBai(baiKe()); DS.docThem(b); }, 1200);
     if (sanCo || chayNgam) return phatNen(sanCo || { url: urlDang, bai: b, goc: true }, 0);
     au = truc;
     au.src = urlDang;
-    au.currentTime = 0;
-    if (nen && !dungXoay) may?.gui?.({ pha: 0, lech: 0 });  // bản dựng trước cho bài sau cũng bay từ góc 0, nên lúc chuyển không nhảy chỗ
+    au.currentTime = 0; datTo(true);
+    if (nen && !dungXoay) may?.gui?.({ pha: cd.nhip && b.do?.nhip ? gocNhip(b, 0) : 0, lech: 0 });  // bản dựng trước cho bài sau cũng bay từ góc này, nên lúc chuyển không nhảy chỗ
     await phat();
   }
 
   // Nghe chung: nạp bài chủ phòng gửi, chưa phát vội, nghe-chung.js canh đúng giây rồi mới phát
   function napKhach(b) {
-    nen?.pause(); truc.pause();
-    if (urlDang) URL.revokeObjectURL(urlDang);
+    nen?.pause(); truc.pause(); doiThe(0);
     dang = b; keChon = null; au = truc; au.src = urlDang = URL.createObjectURL(b.blob);
-    veDs(); veThanh(); henDungNen(800);
+    veDs(); veThanh(); henDungNen(800); datTo(true); doBai(b);
   }
   const khach = () => CHE.chung.khach();
   const xa = () => CHE.yt?.xa();           // điện thoại đang nghe YouTube qua máy tính: { ten, caSi, chay, dai, tin }, không thì null
-  function boDang() { henDungNen(0); nen?.pause(); au = truc; au.pause(); au.removeAttribute('src'); au.load(); dang = null; veThanh(); }
+  function boDang() { boCu?.(); henDungNen(0); nen?.pause(); au = truc; au.pause(); au.removeAttribute('src'); au.load(); dang = null; veThanh(); }
   function dungMayNay() { if (tab) app ? webTin?.chay && app.lamWeb('dung') : ngungTab(); if (!au.paused) au.pause(); }
   function dungNhac() { if (xa()?.chay) CHE.yt.lam('dung'); dungMayNay(); }
   // Hết giờ hẹn tắt: nhỏ dần rồi dừng, và trả lại âm lượng cho lần nghe sau
   function nhoDan(giay) {
     if (!may) return;
-    banRon.add('tat'); may.volume.gain.setTargetAtTime(0, ctx.currentTime, giay / 5);
+    banRon.add('tat'); boCu?.(); may.volume.gain.setTargetAtTime(0, ctx.currentTime, giay / 5);
     setTimeout(() => { dungNhac(); banRon.delete('tat'); may.volume.gain.cancelScheduledValues(ctx.currentTime); may.datVolume(cd.volume); choNghi(); }, giay * 1000);
   }
 
@@ -175,7 +201,7 @@
     if (khach()) return CHE.chung.doiPhat();
     if (xa()) return CHE.yt.lam(xa().chay ? 'dung' : 'chay');
     if (tab) return app ? app.lamWeb('phat') : ngungTab();
-    if (!dang) return ds.length ? phatBai(ds[0]) : $('file').click();
+    if (!dang) { const h = DS.dangXem(); return h.length ? phatBai(h[0], { ds: DS.xem() }) : $('file').click(); }
     au.paused ? phat() : au.pause();
   }
 
@@ -184,18 +210,21 @@
     if (xa()) return CHE.yt.lam('nexttrack');
     if (tab) return app?.lamWeb('nexttrack');
     if (!ds.length) return;
-    if (tuDong && cd.lap === 'mot') { au.currentTime = 0; return phat(); }
-    const b = baiKe();
-    if (!cd.tron && tuDong && cd.lap === 'khong' && ds.indexOf(b) === 0) return choNghi();
-    phatBai(b);
+    if (tuDong && HEN.hetBai()) return HEN.xong();
+    if (tuDong && cd.lap === 'mot') { datLuc(0); return phat(); }
+    const b = tuDong ? tiepTheo() : baiKe();
+    b ? phatBai(b) : choNghi();
   }
+  // Hết bài thì phát gì, null là dừng ở đây
+  function tiepTheo() { const b = baiKe(); return !b || (!cd.tron && cd.lap === 'khong' && !hangDoi.length && hang().indexOf(b) === 0) ? null : b; }
   // Bài sẽ phát sau bài này. Trộn bài thì chọn một lần rồi giữ, để còn dựng sẵn được.
   let keChon = null;
   function baiKe() {
-    if (!cd.tron || ds.length < 2) return ds[(ds.indexOf(dang) + 1) % ds.length];
-    if (!ds.includes(keChon) || keChon === dang) {
-      const gan = lichSu.slice(-Math.floor(ds.length / 2)), con = ds.filter(b => b !== dang && !gan.includes(b));
-      keChon = con[Math.floor(Math.random() * con.length)] || ds.find(b => b !== dang);
+    if (hangDoi.length) return hangDoi[0];
+    const h = hang(); if (!cd.tron || h.length < 2) return h[(h.indexOf(dang) + 1) % h.length];
+    if (!h.includes(keChon) || keChon === dang) {
+      const gan = lichSu.slice(-Math.floor(h.length / 2)), con = h.filter(b => b !== dang && !gan.includes(b));
+      keChon = con[Math.floor(Math.random() * con.length)] || h.find(b => b !== dang);
     }
     return keChon;
   }
@@ -204,94 +233,46 @@
     if (xa()) return CHE.yt.lam('previoustrack');
     if (tab) return app?.lamWeb('previoustrack');
     if (!dang) return;
-    if (au.currentTime > 3) { au.currentTime = 0; return; }
-    let b;
+    if (lucBai() > 3) return datLuc(0);
+    let b; const h = hang();
     while ((b = lichSu.pop()) && !ds.includes(b));
-    if (!b) b = ds[(ds.indexOf(dang) - 1 + ds.length) % ds.length];
+    if (!b) b = h[(h.indexOf(dang) - 1 + h.length) % h.length];
     if (!b) return;
     phatBai(b).catch(() => {});
     lichSu.pop();                          // lùi thì không tính là đã nghe thêm
   }
 
   function boBai(b) {
-    const i = ds.indexOf(b);
-    ds.splice(i, 1);
+    const i = ds.indexOf(b), tra = DS.boKhoi(b);           // tra: đặt bài lại vào các danh sách nó từng nằm
+    ds.splice(i, 1); hangDoi = hangDoi.filter(x => x !== b);
     if (b === BAI_MAU) { cd.mau = false; luu(); } else kho.xoa(b.id).catch(() => {});
     if (b === dang) boDang();
     veDs();
     bao(`Đã bỏ ${b.ten}.`, 'Hoàn tác', () => {
-      ds.splice(i, 0, b);
+      ds.splice(i, 0, b); tra();
       if (b === BAI_MAU) { cd.mau = true; luu(); } else kho.ghi(b).catch(() => {});
       veDs();
     });
   }
 
-  const doDai = blob => new Promise(ok => {
-    const a = new Audio(), u = URL.createObjectURL(blob);
-    const xong = v => { URL.revokeObjectURL(u); clearTimeout(h); ok(v); };
-    const h = setTimeout(() => xong(0), 8000);
-    a.preload = 'metadata';
-    a.onloadedmetadata = () => xong(isFinite(a.duration) ? a.duration : 0);
-    a.onerror = () => xong(-1);
-    a.src = u;
-  });
-
-  async function themFile(files) {
-    navigator.storage?.persist?.().catch(() => {});       // xin trình duyệt đừng tự dọn nhạc đã thêm
-    const nhac = [...files].filter(f => /^(audio\/|video\/(mp4|webm))/.test(f.type) || /\.(mp3|m4a|aac|flac|ogg|opus|wav|webm|mp4)$/i.test(f.name));
-    if (!nhac.length) return bao('Không thấy file nhạc nào. Thử MP3, M4A, WAV, OGG hoặc FLAC.');
-    let them = 0, dau = null, luuDuoc = true;
-    const hong = [];
-    let stt = Math.max(0, ...ds.map(b => b.stt)) + 1;
-    for (const f of nhac) {
-      const dai = await doDai(f);
-      if (dai < 0) { hong.push(f.name); continue; }
-      const the = await docThe(f).catch(() => ({}));
-      const b = {
-        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-        ten: the.ten || f.name.replace(/\.[^.]+$/, ''), caSi: the.caSi || '', dai, stt: stt++, blob: f,
-      };
-      ds.push(b); dau ??= b; them++;
-      veDs();
-      await kho.ghi(b).catch(() => { luuDuoc = false; });
-    }
-    if (hong.length) bao(`Trình duyệt không đọc được ${hong.length > 1 ? `${hong.length} file, trong đó có ${hong[0]}` : hong[0]}. File có thể bị hỏng, thử tải lại bản khác.`);
-    else if (!luuDuoc) bao('Đã thêm, nhưng trình duyệt không cho lưu. Lần sau mở lại bạn cần thêm lại file.');
-    else bao(`Đã thêm ${them} bài.`);
-    if (dau && au.paused && !tab && !xa()) phatBai(dau);
-  }
-
-  // Đọc tên bài, ca sĩ từ thẻ ID3v2 ở đầu file MP3
-  async function docThe(f) {
-    const d = new Uint8Array(await f.slice(0, 262144).arrayBuffer());
-    if (d[0] !== 73 || d[1] !== 68 || d[2] !== 51) return {};
-    const bv = d[3], het = Math.min(d.length, 10 + (d[6] << 21 | d[7] << 14 | d[8] << 7 | d[9]));
-    const kq = {};
-    let i = 10;
-    if (d[5] & 64 && bv > 2) i += bv === 4 ? (d[10] << 21 | d[11] << 14 | d[12] << 7 | d[13]) : 4 + (d[10] << 24 | d[11] << 16 | d[12] << 8 | d[13]);
-    while (i + 10 < het && d[i]) {
-      const n = bv === 2 ? 3 : 4, ma = String.fromCharCode(...d.subarray(i, i + n));
-      const s = bv === 2 ? d[i + 3] << 16 | d[i + 4] << 8 | d[i + 5]
-        : bv === 4 ? d[i + 4] << 21 | d[i + 5] << 14 | d[i + 6] << 7 | d[i + 7]
-          : (d[i + 4] << 24 | d[i + 5] << 16 | d[i + 6] << 8 | d[i + 7]) >>> 0;
-      i += bv === 2 ? 6 : 10;
-      if (s < 1 || i + s > d.length) break;
-      const o = { TIT2: 'ten', TT2: 'ten', TPE1: 'caSi', TP1: 'caSi' }[ma];
-      if (o) kq[o] = new TextDecoder(['windows-1252', 'utf-16', 'utf-16be', 'utf-8'][d[i]] || 'utf-8').decode(d.subarray(i + 1, i + s)).replace(/\0+$/, '').replace(/\0+/g, ', ').trim();
-      i += s;
-    }
-    return kq;
-  }
-
   // ================= iPhone, iPad: nghe khi khóa máy =================
   // Khóa máy thì iOS hay tắt bộ xử lý trực tiếp, còn file phát bằng thẻ audio thường thì chạy tiếp. Nên phát trực tiếp trước cho có
   // tiếng ngay, trong lúc đó dựng cả bài thành file 8D (dung-san.js) rồi chuyển sang file. Chỉnh tiếng thì quay về bộ trực tiếp và dựng lại.
-  const nen = laIOS ? new Audio() : null, tho = new DungSan(), DAI_NHAT = 720;
+  const nen = laIOS ? new Audio() : null, tho = new DungSan(), DAI_NHAT = 720, DOAN = 512;   // bài dài quá DAI_NHAT giây thì dựng từng đoạn DOAN giây
   let banNen = null, cacBan = [], henDung, dangDung = null, daMoKhoa = false;
   if (laIOS && navigator.audioSession) navigator.audioSession.type = 'playback';   // gạt nút im lặng vẫn có tiếng
 
-  const cachChinh = () => [cd.kieu, cd.lop, cd.giay, cd.chieu, cd.rong, cd.vang, cd.bass, cd.phong, dungXoay && may?.tay ? [may.tay.x.toFixed(2), may.tay.z.toFixed(2)] : dungXoay].join();
-  const timBan = b => nen && !CHE.hat.dang() && (cd.bat ? cacBan.find(x => x.bai === b && x.cach === cachChinh()) : null);
+  const thang = () => !cd.bat && !cd.eq.some(v => v);     // không chỉnh gì cả thì phát thẳng bản gốc
+  const cachChinh = b => [cd.kieu, cd.lop, giayBay(b), cd.chieu, cd.rong, cd.vang, cd.bass, cd.phong, cd.eq, cd.tai, cd.bat, cd.deu, KIEU_BAY[cd.kieu].bang?.so, dungXoay && may?.tay ? [may.tay.x.toFixed(2), may.tay.z.toFixed(2)] : dungXoay].join();
+  const timBan = (b, k = 0) => nen && !CHE.hat.dang() && !thang() ? cacBan.find(x => x.bai === b && x.k === k && x.cach === cachChinh(b)) : null;
+  const doanCua = (b, luc) => b.dai > DAI_NHAT ? Math.floor(luc / DOAN) : 0;
+  // Đang ở giây thứ mấy của bài. File trong thẻ nen có khi chỉ là một đoạn của bài dài.
+  const lucBai = () => au.currentTime + (au === nen && banNen?.dau || 0);
+  function datLuc(s) {
+    if (au !== nen || !banNen?.doan || (s >= banNen.dau && s < banNen.dau + banNen.dai)) { au.currentTime = s - (au === nen && banNen?.dau || 0); return; }
+    const ban = timBan(dang, doanCua(dang, s)), chay = !nen.paused;
+    if (ban || document.hidden) { phatNen(ban || { url: urlDang, bai: dang, goc: true }, s - (ban?.dau || 0), !chay); henDungNen(300); } else { veTruc(s); henDungNen(); }
+  }
 
   // iOS chỉ cho thẻ audio tự phát sau khi nó từng được phát trong một lần chạm, nên lần chạm đầu tiên phát thử đoạn im lặng
   const theKhoa = [];                      // thẻ audio khác cũng cần mở khóa (tieng-nen.js)
@@ -306,42 +287,47 @@
   function henDungNen(cho = 1500) {
     if (!nen) return;
     clearTimeout(henDung);
-    if (dangDung && !(dangDung.bai === dang && dangDung.cach === cachChinh())) tho.huy();   // đang dựng đúng bài này thì để dựng nốt
+    if (dangDung && !(dangDung.bai === dang && dangDung.cach === cachChinh(dang))) tho.huy();   // đang dựng đúng bài này thì để dựng nốt
     henDung = setTimeout(dungNen, cho);
   }
-  async function layBan(b, bao) {
+  async function layBan(b, bao, k = 0) {
     if (b === BAI_MAU && !b.blob) await dungMau();
-    const co = timBan(b); if (co) return co;
-    const cach = cachChinh();
-    if (dangDung?.bai === b && dangDung.cach === cach) { dangDung.bao = bao; return dangDung.hua; }
-    const viec = dangDung = { bai: b, cach, bao };
-    viec.hua = dungBan(b, cach, p => viec.bao?.(p)).finally(() => { if (dangDung === viec) dangDung = null; });
+    await doBai(b);                        // biết độ to và nhịp rồi mới dựng
+    const co = timBan(b, k); if (co) return co;
+    const cach = cachChinh(b);
+    if (dangDung?.bai === b && dangDung.k === k && dangDung.cach === cach) { dangDung.bao = bao; return dangDung.hua; }
+    const viec = dangDung = { bai: b, k, cach, bao };
+    viec.hua = dungBan(b, cach, p => viec.bao?.(p), k).finally(() => { if (dangDung === viec) dangDung = null; });
     return viec.hua;
   }
-  async function dungBan(b, cach, bao) {
+  async function dungBan(b, cach, bao, k) {
     // góc bay lúc bài ở giây 0, tính ngược từ góc đang nghe, để lúc chuyển tiếng không nhảy chỗ
-    const v = dungXoay ? 0 : cd.chieu / cd.giay, dangNghe = b === dang && au === truc;
-    const tu = dangNghe || dungXoay ? { pha: (may.tin.pha || 0) - v * truc.currentTime, lech: may.tin.lech || 0 } : { pha: 0, lech: 0 };
+    const giay = giayBay(b), v = dungXoay ? 0 : cd.chieu / giay, dangNghe = b === dang && au === truc, theo = !dungXoay && cd.nhip && b.do?.nhip, cu = k && cacBan.find(x => x.bai === b && x.cach === cach);
+    const tu = theo ? { pha: gocNhip(b, 0), lech: may.tin.lech || 0 } : cu ? { pha: cu.pha, lech: cu.lech } : dangNghe || dungXoay ? { pha: (may.tin.pha || 0) - v * truc.currentTime, lech: may.tin.lech || 0 } : { pha: 0, lech: 0 };
     if (dungXoay && may.tay) tu.tay = { ...may.tay };
-    const kq = await tho.dung(b.blob, { ...cd, dung: dungXoay }, tu, bao);
-    const ban = { bai: b, cach, v, pha: tu.pha, lech: tu.lech, vet: kq.vet, dai: kq.dai, url: URL.createObjectURL(kq.blob) };
+    const doan = b.dai > DAI_NHAT, dau = k * DOAN; if (doan) Object.assign(tu, { dau, den: Math.min(b.dai, dau + DOAN) });
+    if (cd.deu) tu.khuech = DoNhac.heSo(b.do);
+    const kq = await tho.dung(b.blob, { ...cd, giay, dung: dungXoay }, tu, bao);
+    const ban = { bai: b, k, doan, dau, cach, v, pha: tu.pha, lech: tu.lech, vet: kq.vet, dai: kq.dai, url: URL.createObjectURL(kq.blob) };
     cacBan.push(ban);
-    cacBan = cacBan.filter(x => { const giu = x === ban || x === banNen || x.bai === dang && x.cach === cach; if (!giu) URL.revokeObjectURL(x.url); return giu; });
+    cacBan = cacBan.filter(x => { const giu = x === ban || x === banNen || x.bai === dang && x.cach === cach && Math.abs(x.k - k) < 2; if (!giu) URL.revokeObjectURL(x.url); return giu; });
     return ban;
   }
   async function dungNen() {
     const b = dang;
     if (!b?.blob || !(may instanceof May8D) || CHE.hat.dang()) return chuNen('');
-    if (!cd.bat) { chuNen(''); return chuyenNen({ url: urlDang, bai: b, tat: true }); }
+    if (thang()) { chuNen(''); return chuyenNen({ url: urlDang, bai: b, tat: true }); }
     try {
-      if (au === nen && banNen.goc && document.hidden) chuNen('');   // đang khóa máy và nghe tạm bản gốc: lo cho bài sau trước
-      else if (b.dai > DAI_NHAT) chuNen('Bài dài hơn 12 phút nên khóa máy sẽ nghe bản gốc.');
+      const doan = b.dai > DAI_NHAT, k = doanCua(b, lucBai()), ngam = au === nen && banNen.goc && document.hidden;
+      if (doan && (khach() || !(b.cat ??= await NguonNhac.catDuoc(b.blob)))) chuNen('Bài dài hơn 12 phút nên khóa máy sẽ nghe bản gốc.');
+      else if (ngam) chuNen('');           // đang khóa máy và nghe tạm bản gốc: lo cho đoạn sau, bài sau trước
       else {
-        const ban = await layBan(b, p => chuNen(`Đang chuẩn bị bản 8D để nghe khi khóa máy, ${Math.round(p * 100)}%.`));
+        const ban = await layBan(b, p => chuNen(`Đang chuẩn bị bản 8D để nghe khi khóa máy, ${Math.round(p * 100)}%.`), k);
         if (dang !== b) return;
         await chuyenNen(ban);
         chuNen(au === nen && !banNen.goc ? 'Khóa máy hay mở ứng dụng khác vẫn nghe tiếp 8D.' : '');
       }
+      if (doan && b.cat && !khach() && (k + 1) * DOAN < b.dai - 1) return void await layBan(b, null, k + 1).catch(() => {});
       const ke = cd.lap === 'mot' || khach() ? null : baiKe();
       if (ke && ke !== b && !(ke.dai > DAI_NHAT)) await layBan(ke).catch(() => {});   // bài sau hỏng thì tới lúc phát nó mới báo
     } catch (e) { if (e.name !== 'AbortError') chuNen('Máy không dựng được bản 8D cho bài này, khóa máy sẽ nghe bản gốc.'); }
@@ -352,48 +338,53 @@
   // Đang nghe trực tiếp thì chuyển sang file, đúng chỗ đang nghe. Loa có khi mất một hai giây mới nhận thêm luồng tiếng, nên phát
   // đoạn im lặng cuối file trước, thấy nó chạy thật rồi mới nhảy về đúng chỗ và tắt bộ trực tiếp.
   async function chuyenNen(ban) {
-    const cu = () => au !== truc || dang !== ban.bai || !!hinh.onpointermove || ban.huy || (ban.tat ? cd.bat : !cd.bat || ban.cach !== cachChinh());
+    const dau = ban.dau || 0, cu = () => au !== truc || dang !== ban.bai || !!hinh.onpointermove || ban.huy || (ban.tat ? !thang() : thang() || ban.cach !== cachChinh(ban.bai)) || (ban.doan && doanCua(dang, truc.currentTime) !== ban.k);
     const hong = () => cu() || nen.src !== ban.url;
     const chayThat = async (tu, them, lau) => { for (const het = performance.now() + lau; performance.now() < het && nen.currentTime < tu + them && !hong();) await doi(15); };
     if (cu()) return;                      // thẻ nen có thể đang phát thứ khác, đừng đụng vào
     nen.pause(); nen.src = ban.url; nen.load(); await sanSang(nen);
     if (hong()) return;
-    nen.currentTime = ban.dai ? ban.dai + .1 : truc.currentTime;
+    nen.currentTime = ban.dai ? ban.dai + .1 : truc.currentTime - dau;
     if (!truc.paused) {
       try { await nen.play(); } catch { return; }          // không cho phát thì cứ nghe trực tiếp tiếp
       await chayThat(nen.currentTime, .15, 6000);
       for (let i = 0, bu = 0; i < 2 && !hong(); i++) {      // bộ trực tiếp ra loa trễ khoảng 0,1 giây, canh cho trùng
-        const t = nen.currentTime = Math.max(0, truc.currentTime - .1 + bu);
+        const t = nen.currentTime = Math.max(0, truc.currentTime - dau - .1 + bu);
         await chayThat(t, .03, 800);
-        const lech = truc.currentTime - .1 - nen.currentTime;
+        const lech = truc.currentTime - dau - .1 - nen.currentTime;
         if (Math.abs(lech) < .06) break;
         bu += lech;
       }
       if (hong()) return au === truc && nen.pause();
       if (truc.paused) nen.pause();
     }
-    if (truc.paused) nen.currentTime = truc.currentTime;
+    if (truc.paused) nen.currentTime = truc.currentTime - dau;
     banNen = ban; au = nen; truc.pause();
     veThanh(); choNghi();
   }
-  async function phatNen(ban, luc) {
+  async function phatNen(ban, luc, dung) {
     banNen = ban; au = nen; truc.pause();
     nen.src = ban.url; nen.currentTime = luc;
     veThanh();
-    await phat();
+    if (!dung) await phat();
+  }
+  // File trong thẻ nen chạy hết: sang đoạn sau của bài dài, hoặc sang bài
+  function hetNen() {
+    const { doan, dau, dai, k, bai } = banNen; if (!doan || dau + dai >= bai.dai - 1) return keTiep(true);
+    const sau = timBan(bai, k + 1); phatNen(sau || { url: urlDang, bai, goc: true }, sau ? 0 : dau + dai); henDungNen(300);
   }
   // Quay về bộ trực tiếp, giữ nguyên chỗ đang nghe. Bộ trực tiếp chạy rồi mới tắt file.
   let dangVe = null, daKeo = false;
-  const veTruc = () => !nen || au !== nen ? null : dangVe ??= (async () => {
+  const veTruc = den => !nen || au !== nen ? null : dangVe ??= (async () => {
     const b = dang, hong = () => au !== nen || dang !== b;
     try {
       if (truc.src !== urlDang) truc.src = urlDang;
       const mo = nen.paused ? null : moMay().then(() => Promise.race([ctx.resume().catch(() => {}), doi(3000)]));
       await Promise.all([mo, sanSang(truc)]);
       if (hong()) return;
-      const luc = nen.currentTime, chay = !nen.paused;
+      const luc = den ?? lucBai(), chay = !nen.paused;
       if (banNen.vet && !daKeo) may.gui({ pha: banNen.pha + banNen.v * luc, lech: banNen.lech });   // bay tiếp từ đúng chỗ đang ở
-      truc.currentTime = luc;
+      truc.currentTime = luc; datTo(true);
       if (chay) try { await truc.play(); } catch { return; }
       if (hong()) return truc.pause();
       au = truc; nen.pause(); chuNen(''); veThanh();
@@ -407,7 +398,7 @@
   }
   function doiTieng(buoc) {
     if (!nen || !dang || xa()) return;
-    if (buoc || !banNen || banNen.goc || !!banNen.tat === cd.bat || (cd.bat && banNen.cach !== cachChinh())) veTruc();
+    if (buoc || !banNen || banNen.goc || !!banNen.tat !== thang() || (!thang() && banNen.cach !== cachChinh(dang))) veTruc();
     henDungNen();
   }
   // Khóa máy lúc file chưa dựng xong mà iOS tắt bộ trực tiếp: phát tạm bản gốc để nhạc không đứt
@@ -419,9 +410,9 @@
   }
   if (nen) document.addEventListener('visibilitychange', () => {
     if (document.hidden) return setTimeout(() => ctx && chuyenGoc(), 400);
-    if (au !== nen || !banNen?.goc || !cd.bat) return;
-    const ban = timBan(dang);
-    if (ban) phatNen(ban, nen.currentTime); else { veTruc(); henDungNen(); }
+    if (au !== nen || !banNen?.goc || thang()) return;
+    const ban = timBan(dang, doanCua(dang, nen.currentTime));
+    if (ban) phatNen(ban, nen.currentTime - ban.dau); else { veTruc(); henDungNen(); }
   });
 
   // ================= Lấy tiếng từ tab khác =================
@@ -470,7 +461,8 @@
   let dangLay;
   $('hienWeb').onclick = () => app.hienWeb();
   app?.khiWebTin(t => { const cu = webTin; webTin = t; if (tab && !(cu && cu.ten === t.ten && cu.caSi === t.caSi && cu.chay === t.chay)) veThanh(); CHE.yt.nhat(t); });
-  app?.khiLam(viec => viec !== 'phat' ? keTiep(false) : au.paused && !tab && CHE.nen.dangBat().length ? CHE.nen.tatHet() : doiPhat());   // bấm từ biểu tượng cạnh đồng hồ
+  const chinhTo = d => { const v = $('volume'); v.value = Math.min(1, Math.max(0, +v.value + d)); v.dispatchEvent(new Event('input')); };
+  app?.khiLam(viec => viec === 'to' || viec === 'nho' ? chinhTo(viec === 'to' ? .05 : -.05) : viec === 'previoustrack' ? lui() : viec !== 'phat' ? keTiep(false) : au.paused && !tab && CHE.nen.dangBat().length ? CHE.nen.tatHet() : doiPhat());   // bấm từ biểu tượng cạnh đồng hồ
   app?.khiCoBanMoi(({ ban, tay }) => {
     $('moiChu').textContent = tay ? `Đã có bản ${ban}. Bản chạy ngay không tự cập nhật được, bạn tải file mới về dùng nhé.` : `Đã tải xong bản ${ban}. Cập nhật thì ứng dụng tắt một lát rồi tự mở lại.`;
     $('moiCai').textContent = tay ? 'Mở trang tải' : 'Cập nhật';
@@ -485,6 +477,7 @@
   const toDay = r => r.style.setProperty('--p', `${(r.value - r.min) / (r.max - r.min) * 100}%`);
 
   function veThanh() {
+    thuc(); DS.veBia($('bia'), xa() || tab ? null : dang);
     CHE.hat?.xemBai();
     const x = xa(), chay = x ? x.chay : tab ? !app || !!webTin?.chay : !au.paused;
     $('phat').innerHTML = `<svg aria-hidden="true"><use href="#i-${chay ? 'dung' : 'phat'}"/></svg>`;
@@ -503,15 +496,16 @@
     veLuc();
     if ('mediaSession' in navigator) {
       const nenDang = au.paused && !tab && !x ? CHE.nen.dangBat() : [];
-      navigator.mediaSession.metadata = x ? new MediaMetadata({ title: x.ten, artist: x.caSi, artwork: x.id ? [{ src: `https://i.ytimg.com/vi/${x.id}/mqdefault.jpg`, sizes: '320x180', type: 'image/jpeg' }] : [] }) : nenDang.length ? new MediaMetadata({ title: nenDang.join(', '), artist: 'Quanh tai' }) : dang && !tab ? new MediaMetadata({ title: dang.ten, artist: dang === BAI_MAU ? 'Quanh tai' : dang.caSi }) : null;
+      navigator.mediaSession.metadata = x ? new MediaMetadata({ title: x.ten, artist: x.caSi, artwork: x.id ? [{ src: `https://i.ytimg.com/vi/${x.id}/mqdefault.jpg`, sizes: '320x180', type: 'image/jpeg' }] : [] }) : nenDang.length ? new MediaMetadata({ title: nenDang.join(', '), artist: 'Quanh tai' }) : dang && !tab ? new MediaMetadata({ title: dang.ten, artist: dang === BAI_MAU ? 'Quanh tai' : dang.caSi, artwork: dang.anh ? [{ src: DS.urlAnh(dang), sizes: '320x320', type: 'image/jpeg' }] : [] }) : null;
       navigator.mediaSession.playbackState = chay || nenDang.length ? 'playing' : 'paused';
       if (x) try { x.dai ? navigator.mediaSession.setPositionState({ duration: x.dai, position: CHE.yt.luc(), playbackRate: 1 }) : navigator.mediaSession.setPositionState(); } catch { /* bỏ qua */ }
-      else if (nen && dang && daiBai()) try { navigator.mediaSession.setPositionState({ duration: daiBai(), position: Math.min(au.currentTime, daiBai()), playbackRate: 1 }); } catch { /* bỏ qua */ }
+      else if (nen && dang && daiBai()) try { navigator.mediaSession.setPositionState({ duration: daiBai(), position: Math.min(lucBai(), daiBai()), playbackRate: 1 }); } catch { /* bỏ qua */ }
     }
+    app?.baoBai?.({ ten: $('ten').textContent, caSi: $('caSi').textContent, chay });
   }
-  const daiBai = () => (au === nen && banNen?.dai) || (isFinite(au.duration) && au.duration) || dang?.dai || 0;
+  const daiBai = () => (au === nen && banNen?.dai && (banNen.doan ? dang.dai : banNen.dai)) || (isFinite(au.duration) && au.duration) || dang?.dai || 0;
   function veLuc() {
-    const x = xa(), d = x ? x.dai : tab ? 0 : daiBai(), luc = x ? CHE.yt.luc() : tab ? 0 : au.currentTime;
+    const x = xa(), d = x ? x.dai : tab ? 0 : daiBai(), luc = x ? CHE.yt.luc() : tab ? 0 : lucBai();
     $('tua').max = d || 1;
     if (!dangTua) $('tua').value = luc;
     $('luc').textContent = gio(dangTua ? +$('tua').value : luc);
@@ -520,12 +514,22 @@
     toDay($('tua'));
   }
 
-  for (const a of nen ? [truc, nen] : [truc]) {
+  // Nối bài được khi máy này tự quyết bài sau: không ở trong phòng, không tập hát, không lặp một bài
+  const duocNoi = () => cd.noi > 0 && thes.length > 1 && !CHE.chung.xem() && che !== 'hat' && cd.lap !== 'mot' && !HEN.hetBai();
+  let nhoLuc = 0;
+  for (const a of nen ? [truc, nen] : thes) {
     const khi = lam => () => { if (a === au && !(IM && a.src === IM)) lam(); };
-    a.onplay = khi(() => { if (a === truc) clearTimeout(henNghi); veThanh(); });
-    a.onpause = khi(() => { veThanh(); choNghi(); });
-    a.ontimeupdate = a.onloadedmetadata = khi(() => { if (a === nen && !a.paused && banNen.dai && a.currentTime >= banNen.dai) return keTiep(true); veLuc(); });   // sau đó chỉ còn đoạn im lặng
-    a.onended = khi(() => keTiep(true));
+    a.onplay = khi(() => { if (a === truc) clearTimeout(henNghi); if (nen && a === truc && !dangDung) henDungNen(); theoNhip(); veThanh(); });
+    a.onpause = khi(() => { boCu?.(); nhoCho(); veThanh(); choNghi(); });
+    a.onseeked = khi(() => { theoNhip(); veLuc(); });
+    a.ontimeupdate = a.onloadedmetadata = khi(() => {
+      if (a === nen && !a.paused && banNen.dai && a.currentTime >= banNen.dai) return hetNen();   // sau đó chỉ còn đoạn im lặng
+      veLuc(); if (a.paused) return;
+      if (performance.now() - nhoLuc > 5000) { nhoLuc = performance.now(); nhoCho(); }
+      const con = daiBai() - a.currentTime; if (con > cd.noi || a.duration < cd.noi * 3 || !duocNoi()) return;
+      const b = tiepTheo(); if (b?.blob && b !== dang) phatBai(b, { noi: Math.max(.4, con) });
+    });
+    a.onended = khi(() => a === nen ? hetNen() : keTiep(true));
     a.onerror = khi(() => { if (dang && a.getAttribute('src')) bao(`Không phát được ${dang.ten}. File hỏng hoặc trình duyệt không hỗ trợ định dạng này.`); });
   }
 
@@ -533,7 +537,7 @@
   $('sau').onclick = () => keTiep(false);
   $('truoc').onclick = lui;
   $('tua').oninput = () => { dangTua = true; veLuc(); };
-  $('tua').onchange = () => { if (xa()) CHE.yt.tua(+$('tua').value); else if (dang) au.currentTime = +$('tua').value; dangTua = false; veLuc(); };
+  $('tua').onchange = () => { if (xa()) CHE.yt.tua(+$('tua').value); else if (dang) datLuc(+$('tua').value); dangTua = false; veLuc(); };
 
   const veTronLap = () => {
     $('tron').setAttribute('aria-pressed', cd.tron);
@@ -550,7 +554,7 @@
 
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession;
-    for (const [a, f] of [['play', () => khach() ? CHE.chung.doiPhat() : xa() ? CHE.yt.lam('chay') : phat()], ['pause', () => xa() ? CHE.yt.lam('dung') : au.paused && CHE.nen.dangBat().length ? CHE.nen.tatHet() : khach() ? CHE.chung.doiPhat() : au.pause()], ['nexttrack', () => keTiep(false)], ['previoustrack', lui], ['seekto', e => { if (xa()) CHE.yt.tua(e.seekTime); else if (!khach()) au.currentTime = e.seekTime; }]])
+    for (const [a, f] of [['play', () => khach() ? CHE.chung.doiPhat() : xa() ? CHE.yt.lam('chay') : phat()], ['pause', () => xa() ? CHE.yt.lam('dung') : au.paused && CHE.nen.dangBat().length ? CHE.nen.tatHet() : khach() ? CHE.chung.doiPhat() : au.pause()], ['nexttrack', () => keTiep(false)], ['previoustrack', lui], ['seekto', e => { if (xa()) CHE.yt.tua(e.seekTime); else if (!khach()) datLuc(e.seekTime); }]])
       try { ms.setActionHandler(a, f); } catch { /* trình duyệt cũ */ }
   }
 
@@ -560,8 +564,8 @@
     if (CHE[che].phim?.(e)) return;
     if (e.code === 'Space' && !o.closest('button, input:not([type=range]), label')) { e.preventDefault(); doiPhat(); }
     if (o !== document.body || !dang || tab || xa() || khach()) return;
-    if (e.key === 'ArrowRight') au.currentTime = Math.min(daiBai(), au.currentTime + 5);
-    if (e.key === 'ArrowLeft') au.currentTime = Math.max(0, au.currentTime - 5);
+    if (e.key === 'ArrowRight') datLuc(Math.min(daiBai(), lucBai() + 5));
+    if (e.key === 'ArrowLeft') datLuc(Math.max(0, lucBai() - 5));
   });
 
   // ================= Bảng chỉnh tiếng =================
@@ -570,12 +574,13 @@
     $(id).innerHTML = Object.entries(muc).map(([k, v]) => `<label><input type="radio" name="${id}" id="${id}-${k}" value="${k}"><span>${v.ten}</span></label>`).join('');
     $(id).onchange = e => { cd[khoa] = e.target.value; doi(); luu(); };
   };
-  nhomChon('kieu', KIEU_BAY, 'kieu', () => { if (dungXoay) doiDung(false); may?.datKieu(cd.kieu); });
+  const veKieu = () => nhomChon('kieu', KIEU_BAY, 'kieu', () => { if (dungXoay) doiDung(false); may?.datKieu(cd.kieu); $('boVe').hidden = !KIEU_BAY[cd.kieu].bang; });
+  veKieu();
   nhomChon('lop', LOP, 'lop', () => { may?.datLop(cd.lop); veLop(); });
   nhomChon('phong', PHONG, 'phong', () => may?.datPhong(cd.phong));
 
   const THANH = {
-    giay: [v => `${v} giây`, v => may?.datGiay(v)],
+    giay: [v => `${v} giây`, () => theoNhip()],
     rong: [v => v ? `${v}°` : 'gom lại', v => may?.datRong(v)],
     vang: [v => v ? `${v}%` : 'tắt', v => may?.datVang(v / 100)],
     bass: [v => `${v > 0 ? '+' : ''}${v} dB`, v => may?.datBass(v)],
@@ -596,25 +601,26 @@
       $(k).setAttribute('aria-valuetext', chu(cd[k]));
       toDay($(k));
     }
-    $(`kieu-${cd.kieu}`).checked = true;
+    $(`kieu-${cd.kieu}`).checked = true; $('boVe').hidden = !KIEU_BAY[cd.kieu].bang;
     $(`phong-${cd.phong}`).checked = true;
     $(`lop-${cd.lop}`).checked = true; veLop();
     $('volume').value = cd.volume; toDay($('volume'));
   }
   $('macDinh').onclick = () => {
     Object.assign(cd, MAC_DINH);
-    veChinh(); luu(); doiDung(false);
+    veChinh(); CHINH.ve(); luu(); doiDung(false);
     if (!may) return;
-    may.datKieu(cd.kieu); may.datGiay(cd.giay); may.datChieu(cd.chieu); may.datRong(cd.rong); may.datBass(cd.bass);
+    may.datEq(cd.eq); may.datTai(cd.tai);
+    may.datKieu(cd.kieu); theoNhip(); may.datChieu(cd.chieu); may.datRong(cd.rong); may.datBass(cd.bass);
     may.datLop(cd.lop); may.datVang(cd.vang / 100); may.datPhong(cd.phong);
   };
 
   // Điện thoại đang nghe nhờ máy này thì tiếng theo cài đặt của điện thoại, c bỏ trống là trở về cài đặt của máy này
   let daAp = null;
   function apTieng(c) {
-    const m = c || { ...cd, dung: dungXoay, tay: null }, cu = daAp || { ...cd, dung: dungXoay }; daAp = c || null;
+    const m = c || { ...cd, giay: giayBay(), dung: dungXoay, tay: null }, cu = daAp || { ...cd, dung: dungXoay }; daAp = c || null;
     if (!may) return;
-    for (const [k, dat] of [['kieu', 'datKieu'], ['lop', 'datLop'], ['phong', 'datPhong'], ['giay', 'datGiay'], ['chieu', 'datChieu'], ['rong', 'datRong'], ['bass', 'datBass'], ['bat', 'datBat']]) if (!c || m[k] !== cu[k]) may[dat](m[k]);
+    for (const [k, dat] of [['kieu', 'datKieu'], ['lop', 'datLop'], ['phong', 'datPhong'], ['giay', 'datGiay'], ['chieu', 'datChieu'], ['rong', 'datRong'], ['bass', 'datBass'], ['bat', 'datBat'], ['eq', 'datEq'], ['tai', 'datTai']]) if (m[k] !== undefined && (!c || String(m[k]) !== String(cu[k]) || k === 'kieu')) may[dat](m[k]);
     if (!c || m.vang !== cu.vang) may.datVang(m.vang / 100);
     if (!!m.dung !== !!cu.dung || !c) may.datDung(m.dung);
     if (m.tay) may.datTay(m.tay[0], m.tay[1]); else if (!m.dung && may.tay) may.thaTay();
@@ -625,15 +631,19 @@
     dungXoay = d;
     $('giu').setAttribute('aria-pressed', d);
     $('giu').textContent = d ? 'Xoay tiếp' : 'Dừng xoay';
-    may?.datDung(d);
+    may?.datDung(d); if (!d) theoNhip();
     doiTieng();
   }
+  // Đường bay người dùng tự vẽ (tu-ve.js)
+  // Lưu thành file hay dựng bản khóa máy thì bắt đầu bay từ đâu, to nhỏ cỡ nào
+  const banDung = b => ({ cd: { ...cd, giay: giayBay(b), bat: true, dung: false }, tu: { pha: cd.nhip && b.do?.nhip ? gocNhip(b, 0) : 0, khuech: cd.deu ? DoNhac.heSo(b.do) : 1 } });
+  function doiDuongVe(kieu) { if (!KIEU_BAY[cd.kieu]) cd.kieu = 'tron'; if (kieu) cd.kieu = kieu; veKieu(); veChinh(); if (dungXoay) doiDung(false); may?.datKieu(cd.kieu); luu(); }
   $('giu').onclick = async () => { await moMay(); doiDung(!dungXoay); if (au.paused && !tab) choNghi(); };
   $('chieu').onclick = () => { cd.chieu = -cd.chieu; may?.datChieu(cd.chieu); luu(); };
 
   // ================= Hình cái đầu =================
-  const cv = $('ve'), g = cv.getContext('2d'), hinh = $('hinh'), cham = $('cham');
-  let W = 0, H = 0, P = 1, cx = 0, cy = 0;
+  const cv = $('ve'), hinh = $('hinh'), cham = $('cham');
+  let g = cv.getContext('2d'), W = 0, H = 0, P = 1, cx = 0, cy = 0, diem = 1;
   const TRAI = [111, 195, 255], GIUA = [251, 234, 240], PHAI = [255, 107, 94];
   const NEN = [67, 22, 63];
   // dam = 1 là màu đủ, dam = 0 chìm hẳn vào nền. Pha sẵn thành màu đặc để các đoạn vệt không lộ mối nối.
@@ -644,10 +654,10 @@
   const roKhung = new ResizeObserver(() => {
     const r = hinh.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
     W = r.width; H = r.height; cx = W / 2; cy = H / 2;
-    P = Math.max(60, Math.min(W / 2 - 62, H / 2 - 44));
-    cv.width = W * d; cv.height = H * d;
+    P = W < 200 ? Math.min(W, H) / 2 - 8 : Math.max(60, Math.min(W / 2 - 62, H / 2 - 44));   // cửa sổ nhỏ thì không ghi chữ, cái đầu được to hơn
+    cv.width = W * d; cv.height = H * d; diem = d; anhDau = null;
     g.setTransform(d, 0, 0, d, 0, 0);
-    ve();
+    ve(); thuc();
   });
   roKhung.observe(hinh);
 
@@ -656,7 +666,22 @@
   const elip = (x, y, rx, ry, mau) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fillStyle = mau; g.fill(); };
   const vien = (x, y, w, h, r, mau) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = mau; g.fill(); };
 
+  // Cái đầu không đổi, nên vẽ một lần ra ảnh rồi dán lại mỗi khung hình
+  let anhDau = null;
+  function veRa(w, c, lam) { const o = document.createElement('canvas'), cu = g; o.width = Math.ceil(w * diem); o.height = Math.ceil(c * diem); g = o.getContext('2d'); g.setTransform(diem, 0, 0, diem, 0, 0); try { lam(); } finally { g = cu; } return o; }
   function veDau(h, bitMat) {
+    const w = h * 4, khoa = `${h} ${!!bitMat}`;
+    if (anhDau?.khoa !== khoa) { const [x, y] = [cx, cy]; anhDau = { khoa, o: veRa(w, w, () => { cx = cy = w / 2; veDauThat(h, bitMat); }) }; cx = x; cy = y; }
+    g.drawImage(anhDau.o, cx - w / 2, cy - w / 2, w, w);
+    // vòng cung ở hai tai lan ra theo độ lớn thật ở từng tai
+    g.lineCap = 'round'; g.lineWidth = Math.max(2.5, h * .055);
+    for (const [b, mau, m] of [[-1, TRAI, mucT], [1, PHAI, mucP]]) for (let i = 0; i < 3; i++) {
+      const a = Math.min(1, Math.max(0, m * 3.4 - i * .95)); if (a <= 0) continue;
+      g.strokeStyle = `rgb(${mau.join(' ')} / ${a})`; g.beginPath();
+      g.arc(cx + b * h * .8, cy + h * .03, h * (.62 + i * .17), b < 0 ? Math.PI - .62 : -.62, b < 0 ? Math.PI + .62 : .62); g.stroke();
+    }
+  }
+  function veDauThat(h, bitMat) {
     // vai áo
     elip(cx, cy + h * .5, h * 1.75, h * .68, '#6b2c64');
     elip(cx, cy + h * .4, h * 1.62, h * .52, '#7a3872');
@@ -686,20 +711,11 @@
     g.beginPath(); g.moveTo(cx - h * .86, cy + h * .05); g.quadraticCurveTo(cx, cy - h * .03, cx + h * .86, cy + h * .05); g.stroke();
     g.lineWidth = h * .15; g.strokeStyle = '#fbeaf0';
     g.beginPath(); g.moveTo(cx - h * .86, cy + h * .02); g.quadraticCurveTo(cx, cy - h * .06, cx + h * .86, cy + h * .02); g.stroke();
-    // hai chụp tai, vòng cung ngoài lan ra theo độ lớn thật ở từng tai
-    for (const [b, mau, m] of [[-1, TRAI, mucT], [1, PHAI, mucP]]) {
+    // hai chụp tai
+    for (const [b, mau] of [[-1, TRAI], [1, PHAI]]) {
       const x = cx + b * h * .92;
       vien(x - b * h * .1 - h * .1, cy - h * .36, h * .2, h * .78, h * .09, '#24091f');
       vien(x + b * h * .1 - h * .15, cy - h * .42, h * .3, h * .9, h * .13, `rgb(${mau.join(' ')})`);
-      g.lineWidth = Math.max(2.5, h * .055);
-      for (let i = 0; i < 3; i++) {
-        const a = Math.min(1, Math.max(0, m * 3.4 - i * .95));
-        if (a <= 0) continue;
-        g.strokeStyle = `rgb(${mau.join(' ')} / ${a})`;
-        g.beginPath();
-        g.arc(cx + b * h * .8, cy + h * .03, h * (.62 + i * .17), b < 0 ? Math.PI - .62 : -.62, b < 0 ? Math.PI + .62 : .62);
-        g.stroke();
-      }
     }
   }
 
@@ -736,6 +752,7 @@
   }
 
   function veHuong() {
+    if (W < 200) return;
     g.fillStyle = '#d5aecb'; g.font = '500 16px Signika, "Segoe UI", sans-serif'; g.textBaseline = 'middle';
     g.textAlign = 'center'; g.fillText('Trước', cx, cy - P - 30); g.fillText('Sau', cx, cy + P + 30);
     g.fillStyle = '#6fc3ff'; g.textAlign = 'right'; g.fillText('Trái', cx - P - 24, cy);
@@ -758,37 +775,40 @@
     return cd.lop === 'nhac' ? [n, g] : [g, n];
   }
 
-  let vetT = 0, docT = 0;
+  // Số cũ tính cho 60 hình mỗi giây. hs đổi ra cho đúng khoảng cách thật giữa hai lần vẽ, vẽ thưa hay dày thì nhịp vẫn thế.
+  let vetT = 0, docT = 0, truocVe = 0, buocVe = 1, gioVet = 0;
+  const hs = k => 1 - (1 - k) ** buocVe;
   function ve(t = performance.now() / 1000) {
     if (!W) return;
+    const dt = Math.min(.1, t - truocVe); truocVe = t; buocVe = dt * 60; gioVet += dt;   // gioVet đứng lại khi không vẽ, nên dừng nhạc rồi vệt vẫn còn đó
     if (nen && may) {
       may.tuFile = au === nen && !nen.paused;
-      if (au === nen && !xa()) may.tin = banNen.vet ? { ...DungSan.luc(banNen.vet, nen.currentTime), pha: banNen.pha + banNen.v * nen.currentTime, lech: banNen.lech } : { ...may.tin, m: [0, 0, 0, 0] };
+      if (au === nen && !xa()) may.tin = banNen.vet ? { ...DungSan.luc(banNen.vet, nen.currentTime), pha: banNen.pha + banNen.v * lucBai(), lech: banNen.lech } : { ...may.tin, m: [0, 0, 0, 0] };
     }
     if (may && xa()) { may.tuFile = xa().chay && !xa().dangMo; if (xa().tin) may.tin = xa().tin; else if (!may.tuFile) may.tin = { ...may.tin, m: [0, 0, 0, 0] }; } else if (may && !nen) may.tuFile = false;
     const tieng = cacTieng(), muc = may ? may.muc() : [0, 0, 0, 0], phu = [CHE.nen.muc(), CHE.muoi.muc()], [a, b] = [0, 1].map(i => Math.max(muc[i], ...phu.map(m => m[i])));
-    mucT += (a - mucT) * (a > mucT ? .5 : .14); mucP += (b - mucP) * (b > mucP ? .5 : .14);
-    const ghiVet = (ctx?.state === 'running' || may?.tuFile) && t - vetT > .024;
+    mucT += (a - mucT) * hs(a > mucT ? .5 : .14); mucP += (b - mucP) * hs(b > mucP ? .5 : .14);
+    const ghiVet = (ctx?.state === 'running' || may?.tuFile) && gioVet - vetT > .024;
     tieng.forEach((n, i) => {
       const m = n.i ? muc[n.i] : Math.max(muc[0], muc[1]);
-      n.m = mucNg[i] += (m - mucNg[i]) * (m > mucNg[i] ? .5 : .14);
-      if (ghiVet && n.bay) { vetMuc[i] += (n.m - vetMuc[i]) * .35; vetTich[i].push({ x: n.p.x, z: n.p.z, m: vetMuc[i], t }); }
+      n.m = mucNg[i] += (m - mucNg[i]) * hs(m > mucNg[i] ? .5 : .14);
+      if (ghiVet && n.bay) { vetMuc[i] += (n.m - vetMuc[i]) * .35; vetTich[i].push({ x: n.p.x, z: n.p.z, m: vetMuc[i], t: gioVet }); }
     });
-    if (ghiVet) vetT = t;
+    if (ghiVet) vetT = gioVet;
 
     g.clearRect(0, 0, W, H);
-    cham.hidden = !cd.bat || !!CHE[che].ve;
+    cham.hidden = !cd.bat || !!CHE[che].ve || VE.dang();
     if (CHE[che].ve) return CHE[che].ve(t, { g, cx, cy, P });
     const h = P * .36;
     g.globalAlpha = cd.bat ? 1 : .45;
-    veDuong(); for (const v of vetTich) veVet(v, t);
+    if (VE.dang()) VE.ve(g, { cx, cy, P }); else { veDuong(); for (const v of vetTich) veVet(v, gioVet); }
     g.globalAlpha = 1;
-    veDau(h);
+    veDau(h); if (VE.dang()) VE.veNet(g, { cx, cy, P });
 
     veHuong();
 
     // nguồn tiếng: chấm to dần khi bay lên cao, nhịp theo độ lớn
-    if (cd.bat) for (const { p, m, ten, bay, rong } of [...tieng].reverse()) {
+    if (cd.bat && !VE.dang()) for (const { p, m, ten, bay, rong } of [...tieng].reverse()) {
       const X = cx + p.x * P, Y = cy + p.z * P, dap = itChuyenDong.matches ? 0 : m;
       const r = (P * .062 + 5) * (1 + (p.y || 0) * .4) * (1 + dap * .3) * (bay ? 1 : .8);
       const ban = Math.hypot(p.x, p.z), goc = Math.atan2(p.x, -p.z), nua = rong * Math.PI / 360;
@@ -814,7 +834,20 @@
       cham.setAttribute('aria-valuetext', huong(p));
     }
   }
-  const lap = () => { ve(); CHE[che].khung?.(); requestAnimationFrame(lap); };
+  // Chỉ vẽ khi có thứ đang động. 30 hình mỗi giây là đủ mượt, lúc kéo tay, tự vẽ hay bắt muỗi thì vẽ hết cỡ.
+  // Mọi thứ đứng yên thì thôi hẳn, có gì đổi thì thuc() gọi dậy.
+  let khuat = false, veToi = 0, henVe = 0, xinVe = 0;
+  const dangDong = () => performance.now() < veToi || ctx?.state === 'running' || !!may?.tuFile || !!xa()?.chay || !au.paused;
+  function thuc(ms = 400) { veToi = Math.max(veToi, performance.now() + ms); if (!xinVe && !khuat) { clearTimeout(henVe); xinVe = requestAnimationFrame(lap); } }
+  function lap() {
+    xinVe = 0; if (khuat) return;
+    ve(); CHE[che].khung?.(); LOI.khung();
+    if (!dangDong()) return;
+    if (hinh.onpointermove || VE.dang() || che === 'muoi') xinVe = requestAnimationFrame(lap); else henVe = setTimeout(() => { xinVe = requestAnimationFrame(lap); }, 20);
+  }
+  for (const k of ['pointerdown', 'pointerup', 'keydown', 'input', 'change']) addEventListener(k, () => thuc(), { capture: true, passive: true });
+  hinh.addEventListener('pointermove', e => { if (e.buttons) thuc(); }, { passive: true });
+  app?.khiKhuat?.(co => { khuat = co; if (!co) thuc(); });   // cửa sổ thu nhỏ hay bị cất thì khỏi vẽ
   // Kéo tiếng đi bằng tay
   const dua = (x, z) => {
     const d = Math.hypot(x, z) || 1, k = d > 1 ? 1 / d : d < .3 ? .3 / d : 1;
@@ -822,6 +855,7 @@
   };
   const duaChuot = e => { const r = hinh.getBoundingClientRect(); dua((e.clientX - r.left - cx) / P, (e.clientY - r.top - cy) / P); };
   hinh.onpointerdown = e => {
+    if (VE.dang()) return VE.bam(e);
     if (CHE[che].ve) return CHE[che].bam?.(e);
     if (!cd.bat || e.button || (e.pointerType !== 'mouse' && e.target !== cham)) return;
     hinh.classList.add('keo');
@@ -851,7 +885,8 @@
   };
 
   // ================= Thêm file, thông báo =================
-  $('file').onchange = e => { themFile(e.target.files); e.target.value = ''; };
+  const themFile = (...a) => DS.them(...a);
+  for (const k of ['file', 'thuMuc']) $(k).onchange = e => { const f = [...e.target.files]; e.target.value = ''; themFile(f, k === 'thuMuc' ? f[0]?.webkitRelativePath.split('/')[0] : ''); };
   const trongMuc = async muc => {
     if (muc.isFile) return [await new Promise((ok, loi) => muc.file(ok, loi))];
     const doc = muc.createReader(), con = [];
@@ -871,36 +906,40 @@
     if (!coFile(e)) return;
     e.preventDefault(); sau = 0; $('tha').hidden = true;
     const muc = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean), file = [...e.dataTransfer.files];
-    themFile(muc.some(m => m.isDirectory) ? (await Promise.all(muc.map(trongMuc))).flat() : file);
+    const tm = muc.filter(m => m.isDirectory);
+    themFile(tm.length ? (await Promise.all(muc.map(trongMuc))).flat() : file, tm.length === 1 && muc.length === 1 ? tm[0].name : '');
   });
 
   let henBao;
-  function bao(chu, nut, lam) {
+  function bao(chu, nut, lam, lau) {
     clearTimeout(henBao);
     $('baoChu').textContent = chu;
     $('baoNut').hidden = !nut; $('baoNut').textContent = nut || '';
     $('baoNut').onclick = () => { $('bao').hidden = true; lam?.(); };
     $('bao').hidden = false;
-    henBao = setTimeout(() => { $('bao').hidden = true; }, nut ? 8000 : 5000);
+    henBao = setTimeout(() => { $('bao').hidden = true; }, lau || (nut ? 8000 : 5000));
   }
 
   // ================= Các chế độ =================
   // Mỗi chế độ ở một file riêng, dùng chung bộ âm thanh, cái đầu và thanh phát qua qt.
   // ve: tự vẽ hình quanh đầu. khung: chạy mỗi khung hình. vao, roi: lúc mở và lúc rời.
   const qt = {
-    $, cd, luu, app, laIOS, bao, gio, toDay, kho, moMay, choNghi, banRon, chen, phat, dungNhac, dungMayNay, ngungTab, apTieng, veLuc, thoiXa: () => CHE.yt.thoi(), nhoDan, napKhach, boDang, veTruc, henDungNen, veThanh, veDs, baiKe, daiBai,
-    theKhoa, truc, cacThe: nen ? [truc, nen] : [truc], BAI_MAU, hinh, veDau, veHuong, huong, mauBen, elip, itChuyenDong, khung: () => ({ cx, cy, P }), khach: () => khach(), imNen: co => CHE.nen.im(co),
+    $, cd, luu, app, laIOS, bao, gio, toDay, kho, moMay, choNghi, banRon, chen, phat, dungNhac, dungMayNay, ngungTab, apTieng, veLuc, thoiXa: () => CHE.yt.thoi(), nhoDan, napKhach, boDang, veTruc, henDungNen, veThanh, veDs: () => veDs(), baiKe, daiBai,
+    theKhoa, cacThe: nen ? [truc, nen] : thes, BAI_MAU, hinh, veDau, veHuong, huong, mauBen, elip, itChuyenDong, khung: () => ({ cx, cy, P }), khach: () => khach(), imNen: co => CHE.nen.im(co),
+    thuc, hs, lucBai, datLuc, phatBai, boBai, doBai, theoNhip, datTo, giayBay, doiDuongVe, banDung, keTiep, doiPhat, hen: () => HEN, nhacNen: () => CHE.nen, xuat: b => XUAT.moi(b), xuatLam: (...a) => XUAT.lam(...a), loi: () => LOI, danhSach: () => DS, chung: () => CHE.chung, duaDiem: e => { const r = hinh.getBoundingClientRect(); return { x: (e.clientX - r.left - cx) / P, z: (e.clientY - r.top - cy) / P }; },
+    get hangDoi() { return hangDoi; }, set hangDoi(v) { hangDoi = v; keChon = null; }, get xaDang() { return xa(); }, get g() { return g; }, get truc() { return truc; }, set ds(v) { ds = v; },
     get ctx() { return ctx; }, get may() { return may; }, get dangMo() { return dangMo; }, get au() { return au; }, get dang() { return dang; }, get ds() { return ds; }, get tab() { return tab; }, get treChen() { return treChen; }, get dungXoay() { return dungXoay; },
   };
   let che = 'nhac';
-  const CHE = { nhac: { ten: 'Nghe nhạc' } };
+  const CHE = { nhac: { ten: 'Nghe nhạc' } }, HEN = cheHen(qt), DS = cheDanhSach(qt), LOI = cheLoi(qt), CHINH = cheChinhThem(qt), VE = cheTuVe(qt), XUAT = cheXuat(qt);
+  const veDs = () => DS.ve();
   $('che').innerHTML = [['nhac', 'Nghe nhạc'], ['yt', 'YouTube'], ['nen', 'Tiếng nền'], ['hat', 'Tập hát'], ['chung', 'Nghe chung'], ['muoi', 'Bắt muỗi']].map(([k, t]) => `<label><input type="radio" name="che" id="che-${k}" value="${k}"><span>${t}</span></label>`).join('');
   Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) });
   function doiChe(k) {
     if (k !== che) CHE[che].roi?.();
     che = k; $(`che-${k}`).checked = true; document.body.dataset.che = k;
     for (const e of document.querySelectorAll('[data-cho]')) e.hidden = !e.dataset.cho.split(' ').includes(k);
-    CHE[k].vao?.();
+    CHINH.dong(); VE.thoi(); CHE[k].vao?.(); thuc();
   }
   $('che').onchange = e => doiChe(e.target.value);
   const theoLink = () => { if (CHE.chung.docLink()) { doiChe('chung'); CHE.chung.veTin(); } else if (CHE.yt.docLink()) doiChe('yt'); };
@@ -912,14 +951,20 @@
   ds = cd.mau ? [BAI_MAU] : [];
   veChinh(); veTronLap(); veBat(); veDs(); veThanh();
   doiChe('nhac'); theoLink(); CHE.chung.veTin(); CHE.yt.mo(); CHE.yt.datVolume(cd.volume);
-  requestAnimationFrame(lap);
+  thuc(1500);
   const moKho = kho.mo().then(() => kho.tatCa()).then(cu => {
     ds = [...cu.sort((a, b) => a.stt - b.stt), ...ds.filter(b => !cu.some(c => c.id === b.id))];
+    // mở lại đúng bài và đúng chỗ của lần trước, chưa phát vội
+    let cho = null; try { cho = JSON.parse(localStorage.getItem('quanhtai.cho')); } catch { /* bỏ qua */ }
+    const b = cho && ds.find(x => x.id === cho.id);
+    if (b && !dang && !location.hash) { dang = b; dsPhat = String(cho.ds || ''); au.src = urlDang = URL.createObjectURL(b.blob); au.currentTime = +cho.luc || 0; DS.xemBai(dsPhat); }
     veDs(); veThanh();
   }).catch(() => { /* không có kho thì danh sách chỉ sống trong lần mở này */ });
   if (app) moKho.then(() => app.khiMoFile(ds => themFile(ds.map(f => new File([f.duLieu], f.ten)))));
   if (cd.mau) dungMau();
   setTimeout(dungMay, 300);
+
+  addEventListener('pagehide', nhoCho); document.addEventListener('visibilitychange', () => { if (document.hidden) nhoCho(); else thuc(); });
 
   // Bản web đặt trên địa chỉ riêng: cất sẵn trang để mở được cả khi mất mạng, và chỉ cách đưa lên màn hình chính iPhone
   const rieng = !app && window.top === window && /^https?:$/.test(location.protocol);

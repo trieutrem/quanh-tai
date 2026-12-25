@@ -240,6 +240,8 @@ class MayDuPhong {
 
   docMot(a) { a.getFloatTimeDomainData(this.demNho); return this.demNho[31]; }
 
+  datEq() { /* bản dự phòng không chỉnh từng dải */ }
+  datTai() { /* chỉ có một kiểu tai */ }
   datLop() { /* bản dự phòng chỉ bay cả bài */ }
 
   viTri() {

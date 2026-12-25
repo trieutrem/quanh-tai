@@ -12,6 +12,14 @@ const KIEU_BAY = {
   xoan: { ten: 'Xoắn ốc', x: { s1: 1 }, y: { slow: .85 }, z: { c1: -1 }, turn: true },
 };
 
+// Tai mỗi người mỗi khác, nên có vài cỡ để thử: vanh là vành tai to hơn đầu giả bao nhiêu, dau là đầu to hơn bao nhiêu
+const KIEU_TAI = {
+  nho: { ten: 'Nhỏ', vanh: .87, dau: .94 },
+  vua: { ten: 'Vừa', vanh: 1, dau: 1 },
+  to: { ten: 'Lớn', vanh: 1.13, dau: 1.06 },
+  ratto: { ten: 'Rất lớn', vanh: 1.26, dau: 1.12 },
+};
+
 const LOP = {
   cung: { ten: 'Cả bài' },
   hat: { ten: 'Giọng hát' },
@@ -31,6 +39,8 @@ const PHONG = {
 };
 
 function diemTrenDuongBay(kieu, goc) {
+  const B = KIEU_BAY[kieu].bang;
+  if (B) { const n = B.x.length, i = (goc / (2 * Math.PI) % 1 + 1) % 1 * n, a = Math.floor(i) % n, b = (a + 1) % n, f = i % 1; return { x: B.x[a] + (B.x[b] - B.x[a]) * f, y: 0, z: B.z[a] + (B.z[b] - B.z[a]) * f }; }
   const nen = { s1: Math.sin(goc), c1: Math.cos(goc), s2: Math.sin(2 * goc), c2: Math.cos(2 * goc), slow: Math.sin(goc / 4), k: 1 };
   const k = KIEU_BAY[kieu], tong = truc => Object.entries(k[truc]).reduce((a, [n, v]) => a + v * nen[n], 0);
   return { x: tong('x'), y: tong('y'), z: tong('z') };
@@ -89,7 +99,7 @@ class May8D {
 
   // Từ cài đặt của giao diện sang tham số của lõi
   static doiCaiDat(cd) {
-    return { giay: cd.giay, chieu: cd.chieu, rong: cd.rong, vang: cd.vang / 100, bass: 10 ** (cd.bass / 20), bat: cd.bat, lop: cd.lop, dung: !!cd.dung, phong: PHONG[cd.phong], giong: cd.giong ?? 1 };
+    return { giay: cd.giay, chieu: cd.chieu, rong: cd.rong, vang: cd.vang / 100, bass: 10 ** (cd.bass / 20), bat: cd.bat, lop: cd.lop, dung: !!cd.dung, phong: PHONG[cd.phong], giong: cd.giong ?? 1, eq: cd.eq, tai: KIEU_TAI[cd.tai] };
   }
   gui(m) { this.loi.port.postMessage(m); }
 
@@ -97,7 +107,9 @@ class May8D {
   layLuong() { if (!this.ra) { this.ra = this.ctx.createMediaStreamDestination(); this.chan.connect(this.ra); } return this.ra.stream.getAudioTracks()[0]; }
   datLoa(co) { this.loa.gain.setTargetAtTime(co ? 1 : 0, this.ctx.currentTime, .02); }
 
-  datKieu(kieu) { this.gui({ kieu }); }
+  datKieu(kieu) { this.gui({ duong: KIEU_BAY[kieu].bang && { [kieu]: KIEU_BAY[kieu] }, kieu }); }
+  datEq(eq) { this.gui({ eq }); }
+  datTai(tai) { this.gui({ tai: KIEU_TAI[tai] }); }
   datLop(lop) { this.lop = lop; this.gui({ lop }); }
   datGiay(giay) { this.gui({ giay }); }
   datChieu(chieu) { this.gui({ chieu }); }

@@ -25,7 +25,7 @@ function cheTapHat(qt) {
 
   // ---- Đoạn lặp ----
   function canhLap() {                                       // tab bị ẩn thì phần hình ngừng chạy, nên hẹn giờ riêng
-    clearTimeout(henLap); if (!mo) return;
+    clearTimeout(henLap); if (!mo || THU.dang()) return;
     const { tu, den } = rieng(), au = qt.au; if (den === null || au.paused || qt.khach()) return;
     const con = den - au.currentTime;
     if (con <= .012 && con > -.6) { au.currentTime = tu; henLap = setTimeout(canhLap, 200); }
@@ -83,11 +83,11 @@ function cheTapHat(qt) {
       }
     }
   }
-  const xemBai = () => { if (mo && dangNghe() !== baiSong) { docSong(); veBang(); apDung(); } };
+  const xemBai = () => { if (mo && dangNghe() !== baiSong) { docSong(); veBang(); apDung(); THU.ve(); } };
   function ve() {
     if (!mo || !W) return;
     xemBai();
-    const { tu, den } = rieng(), au = qt.au; if (den !== null && !au.paused && !qt.khach() && au.currentTime >= den && au.currentTime < den + .6) au.currentTime = tu;
+    const { tu, den } = rieng(), au = qt.au; if (den !== null && !au.paused && !qt.khach() && !THU.dang() && au.currentTime >= den && au.currentTime < den + .6) au.currentTime = tu;
     g.clearRect(0, 0, W, H);
     if (!song || !qt.daiBai()) return;
     if (!nen) veNen();
@@ -139,9 +139,10 @@ function cheTapHat(qt) {
   $('boDoan').onclick = () => { datDoan(null, null); luuBai(); };
   for (const a of qt.cacThe) for (const k of ['play', 'seeked', 'pause']) a.addEventListener(k, () => { xemBai(); if (mo) canhLap(); });     // tab đang ẩn thì phần hình không chạy, sang bài vẫn phải đúng tông
 
+  const THU = cheThuGiong(qt, { dang: () => mo, rieng, datDoan });
   return {
-    ten: 'Tập hát', dang: () => mo, khung: ve, xemBai,
-    vao() { mo = true; qt.veTruc(); docSong(); veBang(); apDung(); canhLap(); },
-    roi() { mo = false; clearTimeout(henLap); apDung(); qt.henDungNen(); },
+    ten: 'Tập hát', dang: () => mo, khung: ve, xemBai, thu: THU.thu,
+    vao() { mo = true; qt.veTruc(); docSong(); veBang(); apDung(); canhLap(); THU.ve(); },
+    roi() { THU.roi(); mo = false; clearTimeout(henLap); apDung(); qt.henDungNen(); },
   };
 }

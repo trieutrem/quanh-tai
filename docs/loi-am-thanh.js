@@ -57,7 +57,7 @@ function loiAmThanh() {
   // ---- Bảng bộ lọc tai ----
   const NF = 256, NB = NF / 2 + 1;
   class BoTai {
-    constructor({ so, tre, mau, goc, ngang }) {
+    constructor({ so, tre, mau, goc, ngang, co }) {
       this.goc = goc; this.nAz = ngang.so; this.bAz = ngang.buoc;
       this.tre = tre;
       const fft = new FFT(NF), n = goc.so * ngang.so, re = new Float64Array(NF), im = new Float64Array(NF);
@@ -68,6 +68,24 @@ function loiAmThanh() {
         fft.chay(re, im);
         for (let k = 0; k < NB; k++) { this.re[i * NB + k] = re[k]; this.im[i * NB + k] = im[k]; }
       }
+      this.re0 = this.re; this.im0 = this.im; this.vanh = 1; this.dauTo = 1; this.moi = null;
+      if (co) this.doi(co, true);
+    }
+    // Kiểu tai. vanh: vành tai to thì các chỗ lõm trong phổ nằm thấp hơn, nên kéo giãn phổ. dau: đầu to thì tiếng tới hai tai lệch nhau lâu hơn.
+    doi({ vanh = 1, dau = 1 }, ngay) {
+      this.dauTo = dau;
+      if (vanh === this.vanh) return;
+      this.vanh = vanh; const m = () => new Float32Array(this.re0.length); this.moi = { i: 0, re: m(), im: m() };
+      while (ngay && this.moi) this.lam();
+    }
+    lam() {                                                // mỗi khối tính 24 hướng thôi, để không hụt tiếng
+      const M = this.moi; if (!M) return;
+      const { re0, im0, vanh } = this, n = re0.length / NB;
+      for (let c = 0; c < 24 && M.i < n; c++, M.i++) for (let k = 0, o = M.i * NB; k < NB; k++) {
+        const x = Math.min(NB - 1.001, k * vanh), a = Math.floor(x), f = x - a;
+        M.re[o + k] = re0[o + a] + (re0[o + a + 1] - re0[o + a]) * f; M.im[o + k] = k === NB - 1 ? 0 : im0[o + a] + (im0[o + a + 1] - im0[o + a]) * f;
+      }
+      if (M.i === n) { this.re = M.re; this.im = M.im; this.moi = null; }
     }
     // Nội suy bốn hướng đo gần nhất. ra: {lr, li, rr, ri, tl, tr}
     lay(az, el, ra) {
@@ -88,7 +106,7 @@ function loiAmThanh() {
       };
       doc(a0, a1, ra.lr, ra.li);
       doc(guong(a0), guong(a1), ra.rr, ra.ri);
-      const T = this.tre, d = w0 * T[h0 + a0] + w1 * T[h0 + a1] + w2 * T[h1 + a0] + w3 * T[h1 + a1];
+      const T = this.tre, d = (w0 * T[h0 + a0] + w1 * T[h0 + a1] + w2 * T[h1 + a0] + w3 * T[h1 + a1]) * this.dauTo;
       ra.tl = d / 2; ra.tr = -d / 2;
     }
   }
@@ -303,12 +321,40 @@ function loiAmThanh() {
     constructor(kieu, f) {
       const w = HAI_PI * f / sampleRate, c = Math.cos(w), al = Math.sin(w) / Math.SQRT2, a0 = 1 + al;
       this.b0 = (kieu === 'thap' ? 1 - c : 1 + c) / 2 / a0; this.b1 = (kieu === 'thap' ? 1 - c : -1 - c) / a0;
-      this.a1 = -2 * c / a0; this.a2 = (1 - al) / a0; this.x = 0; this.y = 0;
+      this.b2 = this.b0; this.a1 = -2 * c / a0; this.a2 = (1 - al) / a0; this.x = 0; this.y = 0;
     }
     chay(d) {
-      let { x, y } = this; const { b0, b1, a1, a2 } = this;
-      for (let i = 0; i < KHOI; i++) { const v = d[i], o = b0 * v + x; x = b1 * v - a1 * o + y; y = b0 * v - a2 * o; d[i] = o; }
+      let { x, y } = this; const { b0, b1, b2, a1, a2 } = this;
+      for (let i = 0; i < KHOI; i++) { const v = d[i], o = b0 * v + x; x = b1 * v - a1 * o + y; y = b2 * v - a2 * o; d[i] = o; }
       this.x = Math.abs(x) < 1e-20 ? 0 : x; this.y = Math.abs(y) < 1e-20 ? 0 : y;
+    }
+  }
+
+  // Chỉnh âm năm dải: hai đầu là kệ, ba dải giữa là đỉnh
+  const DAI = [['ke', 90], ['dinh', 250], ['dinh', 1000], ['dinh', 3800], ['kecao', 10000]];
+  class Dai extends Biquad {
+    constructor([kieu, f]) { super('thap', f); this.kieu = kieu; this.w = HAI_PI * f / sampleRate; this.dat(0); }
+    dat(dB) {
+      const A = 10 ** (dB / 40), c = Math.cos(this.w), s = Math.sin(this.w); let b0, b1, b2, a0, a1, a2;
+      if (this.kieu === 'dinh') { const al = s / 1.8; b0 = 1 + al * A; b1 = a1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a2 = 1 - al / A; }
+      else {
+        const d = this.kieu === 'ke' ? 1 : -1, r = Math.sqrt(2 * A) * s, p = A + 1, m = (A - 1) * d;
+        b0 = A * (p - m * c + r); b1 = 2 * A * d * ((A - 1) - p * c * d); b2 = A * (p - m * c - r); a0 = p + m * c + r; a1 = -2 * d * ((A - 1) + p * c * d); a2 = p + m * c - r;
+      }
+      this.b0 = b0 / a0; this.b1 = b1 / a0; this.b2 = b2 / a0; this.a1 = a1 / a0; this.a2 = a2 / a0;
+    }
+  }
+  class ChinhAm {
+    constructor(eq) { this.o = [0, 1].map(() => DAI.map(d => new Dai(d))); this.nay = DAI.map(() => 0); this.dich = this.nay; this.g = 1; this.chay_ = false; this.dat(eq, true); }
+    dat(eq, ngay) { this.dich = eq || DAI.map(() => 0); if (ngay) { this.nay = [...this.dich]; this.tinh(); this.g = this.gMoi; } this.chay_ ||= this.dich.some(v => v); }
+    tinh() { this.nay.forEach((v, i) => { this.o[0][i].dat(v); this.o[1][i].dat(v); }); this.gMoi = 10 ** (-.5 * Math.max(0, ...this.nay) / 20); }   // tăng dải nào thì hạ bớt cả bài cho khỏi đụng trần
+    chay(L, R) {
+      if (!this.chay_) return;
+      let xa = 0; this.nay.forEach((v, i) => { const d = this.dich[i] - v; if (Math.abs(d) > .01) { this.nay[i] += d * .08; xa = 1; } else this.nay[i] = this.dich[i]; });
+      if (xa) this.tinh(); else if (this.vuaXa) this.tinh();
+      this.vuaXa = xa;
+      [L, R].forEach((d, k) => { for (let n = 0; n < KHOI; n++) d[n] *= this.g + (this.gMoi - this.g) * (n + 1) / KHOI; for (const o of this.o[k]) o.chay(d); });
+      this.g = this.gMoi; if (!xa && !this.nay.some(v => v)) this.chay_ = false;
     }
   }
 
@@ -358,6 +404,7 @@ function loiAmThanh() {
       this.cd = { giay: 10, chieu: 1, dung: false, rong: 60, vang: .3, bass: 1, bat: true, lop: 'cung', phong: null, giong: 1, ...t.cd };
       this.kieu = this.kieuCu = t.cd.kieu || 'tron';
       this.tocDo = this.cd.dung ? 0 : this.cd.chieu / this.cd.giay;
+      this.tai.doi(t.cd.tai || {}, true); this.eq = new ChinhAm(t.cd.eq); this.buPha = 0;
       this.mBat = this.cd.bat ? 1 : 0; this.mBass = this.cd.bass; this.mVang = this.cd.vang; this.mRong = this.cd.rong; this.mGui = this.cd.phong.gui; this.mGiong = this.cd.giong;
       this.pG = null; this.pN = null; this.dem = 0; this.do = [0, 0, 0, 0];
     }
@@ -372,12 +419,21 @@ function loiAmThanh() {
         if (this.duong[this.kieu].turn) { this.lechGoc = Math.atan2(this.tay.x, -this.tay.z) - this.pha * HAI_PI; this.doiKieu = 1; }
         this.coTay = false;
       }
-      if (m.pha !== undefined) { this.pha = m.pha; this.lechGoc = m.lech; }
+      if (m.pha !== undefined) { this.pha = m.pha; this.lechGoc = m.lech; this.buPha = 0; }
+      if (m.theo !== undefined) { const d = m.theo - this.pha; this.buPha = d - Math.round(d); }   // bay theo nhịp: lướt dần tới đúng góc
+      if (m.duong) Object.assign(this.duong, m.duong);       // đường bay người dùng tự vẽ
+      if (m.tai) this.tai.doi(m.tai);
+      if (m.eq) this.eq.dat(m.eq);
       for (const k in m) if (k in this.cd) this.cd[k] = m[k];
     }
 
     diem(kieu, goc) {
-      const D = this.duong[kieu], b = { s1: Math.sin(goc), c1: Math.cos(goc), s2: Math.sin(2 * goc), c2: Math.cos(2 * goc), slow: Math.sin(goc / 4), k: 1 };
+      const D = this.duong[kieu];
+      if (D.bang) {                                          // đường tự vẽ: các điểm cách đều, nối vòng
+        const { x, z } = D.bang, n = x.length, u = goc / HAI_PI, i = (u - Math.floor(u)) * n, a = Math.floor(i) % n, b = (a + 1) % n, f = i - Math.floor(i);
+        return { x: x[a] + (x[b] - x[a]) * f, y: 0, z: z[a] + (z[b] - z[a]) * f };
+      }
+      const b = { s1: Math.sin(goc), c1: Math.cos(goc), s2: Math.sin(2 * goc), c2: Math.cos(2 * goc), slow: Math.sin(goc / 4), k: 1 };
       const t = o => { let s = 0; for (const n in o) s += o[n] * b[n]; return s; };
       const x = t(D.x), z = t(D.z), y = t(D.y);
       if (!D.turn) return { x, y, z };
@@ -389,6 +445,7 @@ function loiAmThanh() {
       const cd = this.cd, dt = KHOI / sampleRate, muot = tau => 1 - Math.exp(-dt / tau);
       this.tocDo += ((cd.dung ? 0 : cd.chieu / cd.giay) - this.tocDo) * muot(.12);
       this.pha += this.tocDo * dt;
+      if (this.buPha) { const b = Math.abs(this.buPha) < 1e-5 ? this.buPha : this.buPha * muot(.4); this.pha += b; this.buPha -= b; }
       if (Math.abs(this.pha) > 4000) this.pha %= 4;
       const goc = this.pha * HAI_PI;
       let p = this.diem(this.kieu, goc);
@@ -436,6 +493,7 @@ function loiAmThanh() {
       const I = vao[0], O = ra[0], V = ra[1], v0 = I[0], v1 = I[1] || I[0];
       const { bL, bR, hL, hR, dL, dR, C, oL, oR, kL, kR, vong } = this;
       if (v0) { hL.set(v0); hR.set(v1); } else { hL.fill(0); hR.fill(0); }
+      this.tai.lam(); this.eq.chay(hL, hR);
       bL.set(hL); bR.set(hR);
       this.treKho[0].chay(hL, kL); this.treKho[1].chay(hR, kR);
       for (const [d, f] of [[bL, this.loc[0][0]], [bR, this.loc[0][1]], [hL, this.loc[1][0]], [hR, this.loc[1][1]]]) for (const q of f) q.chay(d);
@@ -539,6 +597,7 @@ function loiAmThanh() {
       (t.dau || []).forEach((e, i) => { const n = this.ng[i]; n.p = { ...e.p }; n.d = { ...e.p }; n.to = n.dTo = e.to; n.rong = n.rongCu = e.rong; });
       this.mL = this.mR = 0;
       this.port.onmessage = ({ data: e }) => {
+        if (e.tai) return this.tai.doi(e.tai);
         const n = this.ng[e.i];
         if (e.p) n.d = e.p; if (e.to !== undefined) n.dTo = e.to; if (e.rong !== undefined) n.rong = e.rong;
         if (e.nhay || n.im > 64) { n.p = { ...n.d }; n.to = n.dTo; }                 // đang im thì sang chỗ mới luôn, khỏi trượt
@@ -546,7 +605,7 @@ function loiAmThanh() {
     }
     process(vao, ra) {
       const { gop, hai, tai, bo, q, phong: P } = this, w = this.w, wm = w & MAT, k = 1 - Math.exp(-KHOI / sampleRate / .03), chay = [];
-      gop.xoa();
+      gop.xoa(); tai.lam();
       for (let i = 0; i < this.ng.length; i++) {
         const n = this.ng[i], I = vao[i] || [], a = I[0], b = I[1] || a, [A, B, G] = n.vong;
         if (a) { if (n.im > 64) for (const v of n.vong) v.fill(0); n.im = 0; } else if (++n.im > 64) { n.m = 0; continue; }
@@ -678,6 +737,18 @@ function loiAmThanh() {
     }
   }
   registerProcessor('quanh-tai-tong', Tong);
+
+  // ---- Thu tiếng từ micro (thu-giong.js), mỗi khúc 2048 mẫu kèm giờ bắt đầu ----
+  class Thu extends AudioWorkletProcessor {
+    constructor() { super(); this.d = new Float32Array(2048); this.n = 0; }
+    process([[a]]) {
+      if (!this.n) this.t = currentTime;
+      if (a) this.d.set(a, this.n); else this.d.fill(0, this.n, this.n + KHOI);
+      this.n += KHOI; if (this.n === 2048) { this.port.postMessage({ t: this.t, d: this.d }); this.d = new Float32Array(2048); this.n = 0; }
+      return true;
+    }
+  }
+  registerProcessor('quanh-tai-thu', Thu);
   return { FFT };                                          // cho dung-san.js
 }
 if (typeof registerProcessor === 'function') loiAmThanh();

@@ -1,0 +1,169 @@
+'use strict';
+/*
+  Danh sách bài: xem theo từng danh sách phát, tìm, kéo đổi thứ tự, và thêm nhạc từ file hay cả thư mục.
+  Mọi bài nằm chung một kho (ung-dung.js). Danh sách phát chỉ ghi mã các bài, nên một bài ở nhiều danh sách cũng không tốn thêm chỗ.
+*/
+function cheDanhSach(qt) {
+  if (!('webkitdirectory' in HTMLInputElement.prototype)) document.getElementById('themThuMuc').hidden = true;   // máy không chọn được cả thư mục
+  const { $, cd, kho, gio, bao, BAI_MAU } = qt, ol = $('ds'), khung = ol.parentElement;
+  let dsp = [], xem = '', tim = '', cuon = null;
+  try { dsp = JSON.parse(localStorage.getItem('quanhtai.ds') || '[]').filter(d => d && typeof d.id === 'string' && Array.isArray(d.bai)); } catch { /* bỏ qua */ }
+  const luu = () => { try { localStorage.setItem('quanhtai.ds', JSON.stringify(dsp)); } catch { /* bỏ qua */ } };
+  const maMoi = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const bang = () => new Map(qt.ds.map(b => [b.id, b])), layDs = id => dsp.find(d => d.id === id);
+  function cua(id) { const d = id && layDs(id); if (!d) return qt.ds; const m = bang(); return d.bai.map(i => m.get(i)).filter(Boolean); }
+  // tìm không cần gõ dấu
+  const tron = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+  const dangXem = () => { const t = tron(tim).split(/\s+/).filter(Boolean), ds = cua(xem); return t.length ? ds.filter(b => { const s = tron(`${b.ten} ${b.caSi}`); return t.every(x => s.includes(x)); }) : ds; };
+
+  // ---- Ảnh bìa ----
+  const url = new WeakMap(), urlAnh = b => { if (!b?.anh) return ''; if (!url.has(b.anh)) url.set(b.anh, URL.createObjectURL(b.anh)); return url.get(b.anh); };
+  function veBia(o, b) {                                    // không có ảnh thì hiện chữ đầu của tên bài
+    const u = urlAnh(b); o.hidden = !b; if (!b || o.dataset.u === (u || b.ten)) return;
+    o.dataset.u = u || b.ten; o.style.backgroundImage = u ? `url("${u}")` : ''; o.textContent = u ? '' : (/[\p{L}\p{N}]/u.exec(b.ten) || ['?'])[0].toUpperCase();
+  }
+
+  // ---- Vẽ danh sách ----
+  function ve() {
+    if (xem && !layDs(xem)) xem = '';
+    const dsXem = dangXem(), phat = !qt.tab && !qt.xaDang ? qt.dang : null, tao = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+    ol.replaceChildren(...dsXem.map(b => {
+      const li = tao('li'), mo = tao('button', 'mo'), bia = tao('span', 'bia'), ten = tao('b'), t = tao('time'), n = tao('button', 'nhieu');
+      li.bai = b; ten.textContent = b.ten; t.textContent = b.dai ? gio(b.dai) : ''; veBia(bia, b); bia.setAttribute('aria-hidden', 'true');
+      mo.append(bia, ten, t); if (b.caSi) { const c = tao('small'); c.textContent = b.caSi; mo.append(c); }
+      if (b === phat) { li.className = 'dang'; mo.setAttribute('aria-current', 'true'); }
+      n.setAttribute('aria-label', `Làm gì với ${b.ten}`); n.setAttribute('aria-haspopup', 'menu'); n.innerHTML = '<svg aria-hidden="true"><use href="#i-nhieu"/></svg>';
+      li.append(mo, n); return li;
+    }));
+    const that = qt.ds.filter(b => b !== BAI_MAU).length;
+    $('dsChon').replaceChildren(...[['', `Tất cả bài${that ? ` (${that})` : ''}`], ...dsp.map(d => [d.id, `${d.ten} (${cua(d.id).length})`]), ['+', 'Tạo danh sách mới']].map(([v, c]) => new Option(c, v, false, v === xem)));
+    $('dsNhieu').hidden = !xem; $('timKhung').hidden = that < 7 && !tim;
+    $('trong').hidden = dsXem.length > (xem || tim ? 0 : that ? 0 : 1);
+    $('trong').textContent = tim ? 'Không có bài nào khớp.' : xem ? 'Danh sách này chưa có bài. Bấm nút ba chấm cạnh một bài rồi chọn Thêm vào danh sách.' : 'Kéo file nhạc thả vào đây, hoặc bấm Thêm nhạc. File nằm trên máy bạn, không tải lên đâu cả.';
+    if (qt.dang !== cuon) { cuon = qt.dang; ol.querySelector('.dang')?.scrollIntoView({ block: 'nearest' }); }
+    qt.chung()?.doiDs?.();
+  }
+  const xemBai = id => { xem = layDs(id) ? id : ''; };
+
+  $('dsChon').onchange = async e => { const v = e.target.value; if (v === '+') { if (!await taoMoi()) ve(); } else { xem = v; ve(); khung.scrollTop = 0; } };
+  $('timBai').oninput = e => { tim = e.target.value; ve(); };
+  async function taoMoi(bai = [], ten) {
+    ten ??= await hoiChu('Tên danh sách mới', '', 'Tạo'); if (!ten) return null;
+    const d = { id: maMoi(), ten, bai }; dsp.push(d); luu(); if (!bai.length) xem = d.id; ve(); return d;
+  }
+  $('dsNhieu').onclick = () => { const d = layDs(xem); if (d) moMenu($('dsNhieu'), [
+    { chu: 'Đổi tên', async lam() { const t = await hoiChu('Tên mới', d.ten); if (t) { d.ten = t; luu(); ve(); } } },
+    { chu: 'Xóa danh sách này', lam() { const i = dsp.indexOf(d); dsp.splice(i, 1); xem = ''; luu(); ve(); bao(`Đã xóa danh sách ${d.ten}. Các bài vẫn còn trong máy.`, 'Hoàn tác', () => { dsp.splice(i, 0, d); xem = d.id; luu(); ve(); }); } },
+  ], 'Danh sách'); };
+
+  // ---- Làm gì với một bài ----
+  function them(b, d) { if (d.bai.includes(b.id)) return bao(`${b.ten} đã có trong ${d.ten}.`); d.bai.push(b.id); luu(); ve(); bao(`Đã thêm vào ${d.ten}.`); }
+  const muc = b => { const mau = b === BAI_MAU, d = layDs(xem); return [
+    { chu: 'Phát kế tiếp', tat: b === qt.dang || qt.khach(), lam: () => { qt.hangDoi = [...qt.hangDoi.filter(x => x !== b), b]; bao(`Hết bài này sẽ tới ${b.ten}.`); } },
+    !mau && { chu: 'Thêm vào danh sách', lam: () => [...dsp.map(x => ({ chu: x.ten, lam: () => them(b, x) })), { chu: 'Danh sách mới', ke: !!dsp.length, async lam() { const x = await taoMoi([b.id]); if (x) bao(`Đã tạo ${x.ten}.`); } }] },
+    { chu: 'Lưu thành file 8D', lam: () => qt.xuat(b) },
+    !mau && b.loi && { chu: 'Xem lời bài hát', lam: () => qt.loi().moHet(b) },
+    !mau && { chu: b.loi ? 'Đổi lời bài hát' : 'Gắn lời bài hát', lam: () => qt.loi().gan(b) },
+    d && { chu: `Bỏ khỏi ${d.ten}`, ke: true, lam: () => { const i = d.bai.indexOf(b.id); d.bai.splice(i, 1); luu(); ve(); bao(`Đã bỏ ${b.ten} khỏi ${d.ten}.`, 'Hoàn tác', () => { d.bai.splice(i, 0, b.id); luu(); ve(); }); } },
+    { chu: mau ? 'Bỏ bài mẫu' : 'Xóa khỏi Quanh tai', ke: !d, lam: () => qt.boBai(b) },
+  ]; };
+  function boKhoi(b) { const cu = dsp.map(d => [d, d.bai.indexOf(b.id)]).filter(([, i]) => i >= 0); for (const [d] of cu) d.bai = d.bai.filter(x => x !== b.id); if (cu.length) luu(); return () => { for (const [d, i] of cu) d.bai.splice(i, 0, b.id); luu(); }; }
+
+  let vuaKeo = false;
+  ol.onclick = e => {
+    const li = e.target.closest('li'); if (!li || vuaKeo) return; const b = li.bai, n = e.target.closest('.nhieu');
+    if (n) moMenu(n, muc(b), b.ten); else if (e.target.closest('.mo')) b === qt.dang && !qt.tab && !qt.xaDang ? qt.doiPhat() : qt.phatBai(b, { ds: xem });
+  };
+  ol.oncontextmenu = e => { const li = e.target.closest('li'); if (li && !keo) { e.preventDefault(); moMenu(li.querySelector('.nhieu'), muc(li.bai), li.bai.ten); } };
+
+  // ---- Kéo để đổi thứ tự: chuột thì kéo luôn, ngón tay thì giữ một chút rồi kéo ----
+  let keo = null;
+  function xepLai() {
+    const thu = [...ol.children].map(li => li.bai), d = layDs(xem);
+    if (d) { d.bai = thu.map(b => b.id); luu(); ve(); return; }
+    // bài vừa kéo nhận số thứ tự nằm giữa hai bài cạnh nó, nên chỉ phải ghi lại đúng một bài
+    qt.ds = thu; const b = keo.li.bai, i = thu.indexOf(b), a = thu.slice(0, i).reverse().find(x => x !== BAI_MAU), c = thu.slice(i + 1).find(x => x !== BAI_MAU);
+    if (b !== BAI_MAU) { const t = a ? a.stt : c ? c.stt - 2 : 0, s = c ? c.stt : t + 2; b.stt = (t + s) / 2; kho.ghi(b).catch(() => {}); }
+    ve();
+  }
+  const batDau = () => { keo.dang = true; keo.li.classList.add('keo'); ol.setPointerCapture?.(keo.id); };
+  ol.onpointerdown = e => { const li = e.target.closest('li'); vuaKeo = false; if (!li || e.button || tim || e.target.closest('.nhieu') || ol.children.length < 2) return; const chuot = e.pointerType === 'mouse'; keo = { li, y: e.clientY, id: e.pointerId, chuot }; if (!chuot) keo.hen = setTimeout(() => keo && batDau(), 380); };
+  ol.onpointermove = e => {
+    if (!keo) return;
+    if (!keo.dang) { if (Math.abs(e.clientY - keo.y) < 7) return; if (!keo.chuot) { clearTimeout(keo.hen); keo = null; return; } batDau(); }
+    const { li } = keo; let d = e.clientY - keo.y;
+    for (;;) {                                              // vượt quá nửa hàng bên cạnh thì đổi chỗ với nó
+      const t = li.previousElementSibling, s = li.nextElementSibling;
+      if (d < 0 && t && -d > t.offsetHeight / 2) { keo.y -= t.offsetHeight; d += t.offsetHeight; t.before(li); } else if (d > 0 && s && d > s.offsetHeight / 2) { keo.y += s.offsetHeight; d -= s.offsetHeight; s.after(li); } else break;
+    }
+    li.style.transform = `translateY(${d}px)`;
+    const r = khung.getBoundingClientRect(), cu = khung.scrollTop; khung.scrollTop += e.clientY < r.top + 70 ? -9 : e.clientY > r.bottom - 34 ? 9 : 0; keo.y -= khung.scrollTop - cu;
+  };
+  ol.onpointerup = ol.onpointercancel = () => { if (!keo) return; clearTimeout(keo.hen); if (keo.dang) { vuaKeo = true; setTimeout(() => { vuaKeo = false; }, 50); xepLai(); } keo = null; };
+  ol.addEventListener('touchmove', e => { if (keo?.dang) e.preventDefault(); }, { passive: false });
+  ol.onkeydown = e => {                                     // bàn phím: Alt cùng mũi tên lên xuống
+    const li = e.target.closest('li'), k = { ArrowUp: 'previousElementSibling', ArrowDown: 'nextElementSibling' }[e.key]; if (!li || !k) return;
+    const c = li[k]; if (!c) return; e.preventDefault(); if (!e.altKey) return c.querySelector('.mo').focus(); if (tim) return;
+    e.key === 'ArrowUp' ? c.before(li) : c.after(li); const b = li.bai; keo = { li }; xepLai(); keo = null; [...ol.children].find(x => x.bai === b)?.querySelector('.mo').focus();
+  };
+
+  // ---- Thêm nhạc ----
+  const doDai = blob => new Promise(ok => {
+    const a = new Audio(), u = URL.createObjectURL(blob);
+    const xong = v => { URL.revokeObjectURL(u); clearTimeout(h); ok(v); };
+    const h = setTimeout(() => xong(0), 8000);
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => xong(isFinite(a.duration) ? a.duration : 0);
+    a.onerror = () => xong(-1);
+    a.src = u;
+  });
+  const bo = s => s.replace(/\.[^.]+$/, ''), cho = f => (f.webkitRelativePath || '').split('/').slice(0, -1).join('/'), tepCua = b => b.tep || (b.blob?.name ? `${b.blob.name}|${b.blob.size}` : '');
+  // tenDs: thêm cả thư mục thì lập luôn danh sách mang tên thư mục
+  async function themFile(files, tenDs = '') {
+    navigator.storage?.persist?.().catch(() => {});       // xin trình duyệt đừng tự dọn nhạc đã thêm
+    files = [...files]; const nhac = files.filter(f => /^(audio\/|video\/(mp4|webm))/.test(f.type) || /\.(mp3|m4a|aac|flac|ogg|opus|wav|webm|mp4)$/i.test(f.name)), lrc = files.filter(f => /\.lrc$/i.test(f.name));
+    if (!nhac.length) return lrc.length ? ganLrc(lrc) : bao('Không thấy file nhạc nào. Thử MP3, M4A, WAV, OGG hoặc FLAC.');
+    nhac.sort((a, b) => cho(a).localeCompare(cho(b), 'vi') || a.name.localeCompare(b.name, 'vi', { numeric: true }));
+    const co = new Map(qt.ds.map(b => [tepCua(b), b])), bia = new Map(files.filter(f => /^(cover|folder|front|album)\.(jpe?g|png|webp)$/i.test(f.name)).map(f => [cho(f), f])), loi = new Map(lrc.map(f => [`${cho(f)}/${bo(f.name).toLowerCase()}`, f]));
+    const kq = new Array(nhac.length), hong = []; let i = 0, xong = 0, trung = 0, luuDuoc = true, stt = Math.max(0, ...qt.ds.map(b => b.stt)) + 1, daGhi = 0, dau = null;
+    const lam = async () => { while (i < nhac.length) {
+      const k = i++, f = nhac[k], tep = `${f.name}|${f.size}`, cu = co.get(tep);
+      if (cu) { trung++; kq[k] = cu; } else {
+        const dai = await doDai(f);
+        if (dai < 0) { hong.push(f.name); kq[k] = null; } else {
+          const the = await docThe(f).catch(() => ({})), anh = the.anh || bia.get(cho(f)), l = loi.get(`${cho(f)}/${bo(f.name).toLowerCase()}`);
+          kq[k] = { id: maMoi(), ten: the.ten || bo(f.name), caSi: the.caSi || '', dai, blob: f, tep, anh: anh ? await thuNho(anh).catch(() => null) : null, loi: l ? await docTep(l) : the.loi || '', moi: true };
+        }
+      }
+      if (++xong % 8 === 0 && nhac.length > 12) bao(`Đang thêm, xong ${xong} trên ${nhac.length} bài.`);
+      await ghi();
+    } };
+    let khoa = Promise.resolve();
+    const ghi = () => khoa = khoa.then(async () => {        // đọc nhiều file một lúc, nhưng xếp vào danh sách đúng thứ tự
+      let co = false;
+      while (daGhi < nhac.length && kq[daGhi] !== undefined) { const b = kq[daGhi++]; if (!b?.moi) continue; delete b.moi; b.stt = stt++; const v = qt.ds.indexOf(BAI_MAU); v === qt.ds.length - 1 && v >= 0 ? qt.ds.splice(v, 0, b) : qt.ds.push(b); dau ??= b; co = true; await kho.ghi(b).catch(() => { luuDuoc = false; }); }
+      if (co) ve();
+    });
+    await Promise.all([lam(), lam(), lam()]); await khoa;
+    const bai = kq.filter(Boolean), them = bai.length - trung, ids = bai.map(b => b.id);
+    let d = tenDs ? dsp.find(x => x.ten === tenDs) : layDs(xem); if (tenDs && !d && ids.length) { d = { id: maMoi(), ten: tenDs, bai: [] }; dsp.push(d); }
+    if (d) { d.bai = [...d.bai, ...ids.filter(x => !d.bai.includes(x))]; if (tenDs) xem = d.id; luu(); } ve();
+    if (hong.length) bao(`Trình duyệt không đọc được ${hong.length > 1 ? `${hong.length} file, trong đó có ${hong[0]}` : hong[0]}. File có thể bị hỏng, thử tải lại bản khác.`);
+    else if (!luuDuoc) bao('Đã thêm, nhưng trình duyệt không cho lưu. Lần sau mở lại bạn cần thêm lại file.');
+    else bao(them ? `Đã thêm ${them} bài${trung ? `, ${trung} bài đã có sẵn` : ''}.` : trung > 1 ? 'Các bài này đã có sẵn.' : 'Bài này đã có sẵn.');
+    if (bai[0] && qt.au.paused && !qt.tab && !qt.xaDang && !qt.khach()) qt.phatBai(dau || bai[0], { ds: d?.id || '' });
+    (async () => { for (const b of bai.slice(0, 6)) await qt.doBai(b); })();
+  }
+  const docTep = async f => { const u = new Uint8Array(await f.arrayBuffer()), m = u[0] === 255 && u[1] === 254 ? 'utf-16' : u[0] === 254 && u[1] === 255 ? 'utf-16be' : 'utf-8'; return docChu(u, m); };
+  async function ganLrc(lrc) {                              // chỉ thả file lời: gắn vào bài trùng tên, không có thì gắn vào bài đang phát
+    let n = 0; for (const f of lrc) { const t = tron(bo(f.name)), b = qt.ds.find(b => b !== BAI_MAU && (tron(bo(tepCua(b).split('|')[0])) === t || tron(b.ten) === t)) || (lrc.length === 1 && qt.dang !== BAI_MAU && qt.dang); if (b && qt.ds.includes(b)) { qt.loi().dat(b, await docTep(f)); n++; } }
+    bao(n ? `Đã gắn lời cho ${n} bài.` : 'Không thấy bài nào trùng tên với file lời này. Mở bài đó lên rồi thả lại nhé.');
+  }
+  // Bài thêm từ bản cũ chưa có ảnh bìa và lời, phát tới bài nào thì đọc bài đó
+  async function docThem(b) {
+    if (b === BAI_MAU || b.anh !== undefined || !qt.ds.includes(b)) return;
+    const t = await docThe(b.blob).catch(() => ({})); b.anh = t.anh ? await thuNho(t.anh).catch(() => null) : null; b.loi ??= t.loi || '';
+    kho.ghi(b).catch(() => {}); if (b.anh) ve(); if (b === qt.dang) { qt.veThanh(); qt.loi().doiBai(); }
+  }
+  return { ve, tron, cua, xem: () => xem, xemBai, dangXem, them: themFile, boKhoi, veBia, urlAnh, docThem, docTep };
+}

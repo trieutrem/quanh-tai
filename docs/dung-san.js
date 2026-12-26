@@ -193,7 +193,7 @@ class DungSan {
     const DA = 24 * LUOI, v = cd.dung ? 0 : cd.chieu / cd.giay / 48000;
     const so = Math.max(1, Math.min(this.soTho, navigator.hardwareConcurrency || 2, Math.floor(n / (2 * DA)))), viec = (n + (so - 1) * DA) / so;
     const moc = Array.from({ length: so + 1 }, (_, i) => i === so ? n : i ? Math.round((viec * i - (i - 1) * DA) / LUOI) * LUOI : 0), phan = moc.slice(1).map((b, i) => [moc[i], b]);
-    const tai = docTai(), xong = phan.map(() => 0);
+    await choTai(); const tai = docTai(), xong = phan.map(() => 0);
     const ma = `${moLoiTho()}(${thoDungSan})((${loiAmThanh})(),LOP)`;
     const u = URL.createObjectURL(new Blob([ma], { type: 'text/javascript' })), tho = phan.map(() => new Worker(u));
     try {

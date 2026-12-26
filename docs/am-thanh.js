@@ -49,6 +49,14 @@ function diemTrenDuongBay(kieu, goc) {
 // Hệ số cân, chỉnh bằng số đo để bật và tắt 8D nghe to như nhau
 const CAN_BANG = { thang: .7, lechTai: .2, doi: 1.25, vang: .7, bass: .9 };
 
+// tai-nguoi.js nặng nhất trang nên tải song song, trang bấm được trước. Ai cần tới tiếng thì chờ ở đây; tải hỏng thì xin lại một lần.
+const coTai = () => typeof TAI_NGUOI !== 'undefined';
+async function choTai() {
+  const xong = s => new Promise(ok => { s.addEventListener('load', ok, { once: true }); s.addEventListener('error', ok, { once: true }); });
+  if (!coTai() && document.readyState !== 'complete') await Promise.race([xong(document.querySelector('script[src="tai-nguoi.js"]')), new Promise(ok => addEventListener('load', ok, { once: true }))]);
+  if (!coTai()) { const s = document.createElement('script'); s.src = 'tai-nguoi.js'; const x = xong(s); document.head.append(s); await x; }
+  if (!coTai()) throw new Error('Chưa tải được bộ lọc tai người. Xem lại mạng rồi thử lại.');
+}
 let taiDaDoc;
 function docTai() {
   if (taiDaDoc) return taiDaDoc;
@@ -64,6 +72,7 @@ function docTai() {
 
 // Nạp một hàm vào luồng âm thanh. ten: file chứa đúng hàm đó, gọi thẳng được thì khỏi gói lại.
 async function napVao(ctx, ham, ten) {
+  await choTai();
   // Mở bằng cách bấm đúp (file://) thì Chrome không cho nạp thẳng file, cũng không cho blob:, chỉ nhận data:
   // Có nơi nhúng trang thì ngược lại, cấm data: mà nhận blob:. Thử lần lượt.
   const ma = `(${ham})()`, kieu = 'text/javascript;charset=utf-8';

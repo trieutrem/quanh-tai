@@ -10,7 +10,7 @@
 
   // ================= Cài đặt nhớ lại giữa các lần mở =================
   const MAC_DINH = { kieu: 'tron', lop: 'cung', giay: 10, chieu: 1, rong: 60, vang: 30, bass: 0, phong: 'sankhau', eq: [0, 0, 0, 0, 0], tai: 'vua', nhip: false };
-  const cd = { ...MAC_DINH, giongHat: 20, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'het', mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', ytTam: false, giao: 'man' };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
+  const cd = { ...MAC_DINH, giongHat: 20, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'het', mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', giao: 'man', gon: [] };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
   try {
     const cu = JSON.parse(localStorage.getItem('quanhtai.caidat') || '{}');
     for (const k in cd) if (typeof cu[k] === typeof cd[k]) cd[k] = cu[k];
@@ -469,7 +469,7 @@
 
   // ================= Lấy tiếng từ tab khác =================
   let tab = null, webTin = null;           // webTin: trang nhạc trong cửa sổ web đang phát gì (chỉ bản .exe)
-  async function layTab() {
+  async function layTab(conThu) {
     if (tab) return ngungTab();
     if (khach() && !CHE.chung.coNgoai()) return bao('Đang nghe chung thì chủ phòng chọn bài. Rời phòng rồi mở nhạc của mình nhé.');
     let luong;
@@ -480,7 +480,8 @@
         systemAudio: 'exclude', selfBrowserSurface: 'exclude', surfaceSwitching: 'include',
       });
     } catch (e) {
-      if (e.name !== 'NotAllowedError') bao('Trình duyệt này không cho lấy tiếng từ tab. Dùng Chrome hoặc Edge trên máy tính.');
+      if (conThu === true && e.name !== 'NotAllowedError') return 'thu-lai';      // main.js gọi lại lần nữa
+      if (e.name !== 'NotAllowedError') bao(app ? 'Chưa lấy được tiếng của trang nhạc. Tải lại trang rồi thử lần nữa.' : 'Trình duyệt này không cho lấy tiếng từ tab. Dùng Chrome hoặc Edge trên máy tính.');
       return;
     }
     const tieng = luong.getAudioTracks()[0], hinh = luong.getVideoTracks()[0];
@@ -544,7 +545,7 @@
     app.docBan().then(b => { $('banChu').textContent = `Bản ${b.ban}`; if (b.tin.tt !== 'nghi') veMoi(b.tin); else if (b.vuaLen) veMoi({ tt: 'vuaLen', ban: b.ban }); });
     $('xemMoi').onclick = () => { boQua = ''; app.xemCapNhat(); };
   }
-  if (app) window.layTab = async () => { if (!tab) await (dangLay ??= layTab().finally(() => { dangLay = null; })); };
+  if (app) window.layTab = async conThu => { if (!tab) return dangLay ??= layTab(conThu).finally(() => { dangLay = null; }); };
 
   // ================= Thanh phát =================
   let dangTua = false;
@@ -964,7 +965,7 @@
   // Để tự động thì đoán theo số nhân và bộ nhớ, rồi canh lúc chạy: hình ra trễ hoài thì xuống nhẹ, lần mở sau rảnh máy thì thử trả lại một mức.
   function doanMuc() { const n = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 8; return n <= 2 || m <= 2 ? 2 : n <= 4 || m <= 4 ? 1 : 0; }
   function mucNhe() { return cd.nhe === 'bat' ? 2 : cd.nhe === 'tat' ? 0 : cd.mucTu >= 0 ? Math.min(2, cd.mucTu) : doanMuc(); }
-  function datMuc() { doKhung(); may?.gui?.({ nhe: mucNhe() === 2 }); tab?.nguon.datDem?.(mucNhe() === 2 ? .26 : .13); CHINH.veNhe(); qt.giao?.veRoi(); }
+  function datMuc() { doKhung(); may?.gui?.({ nhe: mucNhe() === 2 }); tab?.nguon.datDem?.(mucNhe() === 2 ? .26 : .13); CHINH.veNhe(); qt.giao?.veRoi(); qt.kinh?.datBac(); }
   const canh = { truoc: 0, cho: 0, tre: 0, ton: 0, nang: 0, nhe: 0, thu: false, tu: performance.now() + 6000 };
   function canhMay(luc, ton) {
     const cach = luc - canh.truoc, dangNhin = document.hasFocus() && !document.hidden && cd.nhe === 'tu'; canh.truoc = luc;
@@ -994,7 +995,7 @@
   function thuc(ms = 400) { veToi = Math.max(veToi, performance.now() + ms); if (!xinVe && !khuat) { clearTimeout(henVe); xinVe = requestAnimationFrame(lap); } }
   function lap() {
     xinVe = 0; if (khuat) return;
-    const luc = performance.now(); ve(); CHE[che].khung?.(); LOI.khung(); canhMay(luc, performance.now() - luc);
+    const luc = performance.now(); ve(); CHE[che].khung?.(); LOI.khung(); qt.giao?.hoa(); canhMay(luc, performance.now() - luc);
     if (!dangDong()) { canh.cho = 0; return; }
     if (hinh.onpointermove || VE.dang() || che === 'muoi') { canh.cho = 0; xinVe = requestAnimationFrame(lap); } else henVe = setTimeout(() => { xinVe = requestAnimationFrame(lap); }, canh.cho = Math.max([20, 45, 62][mucNhe()], document.hasFocus() ? 0 : 55));
   }
@@ -1091,14 +1092,15 @@
     const trong = `<span><svg aria-hidden="true"><use href="#c-${k}"/></svg>${t}</span>`; return !app && k === 'yt' ? `<button type="button" id="che-yt" aria-haspopup="dialog">${trong}</button>` : `<label><input type="radio" name="che" id="che-${k}" value="${k}">${trong}</label>`;
   }).join('');
   qt.pip = app ? null : cuaSoNho(qt); qt.nguon = cheNguon(qt); qt.giao = cheGiao(qt);
-  Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) });
+  qt.kinh = cheKinh(qt);
+  Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) }); qt.truot = cheTruot(qt);
   function doiChe(k) {
-    qt.dh.dongWeb(); qt.dh.ghi(k);
+    qt.dh.dongWeb(); qt.dh.ghi(k); const cu = che;
     if (k !== che) CHE[che].roi?.();
     che = k; document.body.dataset.che = k; for (const r of $('che').querySelectorAll('input')) r.checked = r.value === k;
     if (!app) k === 'yt' ? $('che-yt').setAttribute('aria-current', 'true') : $('che-yt').removeAttribute('aria-current');
     for (const e of document.querySelectorAll('[data-cho]')) e.hidden = !e.dataset.cho.split(' ').includes(k);
-    CHINH.dong(); VE.thoi(); CHE[k].vao?.(); thuc();
+    CHINH.dong(); VE.thoi(); CHE[k].vao?.(); thuc(); qt.truot.sang(cu, k);
   }
   $('che').onchange = e => doiChe(e.target.value);
   if (!app) $('che-yt').onclick = () => qt.nguon.mo();

@@ -28,12 +28,11 @@ function cheNguon(qt) {
     if (qt.khach()) return [['yt', 'YouTube', 'Tìm bài rồi xin chủ phòng phát', () => qt.yt().moThang('yt')]];
     const qua = ['pc', dt && !may ? 'Nghe 8D, không quảng cáo' : 'Máy tính của bạn', may === 'noi' ? 'Đang nối' : may ? 'Đã ghép, bấm để nối lại' : dt ? 'Nối với máy tính một lần' : 'Nghe YouTube 8D, không quảng cáo', () => qt.veChe('yt')];
     return [
-      dt && !may && qua,
-      ['yt', 'YouTube', may ? '8D, không quảng cáo' : dt && qt.yt().canNoi('yt') ? '8D, không quảng cáo' : dt ? 'Có quảng cáo, khóa máy thì dừng' : 'Nghe ngay ở đây', () => qt.yt().moYt()],
-      ['sp', 'Spotify', may ? 'Đủ bài, 8D' : dt && qt.yt().canNoi('sp') ? 'Đủ bài, 8D' : dt ? 'Mỗi bài khoảng 30 giây' : 'Có Premium thì nghe đủ bài', () => qt.yt().moThang('sp')],
-      ['sc', 'SoundCloud', may && dt ? 'Nghe 8D' : 'Nghe ngay ở đây', () => qt.yt().moThang('sc')],
+      ['yt', 'YouTube', may === 'noi' ? '8D, không quảng cáo' : dt ? 'Mở ngay, có quảng cáo' : 'Nghe ngay ở đây', () => qt.yt().moYt()],
+      ['sp', 'Spotify', may === 'noi' ? 'Đủ bài, 8D' : dt ? 'Mở ngay, mỗi bài khoảng 30 giây' : 'Có Premium thì nghe đủ bài', () => qt.yt().moThang('sp')],
+      ['sc', 'SoundCloud', may === 'noi' && dt ? 'Nghe 8D' : 'Nghe ngay ở đây', () => qt.yt().moThang('sc')],
+      qua,
       ['file', 'Nhạc trong máy', '8D đầy đủ', () => $('file').click()],
-      !(dt && !may) && qua,
       qt.coTab ? ['web', 'Nghe từ web', 'Lấy tiếng từ một thẻ khác', () => qt.layTab()] : qt.yt().moLink && ['web', 'Nghe từ web', 'Dán link bài hát', hoiWeb],
     ].filter(Boolean);
   };

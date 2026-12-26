@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Quanh tai</title>
-<meta name="ban" content="2.9.1">
+<meta name="ban" content="2.10.0">
 <meta name="claude:search" content="Trình nghe nhạc 8D bằng tiếng Việt. Người nghe thêm file nhạc của mình, đeo tai nghe và nghe tiếng bay vòng quanh đầu. Màn hình tím mận vẽ một cái đầu đeo tai nghe nhìn từ trên xuống, chấm tròn là nơi tiếng đang phát và có thể kéo đi. Có thể cho giọng hát và nhạc nền bay riêng, trộn tiếng mưa, quán cà phê, quạt, ve kêu để ngủ hoặc học bài, tập hát (giảm giọng ca sĩ, đổi tông, lặp đoạn), nghe chung với bạn bè qua mã phòng, nghe YouTube trên điện thoại nhờ máy tính, chơi bịt mắt bắt muỗi. Còn gọi là 8D audio player, spatial audio, binaural music player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#43163f">
@@ -49,10 +49,13 @@
   <symbol id="c-hat" viewBox="0 0 24 24"><rect x="9" y="2.800" width="6" height="11.400" rx="3" class="net"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3.200M8.800 21.200h6.400" class="net"/></symbol>
   <symbol id="c-muoi" viewBox="0 0 24 24"><path d="M12 9.500c-1-3.800-4.300-5.700-7-4.700-1.700 1.600.6 5 7 4.700zM12 9.500c1-3.800 4.300-5.700 7-4.700 1.700 1.600-.6 5-7 4.700zM12 5.500V3M9.800 12.500 5.500 15M10 15.500l-3 4.500M14.200 12.500 18.500 15M14 15.500l3 4.500" class="net"/><path d="M10.200 10.500h3.600L12 21z"/></symbol>
   <symbol id="i-mau" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2.200-.9 2.200-2 0-1.500-1.400-1.700-1.400-3 0-1 .8-1.700 1.900-1.700H17a4 4 0 0 0 4-4C21 6 17 3 12 3z" class="net"/><circle cx="7.600" cy="11.500" r="1.400"/><circle cx="10.300" cy="7.400" r="1.400"/><circle cx="15" cy="7.600" r="1.400"/></symbol>
+  <symbol id="i-cot" viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="4" class="net"/><path d="M14.500 4.500v15" class="net"/><path class="net mui" d="m7.700 9.500 2.500 2.500-2.500 2.500"/></symbol>
   <symbol id="i-loa" viewBox="0 0 24 24"><path d="M4 9.500v5a1 1 0 0 0 1 1h2.500l4.300 3.600a.75.75 0 0 0 1.200-.6V5.500a.75.75 0 0 0-1.200-.6L7.500 8.500H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M18.500 6.500a7.500 7.500 0 0 1 0 11" class="net"/></symbol>
 </svg>
 
+<div id="loang" aria-hidden="true"></div>
 <div id="trangTri" aria-hidden="true"></div>
+<div id="nenBai" aria-hidden="true" hidden></div>
 <header>
   <h1>Quanh tai</h1>
   <nav class="chon" id="che" aria-label="Chọn phần muốn dùng"></nav>
@@ -69,8 +72,8 @@
 
 <main>
   <section id="choWeb" aria-label="Trang nhạc" hidden><p id="choWebChu"></p></section>
+  <button id="thuCot" class="tron-nut" aria-expanded="true"><svg aria-hidden="true"><use href="#i-cot"/></svg></button>
   <section class="san" aria-label="Vị trí của tiếng quanh đầu">
-    <div id="nenBai" aria-hidden="true" hidden></div>
     <div class="hinh" id="hinh" data-cho="nhac yt nen chung muoi">
       <canvas id="veNen" aria-hidden="true"></canvas>
       <div id="anhBai" aria-hidden="true" hidden><div class="hao"></div><div class="dia-anh"><svg class="gong" viewBox="-130 -130 260 260"><path d="M-112-8A112 112 0 0 1 112-8"/><path d="M-112-8A112 112 0 0 1 112-8"/></svg><div class="mat-anh"><i class="sang"></i></div><i class="chup"></i><i class="chup"></i></div></div>
@@ -114,7 +117,6 @@
           <p>Máy tính chưa có thì <a id="ytTai">Tải ứng dụng Quanh tai</a>.</p>
         </div>
         <div class="hang" id="ytVao"><label class="o o-ma">KT-<input id="ytNhap" aria-label="Mã trên máy tính, 8 ký tự sau chữ KT-" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button id="ytNoi" class="chinh">Nối máy tính</button></div>
-        <button id="ytTam" class="chu" hidden></button>
       </div>
       <div class="hang" id="ytTimKhung"><input id="ytTim" class="o" type="search" enterkeyhint="search" placeholder="Tên bài, link YouTube, Spotify" aria-label="Tên bài, link YouTube hoặc link Spotify" autocomplete="off"><button id="ytTimNut" class="chinh">Tìm</button></div>
       <p id="ytTT" role="status"></p>
@@ -349,7 +351,7 @@
 </div>
 
 <script src="giup.js"></script>
-<script src="tai-nguoi.js"></script>
+<script src="tai-nguoi.js" async></script>
 <script src="loi-am-thanh.js"></script>
 <script src="du-phong.js"></script>
 <script src="am-thanh.js"></script>
@@ -377,6 +379,8 @@
 <script src="spotify-ds.js"></script>
 <script src="nghe-thang.js"></script>
 <script src="nghe-youtube.js"></script>
+<script src="kinh.js"></script>
+<script src="truot.js"></script>
 <script src="ung-dung.js"></script>
 </body>
 </html>

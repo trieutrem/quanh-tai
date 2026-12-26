@@ -249,7 +249,6 @@ textarea.o { padding: 12px 14px; line-height: 1.5; resize: vertical; }
 #ytMay[open] #ytMayTT { display: none; }
 #ytMay .khoi { padding: 4px 0 2px; }
 #ytVuong { width: min(208px, 100%); border-radius: 18px; background: #fff; color: #1b0a19; overflow: hidden; } #ytVuong svg { display: block; width: 100%; height: auto; fill: currentColor; } .bang:has(#ytXa:not([hidden])) > .dau .hoi { display: none; }
-#ytTam { align-self: flex-start; color: var(--chu-mo); }
 #nhe { background-color: var(--nen); }
 :is(#ytDs, #thDs):empty { display: none; }
 :is(#ytDs, #thDs) li { display: flex; align-items: center; border-radius: 10px; content-visibility: auto; contain-intrinsic-size: auto 62px; }
@@ -617,10 +616,92 @@ html.nho #choWeb { display: none; } html.nho [data-web] main > .san:not(#choWeb)
 
 /* ---- Tuyết, hoa rơi và cành cây ở góc, nằm sau mọi thứ ---- */
 #trangTri { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
-#trangTri > i { position: absolute; top: -30px; animation: roi linear infinite; will-change: transform; } #trangTri > i > i { display: block; animation: dua ease-in-out infinite alternate; } #trangTri > i svg { display: block; width: 100%; height: auto; }
 #trangTri .canh { position: absolute; left: 0; top: var(--dau, 66px); width: clamp(170px, 19vw, 280px); } .canh > svg { display: block; width: 100%; height: auto; overflow: visible; }
-@keyframes roi { to { transform: translateY(calc(100vh + 60px)); } } @keyframes dua { from { transform: translateX(-22px) rotate(-70deg); } to { transform: translateX(26px) rotate(80deg); } }
-.khuat #trangTri i, [data-web] #trangTri i { animation-play-state: paused; } html.nho #trangTri { display: none; }
+#trangTri canvas { width: 100%; height: 100%; } html.nho #trangTri { display: none; }
 @media (max-width: 940px) { #trangTri .canh { width: 132px; opacity: .9; } }
 @media (max-width: 560px) { #giaoDs { grid-template-columns: 1fr 1fr; } #hoiHinh { right: 16px; } }
 
+/* ================= Kính lỏng (Liquid Glass) =================
+   Miếng kính: nền trong bớt để màu loang phía sau lọt qua, hai góc đối nhau có vệt sáng, đáy có bóng. Ba bậc 2, 1, 0 do kinh.js đặt ở html[data-kinh].
+   Bảng cố định chỉ trong, không làm mờ. Kính nổi (hộp, menu, dòng báo, thanh dưới đáy điện thoại) mới có backdrop-filter. */
+:root { --l1: #8a2f6c; --l2: #45307f; --l3: #7c2a55; --sang: 255 255 255; --do-sang: .5; --gn: var(--nen); --gs: var(--nen-sau); --go: var(--nen-noi); --gb: var(--nen-bam); --gr: var(--nen-re); --kinh: var(--nen-sau); --kinh-noi: var(--nen-noi); --kinh-ho: var(--nen-noi); --lom: var(--nen);
+  --vs-gon: inset 1.4px 1.4px 1px -.7px rgb(var(--sang) / var(--do-sang)), inset -1.4px -1.4px 1px -.7px rgb(var(--sang) / calc(var(--do-sang) * .55)), inset 0 0 0 .5px rgb(var(--sang) / calc(var(--do-sang) * .22)); --vs: var(--vs-gon), inset 0 0 16px rgb(var(--sang) / calc(var(--do-sang) * .09)); --bk: 0 10px 30px rgb(var(--bong) / .3); }
+[data-giao=do] { --l1: #97202f; --l2: #5c1648; --l3: #8a2c12; --do-sang: .46; }
+[data-giao=tuyet] { --l1: #b3d4f3; --l2: #ced8f7; --l3: #bbe4ed; --do-sang: .95; --bk: 0 10px 28px rgb(var(--bong) / .2); }
+[data-giao=tet] { --l1: #c4321a; --l2: #8b0d2c; --l3: #bd4412; --do-sang: .52; }
+@supports (color: color-mix(in srgb, red, blue)) {
+  html:not([data-kinh="0"]) { --kinh: color-mix(in srgb, var(--gs) 62%, transparent); --kinh-noi: color-mix(in srgb, var(--go) 62%, transparent); --kinh-ho: color-mix(in srgb, var(--go) 74%, transparent); --lom: color-mix(in srgb, var(--gn) 58%, transparent); }
+  html:not([data-kinh="0"]) :is(aside, dialog, #thang, .menu, footer) { --nen: color-mix(in srgb, var(--gn) 58%, transparent); --nen-re: color-mix(in srgb, var(--gr) 66%, transparent); --nen-noi: color-mix(in srgb, var(--go) 78%, transparent); --nen-bam: color-mix(in srgb, var(--gb) 78%, transparent); }
+}
+/* Màu loang sau lưng: vẽ một lần, đứng yên. Giữa màn hình gần như màu nền trơn vì vệt bay pha sẵn theo màu đó. */
+#loang { position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict; background: radial-gradient(46vw 62vh at 101% 22%, var(--l1), transparent 72%), radial-gradient(52vw 58vh at 86% 108%, var(--l2), transparent 74%), radial-gradient(44vw 52vh at -4% 98%, var(--l3), transparent 72%), radial-gradient(34vw 34vh at 10% -8%, var(--l2), transparent 74%); }
+#nenBai { position: fixed; }
+/* Hoa, tuyết chỉ rơi trong vùng hình, không lọt ra sau chữ ở cột bên phải và thanh phát */
+#trangTri { right: var(--cot); bottom: 96px; }
+
+/* Bảng, thanh phát, hàng mục */
+aside > section { background: var(--kinh); border-radius: 26px; box-shadow: var(--vs), var(--bk); }
+footer { background: var(--kinh-noi); border-radius: 30px; box-shadow: var(--vs-gon), var(--bk); }   /* thanh này vẽ lại mỗi lần đồng hồ nhảy nên bỏ lớp sáng loe cho nhẹ */
+.chon { position: relative; isolation: isolate; background: var(--kinh); box-shadow: var(--vs); }
+:is(aside, dialog) .chon { background: var(--lom); box-shadow: inset 0 1px 3px rgb(var(--bong) / .28); }
+.di-lai { border-radius: 22px; background: var(--kinh); box-shadow: var(--vs); }
+:is(.ds-dau select, #kieuAm, #nhe) { background-color: var(--lom); }
+.o, .cam-xuc button, #xinDs li, #nguoiNut, #thKem { box-shadow: inset 0 1px 3px rgb(var(--bong) / .22); }
+
+/* Nút: nút chính là kính màu, nút phụ là kính trong. Bấm xuống thì lún nhẹ. */
+.chinh, .phu, .tron-nut, .hoi, #che button { transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), background-color .15s; }
+:is(.chinh, .phu, .tron-nut, .hoi, .cam-xuc button):active:not(:disabled) { transform: scale(.94); }
+.chinh, .tron-nut.to, #thPhat, .phu[aria-pressed=true] { box-shadow: inset 1.5px 1.5px 1px -.7px rgb(255 255 255 / .85), inset -1.5px -2px 2px -1px rgb(var(--bong) / .3), 0 4px 14px rgb(var(--bong) / .28); }
+.phu, .co-anh .bay .phu, [data-giao=tuyet] .co-anh .bay .phu { background: rgb(var(--sang) / .07); box-shadow: var(--vs), 0 2px 10px rgb(var(--bong) / .16); }
+[data-giao=tuyet] .phu { background: rgb(255 255 255 / .42); box-shadow: var(--vs), inset 0 0 0 1px rgb(var(--bong) / .3), 0 2px 8px rgb(var(--bong) / .12); }
+.phu:hover { background: var(--kinh-noi); } .phu[aria-pressed=true] { background: var(--nut); }
+.phu:disabled { box-shadow: inset 0 0 0 1px var(--vien); }
+.hoi { background: rgb(var(--sang) / .07); box-shadow: inset 0 0 0 1px var(--vien), var(--vs); }
+
+/* Viên trượt của các hàng nút (truot.js) */
+.truot { position: absolute; z-index: -1; left: 0; top: 0; border-radius: 22px; background: var(--nut); pointer-events: none; box-shadow: inset 1.5px 1.5px 1px -.7px rgb(255 255 255 / .85), inset -1.5px -2px 2px -1px rgb(var(--bong) / .3), 0 3px 10px rgb(var(--bong) / .26); }
+.co-truot span { transition: color .22s; } .chon.co-truot input:checked + span, #che.co-truot button[aria-current] span { background: none; }
+.giot { position: absolute; z-index: 1; left: 0; top: 0; border-radius: 99px; pointer-events: none; box-shadow: var(--vs), 0 6px 18px rgb(var(--bong) / .3); }
+#thMuc.co-truot span { box-shadow: none; }
+
+/* Thanh kéo và công tắc: núm là giọt kính dẹt */
+input[type=range]::-webkit-slider-thumb { width: 26px; height: 18px; border-radius: 9px; box-shadow: inset 1.2px 1.2px 1px -.6px rgb(255 255 255 / .9), 0 2px 6px rgb(var(--bong) / .4); transition: transform .15s; }
+input[type=range]::-moz-range-thumb { width: 26px; height: 18px; border-radius: 9px; }
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.18); }
+.ray { width: 50px; box-shadow: inset 0 1px 3px rgb(var(--bong) / .35); } .ray::after { left: 3px; top: 3px; width: 26px; height: 20px; border-radius: 10px; box-shadow: inset 1px 1px 1px -.5px rgb(255 255 255 / .6), 0 2px 5px rgb(var(--bong) / .35); transition: transform .26s cubic-bezier(.3, 1.4, .5, 1); }
+[aria-checked=true] .ray::after { transform: translateX(18px); }
+
+/* Kính nổi */
+dialog { background: var(--kinh-ho); border-radius: 30px; box-shadow: var(--vs), 0 24px 70px rgb(var(--bong) / .55); } dialog::backdrop { background: rgb(var(--man) / .5); }
+.menu { background: var(--kinh-ho); color: var(--chu); border-radius: 20px; box-shadow: var(--vs), 0 14px 40px rgb(var(--bong) / .5); } .menu button { border-radius: 14px; } .menu button:is(:hover, :focus-visible):not(:disabled) { background: var(--nen-bam); } .menu .ke::before { background: var(--vien); opacity: .6; }
+#bao, #luuDang { background: var(--kinh-ho); color: var(--chu); box-shadow: var(--vs), 0 10px 34px rgb(var(--bong) / .5); } #luuDang { border-radius: 24px; }
+#veLai { background: var(--kinh-ho); box-shadow: var(--vs), 0 8px 26px rgb(var(--bong) / .5); } #veLai:hover { background: var(--nen-bam); }
+:is([data-kinh="1"], [data-kinh="2"]) :is(dialog, .menu, #bao, #luuDang, #veLai) { -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); }
+.tua { will-change: transform; }   /* thanh thời gian chạy suốt, tách riêng ra để khỏi phải vẽ lại bóng kính quanh nó */
+.cai { background: var(--kinh-noi); border-radius: 20px; box-shadow: var(--vs); }
+#choWeb { border-radius: 24px; } html.nho footer { background: none; box-shadow: none; } html.nho #nenBai { display: none; }
+
+/* ---- Thu gọn, mở rộng cột bên phải (truot.js) ---- */
+body { --cot-r: clamp(338px, 29vw, 446px); --cot: var(--cot-r); } main { position: relative; overflow-x: clip; --cot: inherit; }
+#thuCot { position: absolute; z-index: 2; top: 2px; right: calc(var(--cot) + 14px); width: 40px; height: 40px; background: var(--kinh); box-shadow: var(--vs); } #thuCot:hover { background: var(--nen-bam); } [data-web] #thuCot, html.nho #thuCot { display: none; }
+#hoiHinh { top: 9px; right: 66px; } #veLai { left: calc(50% - var(--cot) / 2); } 
+@media (min-width: 941px) and (min-height: 621px) {
+  .gon-cot { --cot: 0px; } .gon-cot aside { position: absolute; top: 0; bottom: 0; right: 0; width: var(--cot-r); visibility: hidden; } .gon-cot #thuCot svg { transform: scaleX(-1); }
+}
+@media (max-width: 940px), (max-height: 620px) {
+  #trangTri { right: 0; bottom: 0; } aside > section { background: var(--kinh-ho); }
+  #thuCot { display: none; } #hoiHinh { top: 6px; right: 22px; } #veLai { left: 50%; }
+  footer { margin: 0 12px 10px; border-radius: 28px; bottom: 10px; background: var(--kinh-ho); }
+  :is([data-kinh="1"], [data-kinh="2"]) footer { -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+}
+/* Điện thoại: hàng mục là viên kính nổi ở đáy, nội dung cuộn lướt phía sau */
+@media (max-width: 700px) {
+  :root { --day-lot: calc(10px + env(safe-area-inset-bottom) * .55); --day-nav: calc(68px + var(--day-lot)); }
+  html:not(.nho) #che { inset: auto 10px var(--day-lot); height: 60px; padding: 4px; border-radius: 30px; background: var(--kinh-ho); box-shadow: var(--vs), 0 10px 30px rgb(var(--bong) / .45); }
+  :is([data-kinh="1"], [data-kinh="2"]):not(.nho) #che { -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+  #che span { min-height: 52px; height: 52px; padding-top: 5px; border-radius: 26px; } #che :is(input:checked + span, button[aria-current] span)::before { display: none; }
+  #che .truot { border-radius: 26px; background: rgb(var(--sang) / .16); box-shadow: var(--vs); } [data-giao=tuyet] #che .truot { background: rgb(255 255 255 / .75); }
+  html:not(.nho) footer { bottom: var(--day-nav); margin: 0 10px; border-radius: 28px; padding: 9px 8px 9px 16px; } html:not(.nho) .mo-rong footer { border-radius: 30px; }
+  html:not(.nho) body:not(.mo-rong) .tua { inset: -11px 24px auto; }
+  dialog.tam { width: calc(100vw - 16px); max-width: calc(100vw - 16px); margin: auto 8px 8px; border-radius: 32px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+}

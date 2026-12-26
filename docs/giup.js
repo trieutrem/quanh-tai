@@ -13,6 +13,7 @@ const GIUP = {
   nhip: [T('Bay theo nhịp bài hát'), T('Mỗi vòng bay dài tròn mấy ô nhịp của bài, đầu ô nhịp thì tiếng ở ngay trước mặt.')],
   deu: [T('Các bài to đều nhau'), T('Bài thu nhỏ được nâng lên, bài thu to được hạ xuống, khỏi phải chỉnh âm lượng mỗi lần sang bài.')],
   roi: [T('Hoa, tuyết rơi'), T('Rơi khi dùng giao diện Tuyết hoặc Tết. Chế độ nhẹ ở mức cao nhất thì tự tắt.')],
+  loi: [T('Tự tìm lời'), T('Bài mở từ YouTube, Spotify thì Quanh tai tìm lời giúp. Trong ứng dụng Windows, phụ đề của video được dùng trước.'), T('Lời lấy từ kho mở lrclib.net. Quanh tai gửi tên bài và ca sĩ sang đó để tìm, không gửi gì khác.'), T('Lời lệch với nhạc thì mở lời, bấm Khớp lại rồi bấm vào câu đang hát.')],
   sao: [T('Sao lưu và khôi phục'), T('File sao lưu có các tùy chỉnh, danh sách phát, bài yêu thích, lịch sử nghe và các bài YouTube đã thêm.'), T('File nhạc trong máy không nằm trong đó. Chuyển sang máy khác thì chép file nhạc sang rồi thêm lại.'), T('Khôi phục thì gộp thêm vào những gì đang có, còn tùy chỉnh thì thay bằng tùy chỉnh trong file.')],
   nhe: [T('Chế độ nhẹ'), T('Hình vẽ thưa và gọn lại, bớt tiếng dội trong phòng. Tuyết và hoa rơi cũng ít đi.'), T('Để Tự động thì ứng dụng tự xem máy có theo kịp không.')],
   phim: [T('Phím tắt ở mọi nơi'), T('Đang ở chương trình khác vẫn bấm được.'), T('Ctrl+Alt+P: phát hoặc dừng'), T('Ctrl+Alt+mũi tên trái, phải: đổi bài'), T('Ctrl+Alt+mũi tên lên, xuống: chỉnh âm lượng'), T('Ctrl+Alt+M: thu thành cửa sổ nhỏ')],

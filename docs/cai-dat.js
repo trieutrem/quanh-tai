@@ -26,7 +26,7 @@ function cheCaiDat(qt) {
 
   const to = n => n < 1e6 ? `${Math.ceil(n / 1e3)} KB` : n < 1e9 ? `${thapPhan((n / 1e6).toFixed(n < 1e7 ? 1 : 0))} MB` : `${thapPhan((n / 1e9).toFixed(1))} GB`, nhac = () => qt.ds.filter(b => b !== BAI_MAU);
   function ve() {
-    $('caiTenToi').value = cd.ten; for (const [id, k] of [['hoaRoi', 'roi'], ['loiCai', 'loi']]) $(id).setAttribute('aria-checked', cd[k]);
+    $('caiTenToi').value = cd.ten; for (const [id, k] of [['hoaRoi', 'roi'], ['loiCai', 'loi'], ['timLoiCai', 'timLoi']]) $(id).setAttribute('aria-checked', cd[k]);
     const ds = nhac(), qua = qt.yt()?.bang?.kho().qua.length || 0, nang = ds.reduce((a, b) => a + (b.blob?.size || 0), 0);
     $('nhacSo').textContent = nang ? T`${ds.length} bài, ${to(nang)}` : T`${ds.length} bài`; $('xoaNhac').disabled = !ds.length; $('quaSo').textContent = T`${qua} bài`; $('xoaQua').disabled = !qua; qt.chinh().ve();
   }
@@ -43,6 +43,7 @@ function cheCaiDat(qt) {
 
   // ---- Giao diện, âm thanh ----
   $('hoaRoi').onclick = () => { cd.roi = !cd.roi; luu(); ve(); qt.giao.veRoi(); };
+  $('timLoiCai').onclick = () => { cd.timLoi = !cd.timLoi; luu(); ve(); qt.loi().doiBai(); };
   $('loiCai').onclick = () => { cd.loi = !cd.loi; luu(); ve(); qt.loi().doiBai(); };
   $('caiChinh').onclick = () => { h.close(); if (qt.dh.web || !['nhac', 'yt'].includes(qt.che)) qt.doiChe('nhac'); qt.truot.moCot(); $('moThem').click(); };
 
@@ -77,7 +78,7 @@ function cheCaiDat(qt) {
     for (const k in cd) if (!RIENG.includes(k) && typeof g.caiDat[k] === typeof cd[k]) cd[k] = g.caiDat[k];
     luu(); app?.doiTieng?.(cd.tieng === 'en' ? 'en' : 'vi'); taiLai('kho', 'xong');
   };
-  $('xoaQua').onclick = async () => { if (!await hoiChac(T('Xóa lịch sử nghe?'), T('Danh sách Đã nghe sẽ trống. Bài yêu thích vẫn còn.'), T('Xóa'))) return; qt.yt().bang.xoaQua(); ve(); bao(T('Đã xóa lịch sử nghe.')); };
+  $('xoaQua').onclick = async () => { if (!await hoiChac(T('Xóa lịch sử nghe?'), T('Danh sách Đã nghe sẽ trống. Bài yêu thích vẫn còn.'), T('Xóa'))) return; qt.yt().bang.xoaQua(); qt.loi().xoaKho(); ve(); bao(T('Đã xóa lịch sử nghe.')); };
   $('xoaNhac').onclick = async () => { if (!await hoiChac(T('Xóa hết nhạc đã thêm?'), T`${nhac().length} bài sẽ bị xóa khỏi Quanh tai và không lấy lại được. File gốc trong máy bạn vẫn còn.`, T('Xóa'))) return; await qt.xoaHet(); ve(); bao(T('Đã xóa hết nhạc.')); };
   $('datLai').onclick = async () => {
     if (!await hoiChac(T('Đặt lại mọi tùy chỉnh?'), T('Âm thanh, giao diện và ngôn ngữ trở về như lúc mới cài. Nhạc, danh sách phát và kết nối với điện thoại vẫn còn.'), T('Đặt lại'))) return;

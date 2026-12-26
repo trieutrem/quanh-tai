@@ -82,7 +82,7 @@ function bangYt(qt, o) {
 // ================= Phần trên máy tính, trong ứng dụng =================
 function ytMayTinh(qt) {
   const { $, app, cd } = qt;
-  let dai = null, day = null, san = false, nghe = false, henLai, henTra, daAp = null, an = false, bai = null, nhuong = false, daNho = '';   // nhuong: người ngồi ở máy tính vừa tự mở nhạc, điện thoại thôi nghe
+  let dai = null, day = null, san = false, nghe = false, henLai, henTra, daAp = null, an = false, bai = null, nhuong = false, daNho = '', loiCu = '';   // nhuong: người ngồi ở máy tính vừa tự mở nhạc, điện thoại thôi nghe
   const bang = bangYt(qt, {
     spotify: link => qt.danhSach().themSpotify({ link }),
     tim: chu => app.timYt(chu.slice(0, 120)), coTim: () => true, hien: () => true, chu: () => '', moi: '', hong: T('Không mở được YouTube. Kiểm tra mạng của máy này.'),
@@ -231,6 +231,7 @@ function ytMayTinh(qt) {
   for (const k of ['ytXa', 'ytThu', 'ytQuen', 'thang']) $(k).remove(); document.querySelector('.chinh-am').dataset.cho = 'nhac';   // cửa sổ thấp, nhường chỗ cho phần mã
 
   return {
+    guiLoi(t) { const c = `${t.id}|${t.n}|${t.le}|${t.ck}|${t.l.length}`; if (!day || !nghe) { loiCu = ''; return; } if (c !== loiCu) { loiCu = c; day.gui({ k: 'loi-bai', ...t }); } },      // điện thoại đang nghe thì xem được cùng lời với máy tính
     phong, ngoai() {
       const t = qt.webTin; if (t && !t.id && t.ten && t.caSi) {      // đang nghe Spotify hay trang khác trong cửa sổ web: bạn bè trong phòng nghe bản YouTube của đúng bài đó
         const khoa = `${t.ten}|${t.caSi}`; if (baiWeb.khoa !== khoa) { const n = baiWeb = { khoa, b: null }; app.timYt(`${t.ten} ${t.caSi}`.slice(0, 120)).then(ds => { n.b = chonBan(ds || [], { ten: t.ten, caSi: t.caSi, dai: t.dai || 0 }); }).catch(() => {}); }
@@ -359,6 +360,7 @@ function ytDienThoai(qt) {
         else if (t.k === 'sp') spCho?.(t);
         else if (t.k === 'vt') { if (xa) xa.tin = { ...qt.may?.tin, g: t.g, n: t.n, m: t.m }; }
         else if (t.k === 'kq' && t.n === choTim?.n) { choTim.ok(t.ds); choTim = null; }
+        else if (t.k === 'loi-bai') qt.loi().nhan(t);
         else if (t.k === 'loi') { dongMan(false); xa = null; qt.bao(t.chu); qt.veThanh(); ve(); }
         else if (t.k === 'thay') hong(THAY);
         else if (t.k === 'dong') { cd.ytNoi = ''; qt.luu(); xa = null; hong(T('Máy tính đã tắt phần cho điện thoại nghe.')); qt.veThanh(); }

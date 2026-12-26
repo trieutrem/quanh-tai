@@ -2,14 +2,16 @@
 /*
   Karaoke: lời to cả màn hình, giọng ca sĩ nhỏ lại, chấm điểm theo từng câu.
   Hai câu nằm so le như đầu karaoke: câu đang hát chạy màu theo từng chữ, chỗ còn lại đã là câu kế để kịp đọc trước.
-  Chấm điểm: nhạc và micro đi chung một bộ thu ba kênh nên khớp nhau từng mẫu, hết câu nào thì gửi câu đó cho thoChamTong (thu-giong.js). Tiếng thu không được giữ lại.
+  Chấm điểm: nhạc và micro đi chung một bộ thu ba kênh nên khớp nhau từng mẫu, hết câu nào thì gửi câu đó cho thoChamTong (thu-giong.js).
+  Lúc micro bật thì bài hát cũng được ghi lại trong bộ nhớ (giong-hat.js) để người hát lưu nếu muốn.
+  Song ca: câu nằm trên (kA) của người lên trước, câu nằm dưới (kB) của người vào sau, mỗi người chỉ được chấm câu của mình.
   Phía trên là sân khấu vẽ bằng san-khau.js. Trong phòng nghe chung thì có hai vai: người hát (vai 'hat', tiếng micro đi theo tieng-phong.js) và khán giả (vai 'xem', chỉ xem, nghe, thả tim, nhắn tin).
   Bớt giọng, đổi tông nằm ở tap-hat.js. Điện thoại nghe thẳng YouTube thì trang không đụng được vào tiếng, nên chỉ có lời.
 */
 function cheKaraoke(qt) {
   const { $, cd, bao, gio, toDay, app, laIOS } = qt, hop = $('kara'), san = $('kSan'), O = [$('kA'), $('kB')], hat = qt.hat(), KHO = 'quanhtai.diem';
   let mo = false, cau = [], goc = null, bai = null, khoa = '', nay = -1, lechCu = null, vCu = 0, henNgu, toan = false, den = null, thu = null, xin = false, moc = null, xongKhoe = false, dangKet = false, giuCu = 0, giu = 0;      // giu: tới lúc nào thì bài mới tự chạy vẫn bị dừng lại để xem điểm
-  let kq = new Map(), cho = [], tho = null, vai = '', vSan = 0, henVe = 0;
+  let kq = new Map(), cho = [], tho = null, vai = '', vSan = 0, henVe = 0, lo = loGiong(), ghi = null, ban = null, tiengNghe = null;
   const P = () => qt.chung(), toiHat = () => P().toiHat(), hatPhong = () => P().chinhHat({ g: cd.giongHat, t: hat.tong() });
   const chay = () => { const x = qt.xaDang, w = qt.webTin; return x ? !!x.chay && !x.cho && !x.dangMo : qt.tab ? !app || !!w?.chay : !qt.au.paused; };
   const thang = () => !!qt.xaDang?.thang, chinhDuoc = () => qt.xaDang ? !thang() : !!qt.may?.datGiong, chamDuoc = () => !qt.xaDang && !!navigator.mediaDevices?.getUserMedia;
@@ -26,7 +28,7 @@ function cheKaraoke(qt) {
   }
   function nap() {
     const l = qt.loi().ban(), k = khoaBai(l.bai);
-    if (k !== khoa) { if (kq.size && khoa && $('kKq').hidden) { giu = performance.now() + (P().sanHat ? 8000 : 6000); ketQua(); $('kKqYeu').hidden = true; } else if (!$('kKq').hidden && chay() && performance.now() > giu) anKq(); if ($('kKq').hidden) xoaDiem(); khoa = k; if (toiHat()) hatPhong(); }
+    if (k !== khoa) { if ((kq.size || toiHat() && P().b30?.()) && khoa && $('kKq').hidden) { giu = performance.now() + (P().sanHat ? 8000 : 6000); ketQua(); $('kKqYeu').hidden = true; } else if (!$('kKq').hidden && chay() && performance.now() > giu) anKq(); if ($('kKq').hidden) xoaDiem(); khoa = k; if (toiHat()) hatPhong(); }
     bai = l.bai; goc = l.dong; cau = xepCau(goc); nay = -2; moc = null; for (const o of O) { o.k = null; o.textContent = ''; }
     $('kTen').textContent = bai?.ten || $('ten').textContent; veVai();
     veBao(l); veNut();
@@ -79,7 +81,8 @@ function cheKaraoke(qt) {
   // ---- Trong phòng nghe chung ----
   function veVai() {
     const s = P().sanHat, xem = vai === 'xem', trong = document.body.classList.contains('trong-phong') && document.body.dataset.phong !== undefined; hop.classList.toggle('xem', xem); hop.classList.toggle('co-phong', trong);
-    $('kCa').textContent = xem && s ? T`${s.ten} đang hát` : bai?.caSi || ''; $('kPhongO').hidden = !xem || !trong; $('kChatDs').hidden = !trong; veNut();
+    const ca = s?.i2 !== undefined, vc = P().vaiSan(); hop.classList.toggle('song-ca', !!ca); $('kCa').textContent = xem && s ? T`${P().tenSan(s)} đang hát` : bai?.caSi || ''; $('kCaTen').hidden = !ca || !cau.length; if (ca) { $('kCa1').textContent = vc === 0 ? T('Câu của bạn') : s.ten; $('kCa2').textContent = vc === 1 ? T('Câu của bạn') : s.ten2; }
+    for (const o of O) o.classList.toggle('nhuong', vc !== null && O.indexOf(o) !== vc); P().vui()?.veSao($('kSao')); $('kPhongO').hidden = !xem || !trong; $('kChatDs').hidden = !trong; veNut();
   }
   async function moPhong() {                                 // bắt đầu hát cho cả phòng nghe
     if (!thu) await batCham(true); if (!thu || !mo) return veNut(); P().batDauHat({ g: cd.giongHat, t: hat.tong() }); noi(T('Cả phòng đang nghe bạn hát. Nên đeo tai nghe để tiếng nhạc không lọt vào micro.')); veNut();
@@ -87,7 +90,7 @@ function cheKaraoke(qt) {
   // Điểm của người đang hát ở máy khác gửi sang
   function nhanDiem(k, d, ten) {
     if (!mo || vai !== 'xem') return; $('kDiem').hidden = d === null; $('kDiemSo').textContent = d ?? ''; if (k !== 'ket') return;
-    giu = performance.now() + 9000; const o = $('kKq'); o.hidden = false; hop.classList.add('ket'); $('kKqSo').textContent = d ?? ''; $('kKqLoi').textContent = d === null ? T`${ten} hát xong rồi. Vỗ tay nào!` : loiKhen(d); $('kKqChu').textContent = ten; $('kKqYeu').hidden = true; $('kKqNut').hidden = true; phao(d); clearTimeout(henVe); henVe = setTimeout(() => { if (vai !== 'xem') return; P().sanHat ? anKq() : dong(); }, 9000);
+    giu = performance.now() + 9000; const o = $('kKq'); o.hidden = false; hop.classList.add('ket'); $('kKqSo').textContent = d ?? ''; $('kKqLoi').textContent = d === null ? T`${ten} hát xong rồi. Vỗ tay nào!` : loiKhen(d); $('kKqChu').textContent = ten; $('kKqYeu').hidden = true; $('kKqNut').hidden = true; $('kThu').hidden = true; phao(d); clearTimeout(henVe); const het = () => { if (vai !== 'xem') return; const c = P().vui().S.thi?.cham; if (c && !c.da.includes(P().soToi())) { henVe = setTimeout(het, 1500); return; } P().sanHat ? anKq() : dong(); }; henVe = setTimeout(het, 9000);
   }
   const hetSan = () => { if (!mo || vai !== 'xem') return; if (!$('kKq').hidden) return; bao(T('Người hát đã xuống sân khấu.')); dong(); };
   const phao = d => { if (d !== null && d < 50) return; qt.san.no(5); if (d >= 75) setTimeout(() => mo && qt.san.no(5), 700); if (d >= 90) setTimeout(() => mo && qt.san.no(2), 1200); }, loiKhen = d => d >= 90 ? T('Hát như ca sĩ!') : d >= 75 ? T('Hát hay lắm') : d >= 50 ? T('Hát ổn đó') : T('Hát thêm vài lần nữa là lên điểm');
@@ -106,10 +109,12 @@ function cheKaraoke(qt) {
     const { ctx } = qt, hai = new GainNode(ctx, { channelCount: 2, channelCountMode: 'explicit' }), tach = ctx.createChannelSplitter(2), gop = ctx.createChannelMerger(3), mic = ctx.createMediaStreamSource(luong), cam = new GainNode(ctx, { gain: 0 }); let nut;
     try { nut = new AudioWorkletNode(ctx, 'quanh-tai-thu', { channelCount: 3, channelCountMode: 'explicit', channelInterpretation: 'discrete', processorOptions: { kenh: 3 } }); } catch { thoi(); return noi(T('Trình duyệt này không thu âm được. Thử trong ứng dụng Quanh tai hoặc Chrome.')); }
     hai.connect(tach); tach.connect(gop, 0, 0); tach.connect(gop, 1, 1); mic.connect(gop, 0, 2); gop.connect(nut).connect(cam).connect(ctx.destination); qt.nghe(hai); qt.banRon.add('kara');
-    const t = thu = { khuc: [], to: 0, bo() { nut.port.onmessage = null; nut.port.postMessage('thoi'); qt.thoiNghe(hai); for (const n of [hai, tach, gop, mic, nut, cam]) n.disconnect(); thoi(); qt.banRon.delete('kara'); if (!chay()) qt.choNghi(); } };
+    let nghe2 = null; if (qt.may?.ghi) try { nghe2 = new AudioWorkletNode(ctx, 'quanh-tai-thu', { channelCount: 2, channelCountMode: 'explicit', processorOptions: { kenh: 2 } }); qt.may.ghi.connect(nghe2); nghe2.connect(cam); nghe2.port.onmessage = ({ data }) => ghi?.nhac(data.t, data.d[0], data.d[1] || data.d[0], chay()); } catch { nghe2 = null; }
+    P().thuHat((luc, v) => ghi?.giong(luc, v)); moiGhi();
+    const t = thu = { khuc: [], to: 0, bo() { nut.port.onmessage = null; nut.port.postMessage('thoi'); qt.thoiNghe(hai); if (nghe2) { nghe2.port.onmessage = null; nghe2.port.postMessage('thoi'); qt.may.ghi.disconnect(nghe2); nghe2.disconnect(); } P().thuHat(null); for (const n of [hai, tach, gop, mic, nut, cam]) n.disconnect(); thoi(); qt.banRon.delete('kara'); if (!chay()) qt.choNghi(); } };
     luong.getTracks()[0].onended = () => { if (thu === t) { tatCham(); noi(T('Micro vừa bị ngắt.')); } };
     nut.port.onmessage = ({ data }) => {
-      if (toiHat()) P().khucHat(data.t, data.d[2]); t.khuc.push(data); while (t.khuc[0].t < data.t - 45) t.khuc.shift(); let m = 0; const v = data.d[2]; for (let i = 0; i < v.length; i += 2) if (Math.abs(v[i]) > m) m = Math.abs(v[i]);
+      const g = lo(data.d[2], cd.hieuGiong), tre = (ctx.outputLatency || ctx.baseLatency || 0) + .03 + g.tre; if (toiHat()) P().khucHat(data.t, g); ghi?.giong(data.t - tre, g.v); t.khuc.push(data); while (t.khuc[0].t < data.t - 45) t.khuc.shift(); let m = 0; const v = data.d[2]; for (let i = 0; i < v.length; i += 2) if (Math.abs(v[i]) > m) m = Math.abs(v[i]);
       t.to = Math.max(m, t.to * .8); $('kMuc').style.transform = `scale(${(1 + Math.min(1, Math.sqrt(t.to)) * .4).toFixed(2)})`;
     };
     if (!phong) { cd.karaCham = true; qt.luu(); } noi(''); veNut(); veDiem();
@@ -117,8 +122,9 @@ function cheKaraoke(qt) {
   function tatCham() { if (!thu) return; const t = thu; if (toiHat()) P().thoiHat(); thu = null; moc = null; t.bo(); $('kMuc').style.transform = ''; veNut(); veDiem(); }
   // Cắt n mẫu của một kênh, bắt đầu từ giây t0 của bộ âm thanh
   function cat(khuc, kenh, t0, n) { const o = new Float32Array(n); for (const { t, d } of khuc) { const v = Math.round((t - t0) * 48000), a = Math.max(0, -v), b = Math.min(2048, n - v); if (b > a) o.set(d[kenh].subarray(a, b), v + a); } return o; }
+  const cuaMinh = k => { const v = P().vaiSan(); return v === null || !toiHat() || typeof k !== 'number' || k % 2 === v; };
   function xongCau() {
-    const m = moc, t = thu; moc = null; if (!m || !t || !(m.tu >= 0) || !chamDuoc()) return; const { ctx } = qt, a = m.tu - .1, n = Math.round((ctx.currentTime + .2 - a) * 48000), dai = ctx.currentTime - m.tu, tong = hat.tong(); if (dai < .7) return;
+    const m = moc, t = thu; moc = null; if (!m || !cuaMinh(m.k) || !t || !(m.tu >= 0) || !chamDuoc()) return; const { ctx } = qt, a = m.tu - .1, n = Math.round((ctx.currentTime + .2 - a) * 48000), dai = ctx.currentTime - m.tu, tong = hat.tong(); if (dai < .7) return;
     // Nhạc tới tai người hát trễ hơn lúc thu, giọng họ vào micro lại trễ thêm chừng 30 ms
     const tre = treLoi() + (ctx.outputLatency || ctx.baseLatency || 0) + .03, lan = kq;
     setTimeout(() => {
@@ -134,14 +140,24 @@ function cheKaraoke(qt) {
     const w = r => r.dai; let s = 0, n = 0; for (const r of tinh) { s += w(r) * diemCau(r); n += w(r); } const g = co.reduce((a, r) => a + r.giay, 0);
     return { diem: Math.round(s / n * 100), hat: co.length, het: ds.length, giay: g };
   }
-  const xoaDiem = () => { kq = new Map(); moc = null; veDiem(); };
+  const xoaDiem = () => { kq = new Map(); moc = null; veDiem(); if (thu) moiGhi(); };
+
+  // ---- Bản thu bài vừa hát ----
+  function moiGhi() { ghi?.bo(); ghi = moBanGhi(); ghi.bai = null; }
+  // Chốt bản đang ghi. Hát chưa được mười lăm giây hoặc không có giọng thì thôi.
+  function chotGhi() { const g = ghi; ghi = null; if (!g) return; if (g.giay < 15 || !g.coGiong) return g.bo(); ban = { g, ten: bai?.ten || $('kTen').textContent || T('Bài hát'), caSi: P().nguoiHat() || cd.ten || T('Mình hát'), anh: bai?.anh, xong: null }; }
+  const layBan = b => b.xong ??= b.g.xong({ ten: b.ten, caSi: b.caSi, anh: b.anh }).catch(e => { console.warn('Ghi bài hát:', e); return null; });
+  async function luuBan(b) { const f = await layBan(b); if (!f) return noi(T('Bản thu này bị lỗi nên không lưu được.')); const chu = [...b.caSi].slice(0, 40).join(''); qt.dua(f.blob, qt.tenFile({ ten: b.ten }, f.kieu, T`${chu} hát`)); }
+  async function ngheBan() { if (tiengNghe) return thoiNgheBan(); const b = ban, f = b && await layBan(b); if (!f || b !== ban) return; const a = tiengNghe = new Audio(URL.createObjectURL(f.blob)); a.volume = cd.volume; a.onended = thoiNgheBan; $('kNgheLai').textContent = T('Dừng nghe'); if (chay() && !qt.khach()) qt.doiPhat(); a.play().catch(thoiNgheBan); }
+  function thoiNgheBan() { if (!tiengNghe) return; tiengNghe.pause(); URL.revokeObjectURL(tiengNghe.src); tiengNghe = null; $('kNgheLai').textContent = T('Nghe lại'); }
+  $('kLuu').onclick = () => ban && luuBan(ban); $('kNgheLai').onclick = ngheBan;
   function veDiem(k) {
     if (vai === 'xem') return; const d = tong(); if (d && k !== undefined && toiHat()) P().guiDiem('diem', d.diem); $('kDiem').hidden = !thu || !chamDuoc(); $('kDiemSo').textContent = d ? d.diem : '0'; if (k === undefined) { $('kKhen').textContent = ''; return; }
     const r = kq.get(k); if (!coHat(r)) return; const v = quy(r), e = $('kKhen'); e.textContent = v >= .85 ? T('Tuyệt!') : v >= .6 ? T('Hay lắm') : v >= .35 ? T('Được') : T('Lệch tông');
     e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0, transform: qt.itChuyenDong.matches ? 'none' : 'translateY(8px)' }, { opacity: 1, transform: 'none', offset: .12 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1900, fill: 'forwards' });
   }
   function ketQua() {
-    if (!mo || vai === 'xem' || !$('kKq').hidden) return; const d = tong(), o = $('kKq'); $('kKqNut').hidden = false; $('kLai').hidden = $('kKe').hidden = qt.khach(); if (toiHat()) P().guiDiem('ket', d && d.giay >= 3 ? d.diem : null); if (d && d.giay >= 3) phao(d.diem); o.hidden = false; hop.classList.add('ket'); hop.classList.remove('ranh'); $('kXem').hidden = true; xongKhoe = false;
+    if (!mo || vai === 'xem' || !$('kKq').hidden) return; const d = tong(), o = $('kKq'); ban = null; chotGhi(); $('kThu').hidden = !ban; $('kKqNut').hidden = false; $('kLai').hidden = $('kKe').hidden = qt.khach(); if (toiHat()) P().guiDiem('ket', d && d.giay >= 3 ? d.diem : null); if (d && d.giay >= 3) phao(d.diem); o.hidden = false; hop.classList.add('ket'); hop.classList.remove('ranh'); $('kXem').hidden = true; xongKhoe = false;
     if (!d || d.giay < 3) { $('kKqSo').textContent = ''; $('kKqLoi').textContent = T('Nghe chưa đủ giọng hát để chấm điểm.'); $('kKqChu').textContent = T('Hát to hơn hoặc để micro gần miệng rồi thử lại.'); $('kKqCau').replaceChildren(); $('kKqYeu').hidden = true; $('kLai').focus(); return; }
     let luu = {}; try { luu = JSON.parse(localStorage.getItem(KHO)) || {}; } catch { /* bỏ qua */ } const cu = luu[khoa] || 0; if (d.diem > cu) { delete luu[khoa]; luu[khoa] = d.diem; for (const k of Object.keys(luu).slice(0, -300)) delete luu[k]; try { localStorage.setItem(KHO, JSON.stringify(luu)); } catch { /* đầy chỗ */ } }
     $('kKqSo').textContent = d.diem; $('kKqLoi').textContent = loiKhen(d.diem);
@@ -151,16 +167,21 @@ function cheKaraoke(qt) {
     if (!qt.itChuyenDong.matches) { const b = performance.now(), len = () => { const p = Math.min(1, (performance.now() - b) / 900); $('kKqSo').textContent = Math.round(d.diem * (1 - (1 - p) ** 3)); if (p < 1 && !o.hidden) requestAnimationFrame(len); }; len(); }
     $('kLai').focus();
   }
-  const anKq = () => { dangKet = false; giu = 0; $('kKq').hidden = true; hop.classList.remove('ket'); nay = -2; }, tua = s => { qt.datLuc(s); if (!chay()) qt.doiPhat(); };
+  const anKq = () => { thoiNgheBan(); dangKet = false; giu = 0; $('kKq').hidden = true; hop.classList.remove('ket'); nay = -2; }, tua = s => { qt.datLuc(s); if (!chay()) qt.doiPhat(); };
 
   // ---- Nút ----
   let henNoi; function noi(chu) { clearTimeout(henNoi); $('kNoi').textContent = chu; if (chu) henNoi = setTimeout(() => { $('kNoi').textContent = ''; }, 6000); }
   function veNut() {
     const c = chay(), dc = chinhDuoc(), t = hat.tong(), nhan = c ? T('Tạm dừng') : T('Phát'); $('kPhat').innerHTML = `<svg aria-hidden="true"><use href="#i-${c ? 'dung' : 'phat'}"/></svg>`; $('kPhat').title = nhan; $('kPhat').setAttribute('aria-label', nhan); $('kPhat').disabled = $('kDau').disabled = qt.khach();
     const s = P().sanHat, th = toiHat(), xem = vai === 'xem'; $('kPhat').parentElement.hidden = xem; $('kCham').hidden = xem || th || !chamDuoc(); $('kCham').setAttribute('aria-pressed', !!thu); $('kChamChu').textContent = thu ? T('Đang chấm điểm') : T('Chấm điểm');
-    $('kPhong').hidden = xem || !hop.classList.contains('co-phong') || !!s && !th; $('kPhong').setAttribute('aria-pressed', th); $('kPhongChu').textContent = th ? T('Cả phòng đang nghe') : T('Hát cho cả phòng'); $('kChinh').hidden = xem || !dc; $('kThang').hidden = xem || !thang(); $('kGiong').value = cd.giongHat; toDay($('kGiong')); $('kGiongO').textContent = cd.giongHat ? cd.giongHat === 100 ? T('như bản gốc') : `${cd.giongHat}%` : T('tắt');
+    $('kPhong').hidden = xem || !hop.classList.contains('co-phong') || !!s && !th; $('kPhong').setAttribute('aria-pressed', th); $('kPhongChu').textContent = th ? T('Cả phòng đang nghe') : T('Hát cho cả phòng'); $('kChinh').hidden = xem || !dc || P().vaiSan() === 1; $('kHieuO').hidden = xem || !thu; $('kHieu').value = cd.hieuGiong; const b30 = P().b30(), mot = !!s && s.i2 === undefined; $('kRu').hidden = !b30 || !(th ? s?.i === P().soToi() : xem && mot); $('kRu').textContent = !th ? T('Xin hát cùng') : mot ? T('Rủ song ca') : T`Mời ${s?.ten2 || ''} xuống`; $('kQua').hidden = !xem || !b30; $('kThang').hidden = xem || !thang(); $('kGiong').value = cd.giongHat; toDay($('kGiong')); $('kGiongO').textContent = cd.giongHat ? cd.giongHat === 100 ? T('như bản gốc') : `${cd.giongHat}%` : T('tắt');
     $('kTong').textContent = t ? `${t > 0 ? '+' : '−'}${Math.abs(t)}` : T('Gốc'); $('kHa').disabled = t <= -7; $('kNang').disabled = t >= 7;
   }
+  $('kHieu').replaceChildren(...Object.entries(HIEU_GIONG).map(([k, t]) => new Option(t, k))); $('kHieu').onchange = () => { cd.hieuGiong = $('kHieu').value; qt.luu(); noi(cd.hieuGiong === 'khong' ? '' : toiHat() ? T('Cả phòng nghe giọng này. Bạn thì vẫn nghe giọng thật của mình.') : T('Bản thu sẽ có giọng này. Bạn thì vẫn nghe giọng thật của mình.')); };
+  $('kRu').onclick = e => {
+    const s = P().sanHat, V = P().vui(); if (!s) return; if (!toiHat()) { V.lam('xinCa'); return noi(T`Đã xin hát cùng ${s.ten}.`); } if (s.i2 !== undefined) return V.lam('thoiCa');
+    const ds = P().cacNguoi().filter(n => !n.toi && !n.cam && !n.cu); if (!ds.length) return noi(T('Chưa có ai khác trong phòng để rủ.')); moMenu(e.currentTarget, ds.map(n => ({ chu: n.ten, lam() { V.lam('moiCa', { i: n.i }); noi(T`Đã rủ ${n.ten}. Bên đó đồng ý thì lên ngay.`); } })), T('Rủ ai song ca'));
+  };
   const chinhXong = () => { veNut(); if (toiHat()) hatPhong(); };
   $('kGiong').oninput = () => { hat.datGiong(+$('kGiong').value); chinhXong(); }; $('kHa').onclick = () => { hat.doiTong(-1); chinhXong(); }; $('kNang').onclick = () => { hat.doiTong(1); chinhXong(); }; $('kPhong').onclick = () => { if (toiHat()) { P().thoiHat(); if (!chamDuoc() || !cd.karaCham) tatCham(); veVai(); } else moPhong(); };
   $('kPhat').onclick = () => { giu = 0; qt.doiPhat(); setTimeout(veNut, 60); }; $('kCham').onclick = () => { if (thu) { tatCham(); cd.karaCham = false; qt.luu(); } else batCham(); };
@@ -181,7 +202,7 @@ function cheKaraoke(qt) {
   let khoaMan = null, henAnh; const thucMan = () => { if (mo && !document.hidden) navigator.wakeLock?.request('screen').then(k => { if (mo) khoaMan = k; else k.release(); }).catch(() => {}); }; document.addEventListener('visibilitychange', thucMan);
   // o.hat: vào là hát cho cả phòng luôn. o.xem: ngồi dưới xem. o.tu: tự hiện ra, không phải do bấm nút nên đừng chiếm cả màn hình.
   async function moRa(o = {}) {
-    if (o.xem && !P().sanHat) return; if (mo) { if (o.xem && vai !== 'xem') { tatCham(); vai = 'xem'; hat.kara(false); } if (o.xem) { clearTimeout(henVe); anKq(); xoaDiem(); $('kDiem').hidden = true; veVai(); } else if (o.hat && !toiHat()) moPhong(); return; } if (!qt.loi().dangCo()) return bao(T('Phát một bài trước đã, rồi bấm Hát karaoke.')); mo = true; vai = o.xem ? 'xem' : ''; qt.loi().dongBen(false); $('hopLoi').close();
+    if (o.xem && !P().sanHat) return; if (mo) { if (o.xem && vai !== 'xem') { tatCham(); vai = 'xem'; hat.kara(false); } if (o.xem) { clearTimeout(henVe); anKq(); xoaDiem(); $('kDiem').hidden = true; veVai(); } else if (o.hat && !toiHat()) { if (vai === 'xem') { vai = ''; clearTimeout(henVe); anKq(); hat.kara(true); veVai(); } moPhong(); } return; } if (!qt.loi().dangCo()) return bao(T('Phát một bài trước đã, rồi bấm Hát karaoke.')); mo = true; vai = o.xem ? 'xem' : ''; qt.loi().dongBen(false); $('hopLoi').close();
     if (!o.tu && !thang() && !laIOS && document.fullscreenEnabled && !document.fullscreenElement && !document.documentElement.classList.contains('nho')) {
       // Toàn màn hình phải lên trước rồi mới mở hộp, lên sau thì cả trang đè lên hộp. Máy chậm lên muộn thì đóng mở hộp lại cho nằm trên cùng.
       const yc = document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (!mo) return document.exitFullscreen(); toan = true; if (hop.open) { hop.close(); hop.showModal(); } }).catch(() => {}); await Promise.race([yc, new Promise(f => setTimeout(f, 900))]); if (!mo) return;
@@ -192,9 +213,9 @@ function cheKaraoke(qt) {
   }
   hop.addEventListener('close', () => { if (!hop.open) dong(); });                // Esc. Còn lại thì gọi thẳng, vì cửa sổ đang ẩn thì sự kiện này tới muộn.
   function dong() {
-    if (!mo) return; mo = false; if (hop.open) hop.close(); clearInterval(henAnh); clearTimeout(henNgu); clearTimeout(henVe); if (toiHat()) P().thoiHat(); tatCham(); vai = ''; tho?.terminate(); tho = null; cho = []; kq = new Map(); hat.kara(false); khoaMan?.release().catch(() => {}); khoaMan = null; if (toan && document.fullscreenElement) document.exitFullscreen().catch(() => {}); toan = false; qt.thuc();
+    if (!mo) return; mo = false; thoiNgheBan(); if (ghi && toiHat()) { ban = null; chotGhi(); } ghi?.bo(); ghi = null; if (hop.open) hop.close(); clearInterval(henAnh); clearTimeout(henNgu); clearTimeout(henVe); if (toiHat()) P().thoiHat(); tatCham(); vai = ''; tho?.terminate(); tho = null; cho = []; kq = new Map(); hat.kara(false); khoaMan?.release().catch(() => {}); khoaMan = null; if (toan && document.fullscreenElement) document.exitFullscreen().catch(() => {}); toan = false; qt.thuc();
   }
   document.addEventListener('fullscreenchange', () => { if (mo && toan && !document.fullscreenElement) { toan = false; dong(); } });      // Esc đã thoát toàn màn hình thì thoát luôn karaoke, khỏi bấm hai lần
   for (const n of document.querySelectorAll('.mo-kara')) n.onclick = () => moRa(P().sanHat && !toiHat() ? { xem: true } : {});
-  return { mo: moRa, dong, hetSan, nhanDiem, veVai: () => mo && veVai(), get dang() { return mo; }, thu: { get kq() { return kq; }, get vai() { return vai; }, get thu() { return thu; }, get moc() { return moc; }, tong, ketQua, get cau() { return cau; } } };
+  return { mo: moRa, dong, hetSan, nhanDiem, noi: c => mo && noi(c), banThu() { const b = ban; return b ? () => luuBan(b) : null; }, veVai: () => mo && veVai(), get dang() { return mo; }, thu: { get kq() { return kq; }, get vai() { return vai; }, get thu() { return thu; }, get moc() { return moc; }, tong, ketQua, get cau() { return cau; } } };
 }

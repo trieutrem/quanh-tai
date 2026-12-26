@@ -18,7 +18,7 @@ function moMenu(nut, muc, ten = '') {
     o.style.left = `${Math.max(8, Math.min(R - w - 8, r.right - w))}px`; o.style.top = `${r.bottom + h + 12 < C ? r.bottom + 4 : Math.max(8, r.top - h - 4)}px`;
     (o.querySelector('[aria-checked=true]') || o.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
   };
-  const ngoai = e => { if (!o.contains(e.target)) dong(e.type !== 'pointerdown'); };
+  const ngoai = e => { if (e.type === 'scroll' && !e.target.contains?.(nut)) return; if (!o.contains(e.target)) dong(e.type !== 'pointerdown'); };
   const dong = tra => { if (moMenu.dong !== dong) return; moMenu.dong = null; removeEventListener('pointerdown', ngoai, true); removeEventListener('scroll', ngoai, true); removeEventListener('resize', dong); o.remove(); nut.setAttribute('aria-expanded', 'false'); if (tra !== false && document.activeElement === document.body) nut.focus({ preventScroll: true }); };
   o.onkeydown = e => {
     const ds = [...o.querySelectorAll('button:not(:disabled)')], i = ds.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowUp: -1 }[e.key];

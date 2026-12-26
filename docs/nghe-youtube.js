@@ -243,7 +243,7 @@ function ytMayTinh(qt) {
     },
     // Mục Nghe trên điện thoại trong bảng Nghe từ: bật phần này lên rồi hiện mã
     choDt() { qt.veChe('yt'); qt.truot.moCot(); $('ytMay').open = true; cd.ytBat ? ve() : bat(true); $('ytMay').scrollIntoView({ block: 'start' }); },
-    timSp: (nguon, khi) => timSpotify(app, nguon, khi), giongDuoc: () => 'may', giong: id => app.giongYt(id), timTen: chu => app.timYt(chu), vao: ve, san: () => true, sang, layLai, veDs: () => bang.veDs(),
+    timSp: (nguon, khi) => timSpotify(app, nguon, khi), giongDuoc: () => 'may', giong: id => app.giongYt(id), timTen: chu => app.timYt(chu), timBai: chu => app.timYt(chu.slice(0, 120)), vao: ve, san: () => true, sang, layLai, veDs: () => bang.veDs(),
     // Cửa sổ web báo đang phát gì
     nhat(t) {
       const doi = !bai !== !t || bai && ['id', 'chay', 'ten'].some(k => bai[k] !== t[k]); bai = t; guiBai();
@@ -476,7 +476,7 @@ function ytDienThoai(qt) {
       const m = /^#yt=/.test(location.hash) && MA.doc(location.hash); if (!m || !duoc) return false; history.replaceState(null, '', location.pathname + location.search); $('ytNhap').value = m.slice(3); if (cd.ytNoi && cd.ytNoi !== m) { cd.ytNoi = ''; qt.luu(); } return true; },
     // Bài YouTube trong danh sách phát (ung-dung.js)
     san: () => thang.duoc || duoc && quaMay(), phatDs(b) { const y = { id: b.yt, ten: b.ten, kenh: b.caSi, anh: biaSp(b.anh) }; quaMay() ? phat(y, false, true) : thang.phat(y, null, true); }, veDs: () => bang.veDs(),
-    giongDuoc: () => noi?.mo ? 'may' : thang.duoc ? 'thang' : '', giong: id => noi?.mo ? hoiGiong(id) : thang.giong(id), timTen: chu => noi?.mo ? hoiTim(chu) : null,
+    giongDuoc: () => noi?.mo ? 'may' : thang.duoc ? 'thang' : '', giong: id => noi?.mo ? hoiGiong(id) : thang.giong(id), timTen: chu => noi?.mo ? hoiTim(chu) : null, timBai: chu => noi?.mo ? Promise.race([hoiTim(chu), new Promise(ok => setTimeout(ok, 15000, null))]) : thang.timBai(chu),
     bang, timSp: nhoMaySp, xa: () => thang.xa() || xa, thoi() { thang.thoi(); thoi(); }, lam: v => thang.xa() ? thang.lam(v) : lam(v), tua: s => thang.xa() ? thang.tua(s) : tua(s), datVolume(v) { loa.volume = v * v; thang.datVolume(v); }, luc,
   };
 }

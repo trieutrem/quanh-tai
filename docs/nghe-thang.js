@@ -426,6 +426,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   return {
     duoc, mo, giong, phat, thoi() { dungNhung(); thoi(); }, lam, tua, moLink, veDs, ve, luc, xa: cua, dangMo: () => !!che, toMan: () => che === 'to', nho: (b, l) => sangMay.tiep(b, l), quaMay: () => !!x && (x.chay || x.dangMo) && !document.hidden && sangMay.tiep(x, luc()), dong() { if (che) $('thTat').click(); }, datVolume(v) { pl?.setVolume?.(Math.round(v * 100)); },
     // Đang nghe bài gì, để chủ phòng nghe chung báo cho bạn bè
+    timBai: async chu => (await layKhoa()).khoa || coTk() ? timKhoa(chu) : null,
     ngoai: () => x ? { loai: 'yt', id: x.id, ten: CHUA(x.ten) ? '' : x.ten, caSi: x.caSi, anh: x.anh || '', chay: x.chay && !x.dangMo, luc: luc(), dai: x.dai } : nh?.bai ? { loai: nh.loai, id: nh.bai.uri, link: nh.bai.link, ten: nh.bai.ten, caSi: nh.bai.caSi, anh: nh.bai.anh, chay: nh.chay && !nh.dangMo, luc: luc(), dai: nh.dai } : null,
     theoPhong(m, l) { m.loai === 'yt' ? phat({ id: m.id, ten: m.ten, kenh: m.caSi, anh: m.anh }, null, false, false, { phong: true, luc: l }) : moNhung({ uri: m.id, link: m.link, ten: m.ten || NHA[m.loai].ten, loai: m.caSi || NHA[m.loai].ten, anh: m.anh }, { phong: true }); },
     viPhong: () => x?.phong || nh?.phong ? { dangMo: cua().dangMo, chay: cua().chay, luc: luc(), dai: cua().dai, nguong: x ? .8 : 1.2 } : null,

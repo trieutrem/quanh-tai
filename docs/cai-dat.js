@@ -26,7 +26,7 @@ function cheCaiDat(qt) {
 
   const to = n => n < 1e6 ? `${Math.ceil(n / 1e3)} KB` : n < 1e9 ? `${thapPhan((n / 1e6).toFixed(n < 1e7 ? 1 : 0))} MB` : `${thapPhan((n / 1e9).toFixed(1))} GB`, nhac = () => qt.ds.filter(b => b !== BAI_MAU);
   function ve() {
-    $('caiTenToi').value = cd.ten; $('canhCai').value = cd.canh; $('nguoiCai').value = cd.nguoiHat; for (const [id, k] of [['hoaRoi', 'roi'], ['loiCai', 'loi'], ['timLoiCai', 'timLoi'], ['moSan', 'moSan']]) $(id).setAttribute('aria-checked', cd[k]);
+    $('caiTenToi').value = cd.ten; $('canhCai').value = cd.canh; $('nguoiCai').value = cd.nguoiHat; $('sanCai').value = cd.sanKhau; for (const [id, k] of [['hoaRoi', 'roi'], ['loiCai', 'loi'], ['timLoiCai', 'timLoi'], ['moSan', 'moSan']]) $(id).setAttribute('aria-checked', cd[k]);
     const ds = nhac(), qua = qt.yt()?.bang?.kho().qua.length || 0, nang = ds.reduce((a, b) => a + (b.blob?.size || 0), 0);
     $('nhacSo').textContent = nang ? T`${ds.length} bài, ${to(nang)}` : T`${ds.length} bài`; $('xoaNhac').disabled = !ds.length; $('quaSo').textContent = T`${qua} bài`; $('xoaQua').disabled = !qua; qt.chinh().ve();
   }
@@ -47,7 +47,7 @@ function cheCaiDat(qt) {
   $('loiCai').onclick = () => { cd.loi = !cd.loi; luu(); ve(); qt.loi().doiBai(); };
   $('caiChinh').onclick = () => { h.close(); if (qt.dh.web || !['nhac', 'yt'].includes(qt.che)) qt.doiChe('nhac'); qt.truot.moCot(); $('moThem').click(); };
 
-  $('canhCai').onchange = e => qt.san.doi(e.target.value); $('nguoiCai').onchange = e => { cd.nguoiHat = e.target.value; luu(); };
+  $('canhCai').onchange = e => qt.san.doi(e.target.value); $('nguoiCai').onchange = e => { cd.nguoiHat = e.target.value; luu(); }; $('sanCai').replaceChildren(...SAN_KIEU.map(k => new Option(SAN_TEN[k], k))); $('sanCai').onchange = e => { cd.sanKhau = e.target.value; luu(); qt.chung().vui().doiCanh(); qt.thuc(3000); };
   $('moSan').onclick = () => { cd.moSan = !cd.moSan; luu(); ve(); };
 
   // ---- Phím tắt ----

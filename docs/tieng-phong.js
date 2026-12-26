@@ -34,7 +34,7 @@ const TiengPhong = (() => {
 
 // K: gui(khúc) gửi đi, khiMic(co) lúc bật hay tắt micro, treHat(giây) khi tiếng hát tới muộn quá không kịp phát
 function choTiengPhong(qt, K) {
-  const { cd, bao, laIOS } = qt, KHUC = 2048 / 48000, GOC = [-38, 38, -72, 72, -18, 18, -105, 105, 0]; let ra = null, vang = null, mic = null, dangXin = false, hat = null, nho = 0, henNho = 0, ruc = 0; const nguoi = new Map(), mocN = [];
+  const { cd, bao, laIOS } = qt, KHUC = 2048 / 48000, GOC = [-38, 38, -72, 72, -18, 18, -105, 105, 0]; let ra = null, vang = null, mic = null, dangXin = false, hat = null, nho = 0, henNho = 0, ruc = 0; let nghiCa = null; const nguoi = new Map(), mocN = [];
   const phien = k => { if (laIOS && navigator.audioSession) navigator.audioSession.type = k; }, giua = ds => [...ds].sort((a, b) => a - b)[ds.length >> 1], coCo = () => cd.volume ** 1.2 * 1.25;
 
   // ---- Giây của bài đang ra tới loa trên máy này, tính theo đồng hồ của bộ âm thanh ----
@@ -69,6 +69,7 @@ function choTiengPhong(qt, K) {
       if (luc < nay + .015 || luc > nay + .8) { luc = n.goc = nay + n.du; n.moi = true; } giam();
     } else {
       const m = moc(); if (m === null || !Number.isFinite(g.giay)) return; const y = g.giay + m; luc = lien === 1 && n.ke && Math.abs(n.ke - y) < (g.to < .02 ? .006 : .05) ? n.ke : y; if (luc !== n.ke) n.moi = true;
+      if (K.dangHat()) { n.stt = g.stt; n.ke = luc + KHUC; n.moi = false; ghiMuc(n, g.to, 0); nghiCa?.(luc, v); return; }      // mình cũng đang hát: tiếng bạn hát cùng tới trễ nên không phát ra, chỉ đưa vào bản thu
       n.dem++; if (luc < nay + .01) { n.tre = Math.max(n.tre, nay - luc); n.muon = (n.muon || 0) + 1; } if (n.dem >= 40) { if (n.muon > 12) K.treHat?.(n.tre); n.dem = n.muon = n.tre = 0; } if (luc < nay + .005) { n.stt = g.stt; n.ke = 0; return; }
     }
     if (n.moi) { n.moi = false; for (let i = 0; i < 160; i++) v[i] *= i / 160; }
@@ -76,6 +77,7 @@ function choTiengPhong(qt, K) {
   }
   // Khúc đi đường vòng nên tới sau khúc kế nó: chỗ của nó chưa phát tới thì vẫn chen vào được
   function chen(n, g, d, nay) {
+    if (g.loai === 2 && K.dangHat()) { const m = moc(); if (m !== null && Number.isFinite(g.giay)) nghiCa?.(g.giay + m, TiengPhong.moRa(g, {})); return; }
     let luc = 0; if (g.loai === 2) { const m = moc(); if (m !== null && Number.isFinite(g.giay)) luc = g.giay + m; } else if (d < 12 && n.ke) { luc = n.ke - (d + 1) * KHUC; if (luc < n.goc + .001) return; }
     if (luc < nay + .008 || luc > nay + 4) return; const b = qt.ctx.createBuffer(1, 2048, 48000); b.copyToChannel(TiengPhong.moRa(g, {}), 0); const s = new AudioBufferSourceNode(qt.ctx, { buffer: b }); s.connect(g.loai === 1 ? n.to : n.thang); s.start(Math.round(luc * 48000) / 48000);
   }
@@ -101,15 +103,14 @@ function choTiengPhong(qt, K) {
   function tatMic() { if (!mic) return; const m = mic; mic = null; m.bo(); K.khiMic(false); qt.banRon.delete('phong'); if (!chay()) qt.choNghi(); }
 
   // ---- Hát: karaoke.js đưa tiếng micro sang đây ----
-  // Micro của mỗi máy to nhỏ khác nhau nên nâng dần cho vừa, và ghìm lại lúc hát to
-  function khucHat(t, d) {
-    if (!hat) return; const m = moc(); let e = 0; for (let i = 0; i < 2048; i++) { const a = Math.abs(d[i]); if (a > e) e = a; } hat.dinh = Math.max(e, hat.dinh * .996); const g = Math.min(5, .55 / Math.max(.09, hat.dinh)); hat.g += (g - hat.g) * (g < hat.g ? .5 : .05); const v = new Float32Array(2048); for (let i = 0; i < 2048; i++) v[i] = Math.max(-1, Math.min(1, d[i] * hat.g));
-    hat.muc = Math.min(1, e * hat.g * 1.6); hat.luc = performance.now(); hat.stt++; if (m === null) return; const { ctx } = qt; K.gui(TiengPhong.nen(v, hat.s, 2, hat.stt, t - .03 - (m + (ctx.outputLatency || ctx.baseLatency || 0)), hat.muc));
+  // v, to, tre: khúc đã nâng tiếng và thêm hiệu ứng, xem giong-hat.js
+  function khucHat(t, { v, to, tre }) {
+    if (!hat) return; const m = moc(); hat.muc = to; hat.luc = performance.now(); hat.stt++; if (m === null) return; const { ctx } = qt; K.gui(TiengPhong.nen(v, hat.s, 2, hat.stt, t - .03 - tre - (m + (ctx.outputLatency || ctx.baseLatency || 0)), hat.muc));
   }
   const tuoi = (o, ms = 220) => o && performance.now() - o.luc < ms ? o.muc : 0;
   return {
-    nhan, batMic, tatMic, khucHat, canMoc, get mic() { return !!mic; }, get dangXin() { return dangXin; },
-    batHat(co) { hat = co ? { s: {}, stt: Math.random() * 60000 | 0, dinh: .1, g: 1.5, muc: 0, luc: 0 } : null; }, muc: so => tuoi(nguoi.get(so)), mucToi: () => hat ? tuoi(hat) : tuoi(mic),
+    nhan, batMic, tatMic, khucHat, canMoc, thuHat(f) { nghiCa = f; }, get mic() { return !!mic; }, get dangXin() { return dangXin; },
+    batHat(co) { hat = co ? { s: {}, stt: Math.random() * 60000 | 0, muc: 0, luc: 0 } : null; }, muc: so => tuoi(nguoi.get(so)), mucToi: () => hat ? tuoi(hat) : tuoi(mic),
     boNguoi(so) { const n = nguoi.get(so); if (n) { nguoi.delete(so); n.to.disconnect(); n.thang.disconnect(); n.phia.disconnect(); } }, dong() { tatMic(); hat = null; canMoc(false); for (const so of [...nguoi.keys()]) this.boNguoi(so); }, thu: { moc, treTrong, nguoi, get ra() { return ra; } },
   };
 }

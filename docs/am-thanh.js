@@ -91,7 +91,7 @@ class May8D {
 
   constructor(ctx, cd, vang) {
     this.ctx = ctx;
-    this.lop = cd.lop; this.tay = null; this.volume = ctx.createGain();
+    this.lop = cd.lop; this.tay = null; this.volume = ctx.createGain(); this.ghi = ctx.createGain(); this.ghi.connect(this.volume);      // ghi: tiếng trước nút âm lượng, để thu bài vừa hát
     this.tin = { g: [0, 0, -1], n: [0, 0, -1], m: [0, 0, 0, 0] };
     this.loi = new AudioWorkletNode(ctx, 'quanh-tai', {
       numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [2, 2], channelCount: 2, channelCountMode: 'explicit',
@@ -99,12 +99,12 @@ class May8D {
     });
     this.loi.port.onmessage = e => { this.tin = e.data; };
     this.input = this.loi;
-    this.dau = [0, 1].map(() => { const c = ctx.createConvolver(), g = ctx.createGain(); c.normalize = false; this.loi.connect(c, 1); c.connect(g).connect(this.volume); return { c, g }; });
+    this.dau = [0, 1].map(() => { const c = ctx.createConvolver(), g = ctx.createGain(); c.normalize = false; this.loi.connect(c, 1); c.connect(g).connect(this.ghi); return { c, g }; });
     this.dau[0].c.buffer = vang; this.dau[1].g.gain.value = 0; this.dangDung = 0;
     const chan = new AudioWorkletNode(ctx, 'quanh-tai-chan', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
     this.volume.gain.value = cd.volume ** 2;
     this.chan = chan; this.loa = ctx.createGain();
-    this.loi.connect(this.volume, 0); this.volume.connect(chan).connect(this.loa).connect(ctx.destination);
+    this.loi.connect(this.ghi, 0); this.volume.connect(chan).connect(this.loa).connect(ctx.destination);
   }
 
   // Từ cài đặt của giao diện sang tham số của lõi

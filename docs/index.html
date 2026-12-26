@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Quanh tai</title>
-<meta name="ban" content="2.17.0">
+<meta name="ban" content="2.18.0">
 <meta name="claude:search" content="Trình nghe nhạc 8D bằng tiếng Việt. Người nghe thêm file nhạc của mình, đeo tai nghe và nghe tiếng bay vòng quanh đầu. Màn hình tím mận vẽ một cái đầu đeo tai nghe nhìn từ trên xuống, chấm tròn là nơi tiếng đang phát và có thể kéo đi. Có thể cho giọng hát và nhạc nền bay riêng, trộn tiếng mưa, quán cà phê, quạt, ve kêu để ngủ hoặc học bài, tập hát (giảm giọng ca sĩ, đổi tông, lặp đoạn), nghe chung với bạn bè qua mã phòng, nghe YouTube trên điện thoại nhờ máy tính, chơi bịt mắt bắt muỗi. Còn gọi là 8D audio player, spatial audio, binaural music player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#43163f">
@@ -62,6 +62,9 @@
   <symbol id="i-san" viewBox="0 0 24 24"><path class="net" d="M3.500 4h17M7 4l3.500 11M17 4l-3.500 11M3.500 19.500c2.500-1.700 14.500-1.700 17 0"/><circle cx="12" cy="10.500" r="1.900"/><path d="M9.700 18.200c0-2.900.7-4.800 2.300-4.800s2.300 1.900 2.300 4.800z"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path class="net" d="M4 6.500A2.500 2.500 0 0 1 6.500 4h11A2.500 2.500 0 0 1 20 6.500v7a2.500 2.500 0 0 1-2.500 2.500H11l-4.500 4v-4A2.500 2.500 0 0 1 4 13.500z"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect class="net" x="9" y="3" width="6" height="11" rx="3"/><path class="net" d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="i-tra" viewBox="0 0 24 24"><path class="net" d="M9.500 5.500 4 11l5.500 5.500M4.500 11H14a6 6 0 0 1 6 6v1.500"/></symbol>
+  <symbol id="i-hoa" viewBox="0 0 24 24"><path class="net" d="M12 12.500V21M12 18c-3.200 0-4.800-1.500-5-3.800M12 16.500c2.700 0 4-1.200 4.200-3.200M12 12.500c-2.600 0-4.300-1.700-4.300-4.300V3.800L10 5.700 12 3l2 2.700 2.300-1.900v4.400c0 2.600-1.700 4.300-4.300 4.300z"/></symbol>
+  <symbol id="i-den" viewBox="0 0 24 24"><path class="net" d="M8.500 9.500h7v10a1.500 1.500 0 0 1-1.500 1.500h-4a1.500 1.500 0 0 1-1.500-1.500zM12 3v2.500M5.500 5l1.700 1.900M18.500 5l-1.700 1.900"/><circle cx="12" cy="13" r="1.400"/></symbol>
   <symbol id="i-micTat" viewBox="0 0 24 24"><path class="net" d="M9 9.500V11a3 3 0 0 0 4.800 2.400M15 11V6a3 3 0 0 0-5.700-1.300M5.500 11.500a6.500 6.500 0 0 0 10.300 5.300M18.500 11.500c0 1-.2 1.900-.6 2.700M12 18v3M4 4l16 16"/></symbol>
   <symbol id="i-gui" viewBox="0 0 24 24"><path class="net" d="M12 19.500V5M5.500 11 12 4.500 18.500 11"/></symbol>
   <symbol id="i-cot" viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="4" class="net"/><path d="M14.500 4.500v15" class="net"/><path class="net mui" d="m7.700 9.500 2.500 2.500-2.500 2.500"/></symbol>
@@ -230,20 +233,55 @@
       <div id="phanChat" data-phan="chat" hidden>
         <p id="chatTrong">Chưa có tin nào. Nhắn một câu chào cả phòng nhé.</p>
         <ul id="chatDs" aria-live="polite" aria-label="Tin nhắn trong phòng" tabindex="0"></ul>
+        <div id="chatTra" hidden><p id="chatTraChu"></p><button type="button" id="chatTraBo" class="tron-nut" title="Thôi trả lời" aria-label="Thôi trả lời"><svg aria-hidden="true"><use href="#i-bo"/></svg></button></div>
         <form id="chatGo" class="chat-go"><input id="chatO" class="o" placeholder="Nhắn cho cả phòng" aria-label="Nhắn cho cả phòng" autocomplete="off" enterkeyhint="send"><button class="tron-nut" title="Gửi" aria-label="Gửi"><svg aria-hidden="true"><use href="#i-gui"/></svg></button></form>
       </div>
       <div class="khoi phan" data-phan="bai" hidden>
         <p id="baiChu"></p>
         <button id="chungNguon" class="chinh" hidden>Mở nhạc cho cả phòng</button>
         <ul id="xinDs"></ul>
+        <div id="phieuKhung" class="khoi vui-o" hidden>
+          <div class="hai-dau"><span class="co-hoi"><h3>Bỏ phiếu bài kế</h3><button class="hoi" data-hoi="phieu"></button></span><button id="phieuBat" class="cong-tac" role="switch" aria-checked="false" aria-label="Bỏ phiếu bài kế"><span class="ray"></span></button></div>
+          <div id="phieuTrong" class="khoi" hidden><p id="phieuChu"></p><ul id="phieuDs"></ul></div>
+          <div class="hang"><button id="phieuDe" class="phu">Đề xuất một bài</button><button id="phieuChot" class="chu">Phát bài nhiều phiếu nhất</button></div>
+        </div>
+        <div id="djKhung" class="khoi vui-o" hidden>
+          <div class="hai-dau"><span class="co-hoi"><h3>Lần lượt làm DJ</h3><button class="hoi" data-hoi="dj"></button></span><button id="djBat" class="cong-tac" role="switch" aria-checked="false" aria-label="Lần lượt làm DJ"><span class="ray"></span></button></div>
+          <div id="djNua" class="khoi" hidden><p id="djChu" role="status"></p><div class="hang"><button id="djChon" class="chinh">Chọn bài</button><button id="djKeNut" class="phu"></button></div></div>
+        </div>
         <div id="khachVui" class="khoi"><button id="xinMo" class="phu">Xin bài</button></div>
         <button id="choXin" class="cong-tac" role="switch" aria-checked="true"><span class="ray"></span>Bạn bè thấy danh sách và xin bài được</button>
         <button id="choChon" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span>Bạn bè tự mở bài của họ được</button>
       </div>
-      <div class="khoi phan" data-phan="phong" hidden>
-        <button id="choHat" class="cong-tac" role="switch" aria-checked="true"><span class="ray"></span>Bạn bè lên sân khấu hát được</button>
+      <div class="khoi phan" data-phan="vui" hidden>
+        <div class="khoi vui-o">
+          <span class="co-hoi"><h3>Hàng chờ lên hát</h3><button class="hoi" data-hoi="cho"></button></span>
+          <p id="choTrong">Chưa ai ghi tên. Ghi trước thì hát trước.</p>
+          <ol id="choDs"></ol>
+          <div class="hang"><button id="choLen" class="chinh" hidden>Lên sân khấu</button><button id="choGhi" class="phu">Ghi tên lên hát</button><button id="choGoi" class="chu" hidden>Gọi người kế</button></div>
+        </div>
+        <div id="thiKhung" class="khoi vui-o">
+          <h3>Thi hát</h3>
+          <p id="thiChu"></p><div id="thiSao" class="sao-dong" hidden></div>
+          <ol id="thiDs"></ol>
+          <div class="hang"><button id="thiCup" class="chinh" hidden>Trao cúp</button><button id="thiBat" class="phu">Mở cuộc thi hát</button></div>
+        </div>
+        <div class="khoi vui-o">
+          <span class="co-hoi"><h3>Trò chơi</h3><button class="hoi" data-hoi="tro"></button></span>
+          <button id="troVao" class="chinh" hidden>Vào trò đang chơi</button>
+          <div id="troDs"><button id="troDoan" class="phu">Đoán tên bài</button><button id="troTiep" class="phu">Hát tiếp lời</button><button id="troQuay" class="phu">Vòng quay</button></div>
+          <p id="troChu"></p>
+        </div>
       </div>
+      <div class="khoi phan" data-phan="phong" hidden>
+        <button id="nvNut" class="phu">Nhân vật của bạn</button>
+        <div class="khoi vui-o"><h3 id="canhTua">Sân khấu của phòng</h3><div id="canhDs" role="radiogroup" aria-labelledby="canhTua"></div></div>
+        <button id="choHat" class="cong-tac" role="switch" aria-checked="true"><span class="ray"></span>Bạn bè lên sân khấu hát được</button>
+        <button id="giuMa" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span>Giữ mã này cho lần sau</button>
+      </div>
+      <button id="moQuen" class="chinh" hidden></button>
       <button id="taoPhong" class="chinh">Tạo phòng mới</button>
+      <div id="quenKhung" hidden><p>Phòng quen</p><ul id="quenDs"></ul></div>
       <div class="hang" id="chungVao"><label for="nhapPhong" class="ca-hang">Có mã phòng rồi thì nhập vào đây</label><label class="o o-ma">KT-<input id="nhapPhong" aria-label="Mã phòng, 8 ký tự sau chữ KT-" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button id="vaoPhong" class="phu">Vào phòng</button></div>
       <button id="vaoMoi" class="chinh" hidden>Vào phòng</button>
       <button id="roiPhong" class="phu" hidden></button>
@@ -316,6 +354,7 @@
       <div class="nhom">
         <div class="dong"><span class="co-hoi"><label for="hoaRoi">Hoa, tuyết rơi</label><button class="hoi" data-hoi="roi"></button></span><button type="button" id="hoaRoi" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
         <div class="dong"><span class="co-hoi"><label for="canhCai">Khung nhạc</label></span><select id="canhCai"><option value="san">Sân khấu</option><option value="dau">Tiếng bay quanh đầu</option></select></div>
+        <div class="dong"><span class="co-hoi"><label for="sanCai">Kiểu sân khấu</label></span><select id="sanCai"></select></div>
         <div class="dong"><span class="co-hoi"><label for="nguoiCai">Người hát trên sân khấu</label></span><select id="nguoiCai"><option value="tu">Đổi theo bài</option><option value="nu">Nữ</option><option value="nam">Nam</option></select></div>
         <div class="dong"><span class="co-hoi"><label for="loiCai">Hiện lời dưới hình</label></span><button type="button" id="loiCai" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
         <div class="dong"><span class="co-hoi"><label for="timLoiCai">Tự tìm lời</label><button class="hoi" data-hoi="loi"></button></span><button type="button" id="timLoiCai" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
@@ -397,6 +436,26 @@
   <div id="nguonWeb" class="khoi" hidden><label for="nwO" id="nwChu"></label><div class="hang"><input id="nwO" class="o" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="nwMo" class="chinh">Mở</button></div><button type="button" id="nwLui" class="chu">Quay lại các lựa chọn</button></div>
 </form></dialog>
 <button id="veLai" hidden><span class="o-hinh"></span><b></b></button>
+<dialog id="hopBai" aria-labelledby="baiTua"><form method="dialog">
+  <div class="dau"><h2 id="baiTua"></h2><button class="chu">Đóng</button></div>
+  <input id="baiTim" class="o" type="search" placeholder="Tìm hoặc gõ tên bài" aria-label="Tìm hoặc gõ tên bài" autocomplete="off">
+  <ul id="baiDs"></ul>
+</form></dialog>
+<dialog id="hopTro" aria-labelledby="troTua">
+  <div class="dau"><h2 id="troTua"></h2><form method="dialog"><button class="tron-nut" aria-label="Đóng"><svg aria-hidden="true"><use href="#i-bo"/></svg></button></form></div>
+  <div id="troThan"></div>
+</dialog>
+<dialog id="hopCup" aria-labelledby="cupTen">
+  <canvas id="cupNen" aria-hidden="true"></canvas>
+  <div class="cup-duoi"><div><h2 id="cupTen"></h2><p id="cupChu" class="an-o"></p></div><form method="dialog"><button class="chinh">Đóng</button></form></div>
+</dialog>
+<dialog id="hopNv" aria-labelledby="nvTua"><form method="dialog">
+  <h2 id="nvTua">Nhân vật của bạn</h2>
+  <canvas id="nvHinh" role="img" aria-label="Hình nhân vật của bạn trên sân khấu"></canvas>
+  <div id="nvChon"></div>
+  <div class="hang"><button class="chinh" value="co">Dùng nhân vật này</button><button type="button" id="nvBoc" class="phu">Bốc ngẫu nhiên</button><button class="chu" value="">Thôi</button></div>
+</form></dialog>
+<div id="vuiNoi" role="status" hidden></div>
 <dialog id="hopNguoi" class="tam" aria-labelledby="nguoiTua"><form method="dialog">
   <div class="dau"><h2 id="nguoiTua"></h2><button class="tron-nut" aria-label="Đóng"><svg aria-hidden="true"><use href="#i-bo"/></svg></button></div>
   <ul id="nguoiDs"></ul>
@@ -420,12 +479,15 @@
     <p id="kDiem" hidden><span id="kKhen" role="status"></span><b id="kDiemSo">0</b><small>điểm</small></p>
     <button id="kDong" class="tron-nut" title="Thoát karaoke" aria-label="Thoát karaoke"><svg aria-hidden="true"><use href="#i-bo"/></svg></button></div>
   <div id="kSan">
+    <p id="kCaTen" hidden><span id="kCa1"></span><span id="kCa2"></span></p>
     <p id="kDem" aria-hidden="true"><i></i><i></i><i></i><span id="kDemChu"></span></p>
     <p id="kA" class="k-cau"></p><p id="kB" class="k-cau"></p>
     <div id="kBao" hidden><p id="kBaoChu" role="status"></p><button id="kMoLoi" class="phu"></button></div>
   </div>
   <div id="kKq" hidden><b id="kKqSo"></b><p id="kKqLoi" role="status"></p><p id="kKqChu"></p>
     <div id="kKqYeu"><p>Câu nên tập lại, bấm để hát lại câu đó:</p><div id="kKqCau"></div></div>
+    <div id="kSao" class="sao-dong" hidden></div>
+    <div class="hang" id="kThu" hidden><button id="kLuu" class="phu">Lưu bài vừa hát</button><button id="kNgheLai" class="phu">Nghe lại</button></div>
     <div class="hang" id="kKqNut"><button id="kLai" class="chinh">Hát lại</button><button id="kKe" class="phu">Bài kế tiếp</button></div></div>
   <ul id="kChatDs" aria-hidden="true" hidden></ul>
   <div class="k-duoi">
@@ -436,6 +498,7 @@
     <div id="kChinh"><label for="kGiong">Giọng ca sĩ</label><input id="kGiong" type="range" min="0" max="100" step="5"><output id="kGiongO" for="kGiong"></output>
       <span id="kTongKhung" role="group" aria-label="Tông"><button id="kHa" class="tron-nut" title="Hạ tông" aria-label="Hạ tông">−</button><span class="k-tong">Tông <b id="kTong" aria-live="polite"></b></span><button id="kNang" class="tron-nut" title="Nâng tông" aria-label="Nâng tông">+</button></span></div>
     <p id="kThang" hidden>Nghe thẳng trên điện thoại thì không bớt được giọng ca sĩ. Nối với máy tính để bớt giọng, đổi tông.</p>
+    <div id="kHat"><label id="kHieuO" hidden>Hiệu ứng giọng <select id="kHieu"></select></label><button type="button" id="kRu" class="phu" hidden></button><div id="kQua" role="group" aria-label="Tặng ca sĩ" hidden><button type="button" class="phu" data-qua="hoa"><svg aria-hidden="true"><use href="#i-hoa"/></svg>Tặng hoa</button><button type="button" class="phu nut-den" data-qua="den" aria-pressed="false"><svg aria-hidden="true"><use href="#i-den"/></svg>Bật đèn</button></div></div>
     <div id="kPhongO" hidden><form id="kChatGo" class="chat-go"><input id="kChatO" class="o" placeholder="Nhắn cho cả phòng" aria-label="Nhắn cho cả phòng" autocomplete="off" enterkeyhint="send"><button class="tron-nut" title="Gửi" aria-label="Gửi"><svg aria-hidden="true"><use href="#i-gui"/></svg></button></form><div id="kCx" class="cam-xuc" role="group" aria-label="Thả biểu cảm"></div></div>
   </div>
 </dialog>
@@ -501,9 +564,12 @@
 <script src="nguon-nghe.js"></script>
 <script src="dieu-huong.js"></script>
 <script src="anh-bai.js"></script>
+<script src="nhan-vat.js"></script>
 <script src="san-khau.js"></script>
+<script src="giong-hat.js"></script>
 <script src="tieng-phong.js"></script>
 <script src="phong-chat.js"></script>
+<script src="phong-vui.js"></script>
 <script src="nghe-chung.js"></script>
 <script src="ma-vuong.js"></script>
 <script src="spotify-ds.js"></script>

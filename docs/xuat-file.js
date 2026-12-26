@@ -79,5 +79,5 @@ function cheXuat(qt) {
   qt.app?.khiDaLuu?.(({ ten, duoc }) => document.getElementById('hopCai').open ? qt.caiDat.bao(duoc ? T`Đã lưu ${ten}.` : T('Chưa lưu được file. Xem ổ đĩa còn chỗ trống không rồi thử lại.')) : duoc ? bao(T`Đã lưu ${ten}.`, T('Mở thư mục'), () => qt.app.moChoLuu(), 12000) : bao(T('Chưa lưu được file. Xem ổ đĩa còn chỗ trống không rồi thử lại.')));
   $('luuThoi').onclick = () => { viec?.huy(); viec = null; $('luuDang').hidden = true; };
   addEventListener('beforeunload', e => { if (viec) e.preventDefault(); });
-  return { lam, moi(b) { if (!b.blob) return bao(T('Bài này chưa sẵn sàng, thử lại sau vài giây.')); return lam(b, { ...qt.banDung(b), dai: b.dai, chu: T('File sẽ có cách bay, không gian và âm sắc như đang chỉnh. Đeo tai nghe mở ở máy nào cũng nghe được 8D.') }); } };
+  return { lam, dua, tenFile, moi(b) { if (!b.blob) return bao(T('Bài này chưa sẵn sàng, thử lại sau vài giây.')); return lam(b, { ...qt.banDung(b), dai: b.dai, chu: T('File sẽ có cách bay, không gian và âm sắc như đang chỉnh. Đeo tai nghe mở ở máy nào cũng nghe được 8D.') }); } };
 }

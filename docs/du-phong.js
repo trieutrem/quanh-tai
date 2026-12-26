@@ -133,7 +133,7 @@ class MayDuPhong {
     const chan = ctx.createDynamicsCompressor();  // chặn đỉnh để khỏi vỡ tiếng
     chan.threshold.value = -4; chan.knee.value = 3; chan.ratio.value = 20;
     chan.attack.value = .002; chan.release.value = .12;
-    noi(this.tong, this.volume, chan, g(.8), ctx.destination);
+    this.ghi = this.tong; noi(this.tong, this.volume, chan, g(.8), ctx.destination);
 
     // ---- Đầu đo cho phần hình ----
     const do_ = (n, size) => { const a = ctx.createAnalyser(); a.fftSize = size; n.connect(a); return a; };

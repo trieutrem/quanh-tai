@@ -62,7 +62,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
     else if (s === 0) { if (x.dangMo) return; x.chay = false; ve(); return x.phong ? undefined : hetBai(); }
     ve();
   }
-  const CHUA = t => !t || /^(Đang mở bài|Bài trên YouTube)$/.test(t), moiX = (b, them) => ({ id: b.id, goc: b.id, ten: b.ten || T('Đang mở bài'), caSi: b.kenh || 'YouTube', chay: true, dangMo: true, luc: 0, dai: 0, moc: performance.now(), tin: null, thang: true, cuaDs: false, ...them });
+  const CHUA = t => !t || /^(Đang mở bài|Bài trên YouTube)$/.test(t), moiX = (b, them) => ({ id: b.id, goc: b.id, ten: b.ten || T('Đang mở bài'), caSi: b.kenh || 'YouTube', anh: biaSp(b.anh), chay: true, dangMo: true, luc: 0, dai: 0, moc: performance.now(), tin: null, thang: true, cuaDs: false, ...them });
   const moNgoai = id => window.open(`https://www.youtube.com/watch?v=${id}`, '_blank', 'noopener');
   function loi(ma) {
     if (choCue) return choCue('hong'); if (!x) return;
@@ -411,8 +411,8 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   return {
     duoc, mo, phat, thoi() { dungNhung(); thoi(); }, lam, tua, moLink, veDs, ve, luc, xa: cua, dangMo: () => !!che, toMan: () => che === 'to', nho: (b, l) => sangMay.tiep(b, l), quaMay: () => !!x && (x.chay || x.dangMo) && !document.hidden && sangMay.tiep(x, luc()), dong() { if (che) $('thTat').click(); }, datVolume(v) { pl?.setVolume?.(Math.round(v * 100)); },
     // Đang nghe bài gì, để chủ phòng nghe chung báo cho bạn bè
-    ngoai: () => x ? { loai: 'yt', id: x.id, ten: CHUA(x.ten) ? '' : x.ten, caSi: x.caSi, chay: x.chay && !x.dangMo, luc: luc(), dai: x.dai } : nh?.bai ? { loai: nh.loai, id: nh.bai.uri, link: nh.bai.link, ten: nh.bai.ten, caSi: nh.bai.caSi, anh: nh.bai.anh, chay: nh.chay && !nh.dangMo, luc: luc(), dai: nh.dai } : null,
-    theoPhong(m, l) { m.loai === 'yt' ? phat({ id: m.id, ten: m.ten, kenh: m.caSi }, null, false, false, { phong: true, luc: l }) : moNhung({ uri: m.id, link: m.link, ten: m.ten || NHA[m.loai].ten, loai: m.caSi || NHA[m.loai].ten, anh: m.anh }, { phong: true }); },
+    ngoai: () => x ? { loai: 'yt', id: x.id, ten: CHUA(x.ten) ? '' : x.ten, caSi: x.caSi, anh: x.anh || '', chay: x.chay && !x.dangMo, luc: luc(), dai: x.dai } : nh?.bai ? { loai: nh.loai, id: nh.bai.uri, link: nh.bai.link, ten: nh.bai.ten, caSi: nh.bai.caSi, anh: nh.bai.anh, chay: nh.chay && !nh.dangMo, luc: luc(), dai: nh.dai } : null,
+    theoPhong(m, l) { m.loai === 'yt' ? phat({ id: m.id, ten: m.ten, kenh: m.caSi, anh: m.anh }, null, false, false, { phong: true, luc: l }) : moNhung({ uri: m.id, link: m.link, ten: m.ten || NHA[m.loai].ten, loai: m.caSi || NHA[m.loai].ten, anh: m.anh }, { phong: true }); },
     viPhong: () => x?.phong || nh?.phong ? { dangMo: cua().dangMo, chay: cua().chay, luc: luc(), dai: cua().dai, nguong: x ? .8 : 1.2 } : null,
     ke(b) { if (!x || x.cuaDs) return false; const i = hang.findIndex(c => c.id === x.id); hang = [...hang.slice(0, i + 1), b, ...hang.slice(i + 1)]; return true; },      // chủ phòng nhận lời xin: xếp ngay sau bài này
   };

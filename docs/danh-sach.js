@@ -73,9 +73,9 @@ function cheDanhSach(qt) {
 
   // ---- Bài YouTube: chỉ ghi mã video với tên bài, tới lúc nghe mới mở trên mạng ----
   const giay = d => typeof d === 'number' ? d : String(d || '').split(':').reduce((s, v) => s * 60 + (+v || 0), 0), timYt = id => qt.ds.find(b => b.yt === id);
-  const taoYt = t => ({ id: `yt-${t.id}`, ten: t.ten || T('Bài trên YouTube'), caSi: t.kenh || '', dai: giay(t.dai), yt: t.id });
+  const taoYt = t => ({ id: `yt-${t.id}`, ten: t.ten || T('Bài trên YouTube'), caSi: t.kenh || '', dai: giay(t.dai), yt: t.id, ...(biaSp(t.anh) && { anh: biaSp(t.anh) }) });
   async function catYt(t) {
-    const cu = timYt(t.id); if (cu) return cu;
+    const cu = timYt(t.id); if (cu) { if (biaSp(t.anh) && !cu.anh) { cu.anh = biaSp(t.anh); kho.ghi(cu).catch(() => {}); } return cu; }
     const b = { ...taoYt(t), stt: Math.max(0, ...qt.ds.map(x => x.stt)) + 1 }, v = qt.ds.indexOf(BAI_MAU);
     v === qt.ds.length - 1 && v >= 0 ? qt.ds.splice(v, 0, b) : qt.ds.push(b);
     await kho.ghi(b).catch(() => bao(T('Đã thêm, nhưng máy không cho lưu. Lần sau mở lại bạn cần thêm lại bài này.'))); ve(); return b;
@@ -102,15 +102,15 @@ function cheDanhSach(qt) {
     qt.veChe('nhac'); veSp(T('Đang mở danh sách trên Spotify.')); if ($('spTT').getBoundingClientRect().bottom > innerHeight - 160) $('spTT').scrollIntoView({ block: 'center' });   // điện thoại: danh sách nằm dưới mép màn hình
     await qt.yt().timSp(nguon, {
       dung: () => p.dung, hong() { bao(T('Chưa đọc được danh sách này. Danh sách riêng tư thì mở Spotify trong ứng dụng, đăng nhập rồi bấm Nghe bằng Quanh tai.')); },
-      dau(ten, so) { tong = so; if (so > 1) { d = { id: maMoi(), ten: ten.slice(0, 60), bai: [] }; dsp.push(d); luu(); xemBai(d.id); ve(); } veSp(T`Đang tìm các bài trên YouTube, 0 trên ${so}.`); },
-      xem(n) { toi = Math.max(toi, n); veSp(T`Đang tìm các bài trên YouTube, ${toi} trên ${tong}.`); },
+      dau(ten, so) { tong = so; if (so > 1) { d = { id: maMoi(), ten: ten.slice(0, 60), bai: [] }; dsp.push(d); luu(); xemBai(d.id); ve(); } veSp(T`Đang tìm bài để phát, 0 trên ${so}.`); },
+      xem(n) { toi = Math.max(toi, n); veSp(T`Đang tìm bài để phát, ${toi} trên ${tong}.`); },
       nhe: () => qt.mucNhe() > 1,
       bai: (t, i) => hang = hang.then(async () => {
         const b = await catYt(t); if (!d) return phatDau(b);
         if (dsp.includes(d) && !d.bai.includes(b.id)) { thuTu.set(b.id, i); const v = d.bai.findIndex(x => thuTu.get(x) > i); d.bai.splice(v < 0 ? d.bai.length : v, 0, b.id); luu(); ve(); }   // hai bài tìm cùng lúc có thể xong lệch nhau, xếp lại đúng thứ tự gốc
         if (!i || d.bai.length > 2) phatDau(cua(d.id)[0]);
       }),
-      xong(duoc, so) { if (duoc) bao(so === 1 ? T('Đã tìm thấy bài này trên YouTube.') : T`Đã đưa về ${duoc} trên ${so} bài.${duoc < so && !p.dung ? T(' Mấy bài còn lại không thấy bản nào khớp.') : ''}`); else if (!p.dung) bao(T('Không tìm thấy bài nào khớp trên YouTube.')); },
+      xong(duoc, so) { if (duoc) so > 1 && bao(T`Đã đưa về ${duoc} trên ${so} bài.${duoc < so && !p.dung ? T(' Mấy bài còn lại không thấy bản nào khớp.') : ''}`); else if (!p.dung) bao(T('Không tìm thấy bài nào khớp trên YouTube.')); },
     });
     await hang; sp = null; veSp(''); if (d) d.bai.length ? phatDau(cua(d.id)[0]) : (dsp = dsp.filter(x => x !== d), xem === d.id && (xem = ''), luu(), ve());
   }

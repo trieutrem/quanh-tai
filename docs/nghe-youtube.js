@@ -237,7 +237,7 @@ function ytMayTinh(qt) {
         const khoa = `${t.ten}|${t.caSi}`; if (baiWeb.khoa !== khoa) { const n = baiWeb = { khoa, b: null }; app.timYt(`${t.ten} ${t.caSi}`.slice(0, 120)).then(ds => { n.b = chonBan(ds || [], { ten: t.ten, caSi: t.caSi, dai: t.dai || 0 }); }).catch(() => {}); }
         return baiWeb.b ? { loai: 'yt', id: baiWeb.b.id, ten: t.ten, caSi: t.caSi, chay: t.chay, luc: qt.lucBai(), dai: t.dai } : null;
       }
-      return /^[\w-]{11}$/.test(t?.id || '') ? { loai: 'yt', id: t.id, ten: t.ten, caSi: t.caSi, chay: t.chay && t.luc > 0, luc: qt.lucBai(), dai: t.dai } : null;
+      return /^[\w-]{11}$/.test(t?.id || '') ? { loai: 'yt', id: t.id, ten: t.ten, caSi: t.caSi, anh: qt.dang?.yt === t.id ? biaSp(qt.dang.anh) : '', chay: t.chay && t.luc > 0, luc: qt.lucBai(), dai: t.dai } : null;
     },
     // Mục Nghe trên điện thoại trong bảng Nghe từ: bật phần này lên rồi hiện mã
     choDt() { qt.veChe('yt'); qt.truot.moCot(); $('ytMay').open = true; cd.ytBat ? ve() : bat(true); $('ytMay').scrollIntoView({ block: 'start' }); },
@@ -283,7 +283,7 @@ function ytDienThoai(qt) {
   const nhoMaySp = (nguon, khi) => new Promise(ok => {
     if (!noi?.mo || !noi.man) { qt.bao(noi?.mo ? T('Ứng dụng trên máy tính là bản cũ. Trên máy tính, bấm Cập nhật để lên bản 2.7 rồi thử lại.') : T('Chưa nối được với máy tính.')); return ok(); }
     const n = Date.now() + ++spLan, p = noi, hen = setInterval(() => { if (noi !== p) xong(() => khi.hong()); else if (khi.dung()) { p.day.gui({ k: 'sp', n, dung: 1 }); xong(() => khi.xong(0, 0)); } }, 400), xong = f => { clearInterval(hen); spCho = null; f(); ok(); };
-    spCho = t => { if (t.n !== n) return; if (t.hong) xong(() => khi.hong()); else if (t.tong && !t.xong) khi.dau(String(t.ten || 'Spotify'), t.tong); else if (t.xem) khi.xem(t.xem); else if (t.bai && /^[\w-]{11}$/.test(t.bai.id)) khi.bai(t.bai, t.i | 0); else if (t.xong) xong(() => khi.xong(t.duoc, t.tong)); };
+    spCho = t => { if (t.n !== n) return; if (t.hong) xong(() => khi.hong()); else if (t.tong && !t.xong) khi.dau(String(t.ten || 'Spotify'), t.tong); else if (t.xem) khi.xem(t.xem); else if (t.bai && /^[\w-]{11}$/.test(t.bai.id)) khi.bai({ ...t.bai, anh: biaSp(t.bai.anh) }, t.i | 0); else if (t.xong) xong(() => khi.xong(t.duoc, t.tong)); };
     p.day.gui({ k: 'sp', n, link: nguon.link });
   });
   // ---- Trang YouTube hiện ngay trên điện thoại ----
@@ -390,7 +390,7 @@ function ytDienThoai(qt) {
   function phat(b, tuThich = false, cuaDs = false, o = {}) {
     if (!b) return; if (qt.khach() && !o.phong) return b.id ? qt.chung().xinYt(b) : qt.bao(T('Đang nghe chung thì xin từng bài thôi, chưa xin cả danh sách được.'));
     thang.thoi(); muonMo = false; dongMan(false); moLoa(); qt.dh.datLui(null); qt.dungMayNay(); if (!cuaDs) qt.boTheo();   // đã chọn bài thì thôi tự mở trang YouTube
-    xa = { id: b.id, goc: b.id, tuThich, cuaDs, dsId: b.ds, ten: b.ten || T('Đang mở bài'), caSi: b.kenh || 'YouTube', chay: true, dangMo: true, luc: 0, dai: 0, moc: performance.now(), tin: null, phong: !!o.phong, tuLuc: o.luc > 3 ? o.luc : 0 };
+    xa = { id: b.id, goc: b.id, tuThich, cuaDs, dsId: b.ds, ten: b.ten || T('Đang mở bài'), caSi: b.kenh || 'YouTube', anh: biaSp(b.anh), chay: true, dangMo: true, luc: 0, dai: 0, moc: performance.now(), tin: null, phong: !!o.phong, tuLuc: o.luc > 3 ? o.luc : 0 };
     if (noi?.mo) { guiCd(); noi.day.gui({ k: 'phat', id: b.id, ds: b.ds || '', theo: tuThich || cuaDs || o.phong ? { ten: b.ten, caSi: b.kenh || '' } : undefined }); }
     else { xa.nho = b; if (cd.ytNoi) ket(cd.ytNoi); }
     clearTimeout(henCho);
@@ -429,7 +429,7 @@ function ytDienThoai(qt) {
   // ---- Nghe theo chủ phòng: đang nối máy tính thì bài YouTube đi qua máy tính, có 8D và khóa máy vẫn nghe. Còn lại thì mở bằng khung phát ở đây ----
   let tp = null;
   const phong = {
-    mo(m, l) { tp = { khoa: m.loai + m.id, may: m.loai === 'yt' && !!noi?.mo }; tp.may ? phat({ id: m.id, ten: m.ten, kenh: m.caSi }, false, false, { phong: true, luc: l }) : thang.duoc && thang.theoPhong(m, l); },
+    mo(m, l) { tp = { khoa: m.loai + m.id, may: m.loai === 'yt' && !!noi?.mo }; tp.may ? phat({ id: m.id, ten: m.ten, kenh: m.caSi, anh: m.anh }, false, false, { phong: true, luc: l }) : thang.duoc && thang.theoPhong(m, l); },
     xem() { if (!tp) return null; const v = tp.may ? xa?.phong && { dangMo: xa.dangMo, chay: xa.chay, luc: luc(), dai: xa.dai, nguong: 2 } : thang.viPhong(); return v ? { khoa: tp.khoa, ...v } : null; },
     lam: v => tp?.may ? lam(v) : thang.lam(v), tua: s => tp?.may ? tua(s) : thang.tua(s), dong() { if (!tp) return; tp = null; thang.thoi(); thoi(); },
   };
@@ -460,14 +460,14 @@ function ytDienThoai(qt) {
   return {
     vao() { if (cd.ytNoi && !noi) ket(cd.ytNoi); ve(); }, roi() { muonMo = false; },
     phong, moYt, moThang, moLink: thang.duoc && (s => thang.moLink(s)), veThang: () => thang.ve(), may: () => noi?.mo ? 'noi' : cd.ytNoi ? 'ghep' : '',
-    ngoai: () => thang.ngoai() || (xa?.id ? { loai: 'yt', id: xa.id, ten: /^(Đang mở bài|Bài trên YouTube)$/.test(xa.ten) ? '' : xa.ten, caSi: xa.caSi, chay: xa.chay && !xa.dangMo, luc: luc(), dai: xa.dai } : null),
+    ngoai: () => thang.ngoai() || (xa?.id ? { loai: 'yt', id: xa.id, ten: /^(Đang mở bài|Bài trên YouTube)$/.test(xa.ten) ? '' : xa.ten, caSi: xa.caSi, anh: xa.anh || '', chay: xa.chay && !xa.dangMo, luc: luc(), dai: xa.dai } : null),
     ke(b) { if (thang.ke({ id: b.yt, ten: b.ten, kenh: b.caSi })) return true; if (!thang.xa() && xa) xa.cuaDs = true; return false; },
     docLink() {
       const q = new URLSearchParams(location.search), chia = [q.get('url'), q.get('text')].find(s => /https?:\/\//.test(s || ''));      // Android: bấm Chia sẻ ở YouTube, Spotify rồi chọn Quanh tai
       if (chia && thang.duoc) { history.replaceState(null, '', location.pathname); setTimeout(() => thang.moLink(chia)); return true; }
       const m = /^#yt=/.test(location.hash) && MA.doc(location.hash); if (!m || !duoc) return false; history.replaceState(null, '', location.pathname + location.search); $('ytNhap').value = m.slice(3); if (cd.ytNoi && cd.ytNoi !== m) { cd.ytNoi = ''; qt.luu(); } return true; },
     // Bài YouTube trong danh sách phát (ung-dung.js)
-    san: () => thang.duoc || duoc && quaMay(), phatDs(b) { const y = { id: b.yt, ten: b.ten, kenh: b.caSi }; quaMay() ? phat(y, false, true) : thang.phat(y, null, true); }, veDs: () => bang.veDs(),
+    san: () => thang.duoc || duoc && quaMay(), phatDs(b) { const y = { id: b.yt, ten: b.ten, kenh: b.caSi, anh: biaSp(b.anh) }; quaMay() ? phat(y, false, true) : thang.phat(y, null, true); }, veDs: () => bang.veDs(),
     bang, timSp: nhoMaySp, xa: () => thang.xa() || xa, thoi() { thang.thoi(); thoi(); }, lam: v => thang.xa() ? thang.lam(v) : lam(v), tua: s => thang.xa() ? thang.tua(s) : tua(s), datVolume(v) { loa.volume = v * v; thang.datVolume(v); }, luc,
   };
 }

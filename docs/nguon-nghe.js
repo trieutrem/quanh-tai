@@ -19,8 +19,8 @@ function cheNguon(qt) {
   // Ghi thẳng cách nghe nào khóa máy vẫn chạy, để người nghe biết trước khi chọn
   const cacNguon = () => {
     if (app) return [
-      ...qt.dh.coWeb && !qt.dh.web ? [[hinhTrang(qt.dh.ten), T`Trở lại ${qt.dh.ten || T('trang nhạc')}`, T('Trang này đang mở'), () => app.hienWeb()]] : [], ...qt.dh.coWeb ? [['dung', T`Đóng ${qt.dh.ten || T('trang nhạc')}`, T('Nhạc ở trang này cũng dừng'), () => qt.tab ? qt.ngungTab() : app.dongWeb()]] : [],
-      ['yt', 'YouTube', T('8D, không quảng cáo'), () => app.chonWeb(0)], ['yt', 'YouTube Music', T('8D, không quảng cáo'), () => app.chonWeb(1)], ['sp', 'Spotify', T('Nghe 8D, lấy được cả danh sách'), () => app.chonWeb(2)],
+      ...qt.dh.coWeb && !qt.dh.web ? [[hinhTrang(qt.dh.ten), T`Trở lại ${qt.dh.ten || T('trang nhạc')}`, T('Trang này đang mở'), () => app.hienWeb()]] : [], ...qt.dh.coWeb ? [['dung', T`Đóng ${qt.dh.ten || T('trang nhạc')}`, T('Nhạc ở trang này cũng dừng'), () => { app.dongSp?.(); qt.tab ? qt.ngungTab() : app.dongWeb(); }]] : [],
+      ['yt', 'YouTube', T('8D, không quảng cáo'), () => app.chonWeb(0)], ['yt', 'YouTube Music', T('8D, không quảng cáo'), () => app.chonWeb(1)], ['sp', 'Spotify', T('Bấm bài nào phát bài đó, có 8D'), () => app.chonWeb(2)],
       ['sc', 'SoundCloud', T('Nghe 8D'), () => app.chonWeb(3)], ['tab', 'Zing MP3', T('Nghe 8D'), () => app.chonWeb(4)], ['tab', 'NhacCuaTui', T('Nghe 8D'), () => app.chonWeb(5)], ['web', T('Nghe từ web'), T('Trang bất kỳ, nghe 8D'), hoiWeb], ['file', T('Nhạc trong máy'), T('Chọn file MP3, M4A, FLAC'), () => { if (qt.dh.web) qt.doiChe(qt.che); $('file').click(); }],
       ['dt', T('Nghe trên điện thoại'), T('Đủ bài, 8D, khóa máy vẫn nghe'), () => qt.yt().choDt()],
     ];

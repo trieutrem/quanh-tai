@@ -435,7 +435,7 @@ function cheNgheChung(qt) {
   const docLink = () => { moi = dungDuoc && /^#phong=/.test(location.hash) ? MA.doc(location.hash) : ''; return !!moi; };
 
   return {
-    ten: T('Nghe chung'), coNgoai: () => !!phong?.ngoai, xinYt, khachDung() { if (khach()) { phong.tamDung = true; veTin(); } }, khachTat() { const p = phong; if (khach() && p.ngoai) { p.boN = p.ngoai.loai + p.ngoai.id; setTimeout(ve); } }, cho, khach, docLink, doiDs, veTin: ve, vao: () => ve(), chuPhong: () => !!phong?.chu, xem: () => phong,
+    ten: T('Nghe chung'), coNgoai: () => !!phong?.ngoai, biaPhong: () => khach() ? biaSp(phong.ngoai?.anh) : '', xinYt, khachDung() { if (khach()) { phong.tamDung = true; veTin(); } }, khachTat() { const p = phong; if (khach() && p.ngoai) { p.boN = p.ngoai.loai + p.ngoai.id; setTimeout(ve); } }, cho, khach, docLink, doiDs, veTin: ve, vao: () => ve(), chuPhong: () => !!phong?.chu, xem: () => phong,
     doiPhat() {
       const p = phong; if (p.ngoai) { if (p.boN) return $('ngheLai').click(); if (!p.nN?.chay && !p.tamDung) return qt.bao(T('Chủ phòng đang dừng nhạc.')); p.tamDung = !p.tamDung; p.nghiCh = 0; qt.yt().phong.lam(p.tamDung ? 'dung' : 'chay'); p.nghiN = 0; return; }
       if (qt.au.paused && !p.nhip?.chay) return qt.bao(p.nhip ? T('Chủ phòng đang dừng nhạc.') : T('Chủ phòng chưa phát bài nào.')); p.tamDung = !p.tamDung && !qt.au.paused; if (p.tamDung) qt.au.pause(); else khop();

@@ -57,7 +57,7 @@ function cheCaiDat(qt) {
   $('saoLuu').onclick = () => {
     const rieng = Object.fromEntries(Object.entries(cd).filter(([k]) => !RIENG.includes(k))), th = doc('quanhtai.thang', {}), yt = qt.yt().bang.kho();
     const goi = { ungDung: 'quanh-tai', ban: document.querySelector('meta[name=ban]').content, luc: new Date().toISOString(), caiDat: rieng, danhSach: doc('quanhtai.ds', []), thich: yt.thich, qua: yt.qua, sp: mang(th.sp), sc: mang(th.sc), nen: doc('quanhtai.nen', {}), muoi: +doc('quanhtai.muoi', 0) || 0,
-      bai: nhac().filter(b => b.yt).map(({ id, ten, caSi, dai, stt, yt, loi }) => ({ id, ten, caSi, dai, stt, yt, loi })) };
+      bai: nhac().filter(b => b.yt).map(({ id, ten, caSi, dai, stt, yt, loi, anh }) => ({ id, ten, caSi, dai, stt, yt, loi, ...(biaSp(typeof anh === 'string' ? anh : '') && { anh }) })) };
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(goi, null, 1)], { type: 'application/json' })); a.download = `quanh-tai-${new Date().toLocaleDateString('sv')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     if (!app) bao(T('Đã lưu bản sao. Cất file này ở chỗ dễ nhớ nhé.'));      // ứng dụng thì còn hỏi chỗ lưu, xong mới báo
   };
@@ -68,7 +68,7 @@ function cheCaiDat(qt) {
     if (!await hoiChac(T('Khôi phục từ file này?'), T`Trong file có ${ds.length} danh sách phát, ${loc(g.thich).length} bài yêu thích và ${bai.length} bài YouTube. Trang sẽ tải lại.`, T('Khôi phục'))) return;
     // Bài YouTube đã có rồi thì dùng bài đang có, danh sách phát trong file trỏ sang đó
     const co = new Map(nhac().map(b => [b.id, b.id])), theoYt = new Map(nhac().filter(b => b.yt).map(b => [b.yt, b.id])); let stt = Math.max(0, ...nhac().map(b => b.stt || 0));
-    for (const b of bai) { if (co.has(b.id)) continue; if (theoYt.has(b.yt)) { co.set(b.id, theoYt.get(b.yt)); continue; } const id = chuoi(b.id, 60); await kho.ghi({ id, ten: chuoi(b.ten), caSi: chuoi(b.caSi), dai: +b.dai || 0, stt: ++stt, yt: b.yt, loi: b.loi ? chuoi(b.loi, 20000) : undefined }).catch(() => {}); co.set(b.id, id); theoYt.set(b.yt, id); }
+    for (const b of bai) { if (co.has(b.id)) continue; if (theoYt.has(b.yt)) { co.set(b.id, theoYt.get(b.yt)); continue; } const id = chuoi(b.id, 60); await kho.ghi({ id, ten: chuoi(b.ten), caSi: chuoi(b.caSi), dai: +b.dai || 0, stt: ++stt, yt: b.yt, loi: b.loi ? chuoi(b.loi, 20000) : undefined, ...(biaSp(b.anh) && { anh: b.anh }) }).catch(() => {}); co.set(b.id, id); theoYt.set(b.yt, id); }
     const cu = mang(doc('quanhtai.ds', [])), dsMoi = ds.map(d => ({ id: chuoi(d.id, 60), ten: chuoi(d.ten, 60), bai: [...new Set(d.bai.map(i => co.get(i)).filter(Boolean))] }));
     for (const d of dsMoi) { const c = cu.find(x => x.id === d.id); c ? c.bai = [...new Set([...c.bai, ...d.bai])] : cu.push(d); }
     const gop = (a, b, k, n) => [...a, ...b.filter(x => !a.some(y => y[k] === x[k]))].slice(0, n), yt = qt.yt().bang.kho(), th = doc('quanhtai.thang', {}), linkOk = (a, m) => mang(a).filter(x => typeof x?.uri === 'string' && String(x.link).startsWith(m)).map(x => ({ uri: chuoi(x.uri), link: chuoi(x.link, 300), ten: chuoi(x.ten), loai: chuoi(x.loai, 40), ...String(x.anh).startsWith('https://') && { anh: chuoi(x.anh, 500) } }));

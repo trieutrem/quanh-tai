@@ -30,8 +30,39 @@ async function timSpotify(app, nguon, khi) {
     while (i < d.bai.length && !khi.dung?.() && hongLien < 6) {
       const n = i++, b = d.bai[n], kq = await app.timYt(`${b.ten} ${b.caSi.split(',')[0]}`.slice(0, 120)); if (!kq) { hongLien++; continue; } hongLien = 0;
       const y = chonBan(kq, b); if (khi.dung?.()) return; khi.xem?.(n + 1);
-      if (y && !co.has(y.id)) { co.add(y.id); duoc++; await khi.bai({ id: y.id, ten: b.ten, kenh: b.caSi || y.kenh, dai: y.dai }, n); }
+      if (y && !co.has(y.id)) { co.add(y.id); duoc++; await khi.bai({ id: y.id, ten: b.ten, kenh: b.caSi || y.kenh, dai: y.dai, anh: b.anh }, n); }
     }
   };
   await Promise.all(khi.nhe?.() ? [lam()] : [lam(), lam()]); khi.xong(duoc, d.bai.length);
+}
+
+// Ảnh bìa lấy từ Spotify. Bài nào có thì mọi chỗ hiện bìa đó, không hiện ảnh của video.
+const biaSp = s => /^https:\/\/i\.scdn\.co\/image\/[0-9a-f]{40}$/.test(s || '') ? s : '';
+
+// Bấm bài ngay trên trang Spotify: phát bài đó, hết bài thì sang bài kế trong danh sách đang hiện ở trang. Không cất gì vào Tất cả bài.
+function choSpotify(qt) {
+  const { app, cd, bao } = qt; let ds = [], i = -1, lan = 0; const nho = new Map();
+  if (!app?.khiChonSp) return { sang() {}, xem() {} };
+  const tim = b => { const k = b.ma || `${b.ten}|${b.caSi}`; if (!nho.has(k)) { if (nho.size > 300) nho.clear(); nho.set(k, app.timYt(`${b.ten} ${b.caSi.split(',')[0]}`.slice(0, 120)).then(kq => { if (!kq) nho.delete(k); return chonBan(kq || [], b); }).catch(() => { nho.delete(k); return null; })); } return nho.get(k); };
+  const baiO = k => ds[k] && qt.dang?.tam === 'sp' && qt.dang.ma === ds[k].ma;
+  async function phat(k, buoc = 0, thu = 0) {
+    const l = ++lan, b = ds[k]; if (!b) return; app.baoSp({ ma: b.ma, viec: 'tim' }); const y = await tim(b); if (l !== lan) return;
+    if (!y) { if (buoc && thu < 5 && ds[k + buoc]) return phat(k + buoc, buoc, thu + 1); app.baoSp({ viec: 'hong' }); return bao(T`Chưa tìm được ${b.ten} để phát.`); }
+    i = k; await qt.phatBai({ id: `tam-${y.id}`, yt: y.id, ten: b.ten, caSi: b.caSi || y.kenh, dai: 0, anh: biaSp(b.anh), ma: b.ma, tam: 'sp' }); app.baoSp({ ma: b.ma, viec: 'phat' });
+    const ke = ds[k + 1]; if (ke) tim(ke);                  // tìm sẵn bài kế để chuyển bài không phải chờ
+  }
+  app.khiChonSp(t => {
+    if (qt.khach()) return bao(T('Đang nghe chung thì chủ phòng chọn bài. Rời phòng rồi mở nhạc của mình nhé.')), app.baoSp({ viec: '' });
+    if (t.link) { const l = ++lan; return void app.docSpotify(t.link).then(d => { if (l !== lan) return; if (!d) return bao(T('Chưa đọc được danh sách này.')); ds = d.bai.map(b => ({ ma: '', ...b })); phat(0, 1); }); }
+    const cu = ds; ds = t.ds; if (cu[i]?.ma && cu[i].ma === t.ds[t.i].ma && (i = t.i, baiO(i))) { lan++; app.baoSp({ ma: ds[i].ma, viec: 'phat' }); return qt.doiPhat(); }      // bấm lại đúng bài đang phát là dừng hoặc phát tiếp
+    phat(t.i);
+  });
+  // Bài kế, bài trước. Hết danh sách thì dừng, trừ khi đang bật lặp lại.
+  function sang(d) {
+    if (ds.length < 2) return; let k = i + d; if (cd.tron && d > 0) do k = Math.floor(Math.random() * ds.length); while (k === i);
+    if (k >= ds.length || k < 0) { if (d > 0 && cd.lap === 'khong') return; k = (k + ds.length) % ds.length; } phat(k, d);
+  }
+  // Trang Spotify viền bài đang phát. Đổi sang bài ở chỗ khác thì bỏ viền.
+  let maCu = ''; const xem = () => { const m = qt.dang?.tam === 'sp' ? qt.dang.ma : ''; if (m !== maCu) app.baoSp({ ma: maCu = m, viec: 'phat' }); };
+  return { sang, xem };
 }

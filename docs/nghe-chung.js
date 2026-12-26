@@ -117,7 +117,7 @@ class DayNoi {
   async dat(m) { await this.pc.setLocalDescription({ type: m.type, sdp: tiengDep(m.sdp) }); }
   async chao() { await this.dat(await this.pc.createOffer()); this.bao('OFFER', { sdp: this.pc.localDescription, label: this.ma, reliable: true, serialization: 'binary' }); }
   async nhan({ type, payload }) {
-    const { pc } = this;
+    const { pc } = this; if (!payload?.candidate && !payload?.sdp) return;      // máy chủ báo tin hết hạn thì không có gì kèm theo
     try {
       if (type === 'CANDIDATE') { if (!pc.remoteDescription) return void this.cho.push(payload.candidate); await pc.addIceCandidate(payload.candidate); return; }
       await pc.setRemoteDescription(payload.sdp);

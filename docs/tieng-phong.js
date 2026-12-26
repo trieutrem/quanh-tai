@@ -54,7 +54,7 @@ function choTiengPhong(qt, K) {
     vang = ctx.createGain(); vang.gain.value = .2; const cv = ctx.createConvolver(); cv.buffer = b; vang.connect(cv).connect(ra);
   }
   function cua(so) {
-    let n = nguoi.get(so); if (n) return n; dungRa(); const { ctx } = qt, to = ctx.createGain(); n = { to, stt: null, ke: 0, m: {}, muc: 0, luc: 0, tre: 0, dem: 0 }; to.gain.value = coCo();
+    let n = nguoi.get(so); if (n) return n; dungRa(); const { ctx } = qt, to = ctx.createGain(); n = { to, stt: null, ke: 0, du: .13, goc: 0, m: {}, muc: 0, luc: 0, tre: 0, dem: 0 }; to.gain.value = coCo();
     if (qt.mucNhe() === 2) { n.phia = ctx.createStereoPanner(); n.phia.pan.value = Math.sin(GOC[so % 9] * Math.PI / 180) * .7; } else { const g = GOC[so % 9] * Math.PI / 180; n.phia = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'linear', rolloffFactor: 0, positionX: Math.sin(g), positionY: 0, positionZ: -Math.cos(g) }); }
     to.connect(n.phia).connect(ra); n.thang = ctx.createGain(); n.thang.gain.value = coCo() * 1.1; n.thang.connect(ra); if (vang) n.thang.connect(vang); nguoi.set(so, n); return n;
   }
@@ -63,15 +63,21 @@ function choTiengPhong(qt, K) {
     const g = TiengPhong.doc(buf); if (!g) return; const { ctx } = qt;
     if (!ctx || ctx.state !== 'running') { if (performance.now() - ruc > 1500) { ruc = performance.now(); qt.banRon.add('phong'); qt.moMay()?.catch?.(() => {}); } if (!ctx) return; }
     qt.banRon.add('phong'); clearTimeout(henNho); henNho = setTimeout(() => { if (!mic && !hat) { qt.banRon.delete('phong'); if (!chay()) qt.choNghi(); } }, 2500);
-    const n = cua(g.so), nay = ctx.currentTime, lien = n.stt !== null && (g.stt - n.stt & 65535); if (lien === 0) return; const v = TiengPhong.moRa(g, lien === 1 ? n.m : n.m = {}); if (n.stt !== null && lien > 60000) return;      // khúc cũ tới sau khúc mới
+    const n = cua(g.so), nay = ctx.currentTime, lien = n.stt !== null && (g.stt - n.stt & 65535); if (lien === 0) return; if (n.stt !== null && lien > 60000) return void chen(n, g, 65536 - lien, nay); const v = TiengPhong.moRa(g, lien === 1 ? n.m : n.m = {});
     let luc; if (g.loai === 1) {
-      luc = lien && lien < 12 ? n.ke + (lien - 1) * KHUC : 0; if (luc < nay + .015 || luc > nay + .6) { luc = nay + .13; n.moi = true; } giam();
+      luc = lien && lien < 12 ? n.ke + (lien - 1) * KHUC : 0; if (luc && luc < nay + .015) n.du = Math.min(.42, n.du + .06); else n.du = Math.max(.13, n.du - .00025);      // mạng chập chờn thì để dành nhiều tiếng hơn, êm lại thì bớt dần
+      if (luc < nay + .015 || luc > nay + .8) { luc = n.goc = nay + n.du; n.moi = true; } giam();
     } else {
       const m = moc(); if (m === null || !Number.isFinite(g.giay)) return; const y = g.giay + m; luc = lien === 1 && n.ke && Math.abs(n.ke - y) < (g.to < .02 ? .006 : .05) ? n.ke : y; if (luc !== n.ke) n.moi = true;
       n.dem++; if (luc < nay + .01) { n.tre = Math.max(n.tre, nay - luc); n.muon = (n.muon || 0) + 1; } if (n.dem >= 40) { if (n.muon > 12) K.treHat?.(n.tre); n.dem = n.muon = n.tre = 0; } if (luc < nay + .005) { n.stt = g.stt; n.ke = 0; return; }
     }
     if (n.moi) { n.moi = false; for (let i = 0; i < 160; i++) v[i] *= i / 160; }
     luc = Math.round(luc * 48000) / 48000; const b = ctx.createBuffer(1, 2048, 48000); b.copyToChannel(v, 0); const s = new AudioBufferSourceNode(ctx, { buffer: b }); s.connect(g.loai === 1 ? n.to : n.thang); s.start(luc); n.ke = luc + KHUC; n.stt = g.stt; n.loai = g.loai; ghiMuc(n, g.to, luc - nay); K.khiNoi?.(g.so);
+  }
+  // Khúc đi đường vòng nên tới sau khúc kế nó: chỗ của nó chưa phát tới thì vẫn chen vào được
+  function chen(n, g, d, nay) {
+    let luc = 0; if (g.loai === 2) { const m = moc(); if (m !== null && Number.isFinite(g.giay)) luc = g.giay + m; } else if (d < 12 && n.ke) { luc = n.ke - (d + 1) * KHUC; if (luc < n.goc + .001) return; }
+    if (luc < nay + .008 || luc > nay + 4) return; const b = qt.ctx.createBuffer(1, 2048, 48000); b.copyToChannel(TiengPhong.moRa(g, {}), 0); const s = new AudioBufferSourceNode(qt.ctx, { buffer: b }); s.connect(g.loai === 1 ? n.to : n.thang); s.start(Math.round(luc * 48000) / 48000);
   }
   // Có người nói thì nhạc nhỏ lại một chút, nói xong thì to lại
   function giam() { const v = cd.volume; if (!nho && !qt.banRon.has('tat')) { qt.may?.volume?.gain.setTargetAtTime((v * .62) ** 2, qt.ctx.currentTime, .08); if (qt.xaDang?.thang) qt.yt().datVolume(v * .62); } clearTimeout(nho); nho = setTimeout(() => { nho = 0; if (!qt.banRon.has('tat')) { qt.may?.volume?.gain.setTargetAtTime(v === cd.volume ? v * v : cd.volume ** 2, qt.ctx.currentTime, .3); if (qt.xaDang?.thang) qt.yt().datVolume(cd.volume); } }, 1400); }

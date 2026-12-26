@@ -19,21 +19,21 @@ function cheNguon(qt) {
   // Ghi thẳng cách nghe nào khóa máy vẫn chạy, để người nghe biết trước khi chọn
   const cacNguon = () => {
     if (app) return [
-      ...qt.dh.coWeb && !qt.dh.web ? [[hinhTrang(qt.dh.ten), `Trở lại ${qt.dh.ten || 'trang nhạc'}`, 'Trang này đang mở', () => app.hienWeb()]] : [], ...qt.dh.coWeb ? [['dung', `Đóng ${qt.dh.ten || 'trang nhạc'}`, 'Nhạc ở trang này cũng dừng', () => qt.tab ? qt.ngungTab() : app.dongWeb()]] : [],
-      ['yt', 'YouTube', '8D, không quảng cáo', () => app.chonWeb(0)], ['yt', 'YouTube Music', '8D, không quảng cáo', () => app.chonWeb(1)], ['sp', 'Spotify', 'Nghe 8D, lấy được cả danh sách', () => app.chonWeb(2)],
-      ['sc', 'SoundCloud', 'Nghe 8D', () => app.chonWeb(3)], ['tab', 'Zing MP3', 'Nghe 8D', () => app.chonWeb(4)], ['tab', 'NhacCuaTui', 'Nghe 8D', () => app.chonWeb(5)], ['web', 'Nghe từ web', 'Trang bất kỳ, nghe 8D', hoiWeb], ['file', 'Nhạc trong máy', 'Chọn file MP3, M4A, FLAC', () => { if (qt.dh.web) qt.doiChe(qt.che); $('file').click(); }],
-      ['dt', 'Nghe trên điện thoại', 'Đủ bài, 8D, khóa máy vẫn nghe', () => qt.yt().choDt()],
+      ...qt.dh.coWeb && !qt.dh.web ? [[hinhTrang(qt.dh.ten), T`Trở lại ${qt.dh.ten || T('trang nhạc')}`, T('Trang này đang mở'), () => app.hienWeb()]] : [], ...qt.dh.coWeb ? [['dung', T`Đóng ${qt.dh.ten || T('trang nhạc')}`, T('Nhạc ở trang này cũng dừng'), () => qt.tab ? qt.ngungTab() : app.dongWeb()]] : [],
+      ['yt', 'YouTube', T('8D, không quảng cáo'), () => app.chonWeb(0)], ['yt', 'YouTube Music', T('8D, không quảng cáo'), () => app.chonWeb(1)], ['sp', 'Spotify', T('Nghe 8D, lấy được cả danh sách'), () => app.chonWeb(2)],
+      ['sc', 'SoundCloud', T('Nghe 8D'), () => app.chonWeb(3)], ['tab', 'Zing MP3', T('Nghe 8D'), () => app.chonWeb(4)], ['tab', 'NhacCuaTui', T('Nghe 8D'), () => app.chonWeb(5)], ['web', T('Nghe từ web'), T('Trang bất kỳ, nghe 8D'), hoiWeb], ['file', T('Nhạc trong máy'), T('Chọn file MP3, M4A, FLAC'), () => { if (qt.dh.web) qt.doiChe(qt.che); $('file').click(); }],
+      ['dt', T('Nghe trên điện thoại'), T('Đủ bài, 8D, khóa máy vẫn nghe'), () => qt.yt().choDt()],
     ];
     const may = qt.yt().may();
-    if (qt.khach()) return [['yt', 'YouTube', 'Tìm bài rồi xin chủ phòng phát', () => qt.yt().moThang('yt')]];
-    const qua = ['pc', dt && !may ? 'Nghe 8D, không quảng cáo' : 'Máy tính của bạn', may === 'noi' ? 'Đang nối' : may ? 'Đã ghép, bấm để nối lại' : dt ? 'Nối với máy tính một lần' : 'Nghe YouTube 8D, không quảng cáo', () => qt.veChe('yt')];
+    if (qt.khach()) return [['yt', 'YouTube', T('Tìm bài rồi xin chủ phòng phát'), () => qt.yt().moThang('yt')]];
+    const qua = ['pc', dt && !may ? T('Nghe 8D, không quảng cáo') : T('Máy tính của bạn'), may === 'noi' ? T('Đang nối') : may ? T('Đã ghép, bấm để nối lại') : dt ? T('Nối với máy tính một lần') : T('Nghe YouTube 8D, không quảng cáo'), () => qt.veChe('yt')];
     return [
-      ['yt', 'YouTube', may === 'noi' ? '8D, không quảng cáo' : dt ? 'Mở ngay, có quảng cáo' : 'Nghe ngay ở đây', () => qt.yt().moYt()],
-      ['sp', 'Spotify', may === 'noi' ? 'Đủ bài, 8D' : dt ? 'Mở ngay, mỗi bài khoảng 30 giây' : 'Có Premium thì nghe đủ bài', () => qt.yt().moThang('sp')],
-      ['sc', 'SoundCloud', may === 'noi' && dt ? 'Nghe 8D' : 'Nghe ngay ở đây', () => qt.yt().moThang('sc')],
+      ['yt', 'YouTube', may === 'noi' ? T('8D, không quảng cáo') : dt ? T('Mở ngay, có quảng cáo') : T('Nghe ngay ở đây'), () => qt.yt().moYt()],
+      ['sp', 'Spotify', may === 'noi' ? T('Đủ bài, 8D') : dt ? T('Mở ngay, mỗi bài khoảng 30 giây') : T('Có Premium thì nghe đủ bài'), () => qt.yt().moThang('sp')],
+      ['sc', 'SoundCloud', may === 'noi' && dt ? T('Nghe 8D') : T('Nghe ngay ở đây'), () => qt.yt().moThang('sc')],
       qua,
-      ['file', 'Nhạc trong máy', '8D đầy đủ', () => $('file').click()],
-      qt.coTab ? ['web', 'Nghe từ web', 'Lấy tiếng từ một thẻ khác', () => qt.layTab()] : qt.yt().moLink && ['web', 'Nghe từ web', 'Dán link bài hát', hoiWeb],
+      ['file', T('Nhạc trong máy'), T('8D đầy đủ'), () => $('file').click()],
+      qt.coTab ? ['web', T('Nghe từ web'), T('Lấy tiếng từ một thẻ khác'), () => qt.layTab()] : qt.yt().moLink && ['web', T('Nghe từ web'), T('Dán link bài hát'), hoiWeb],
     ].filter(Boolean);
   };
   const h = $('hopNguon'), ds = h.querySelector('.nguon-ds');
@@ -44,8 +44,8 @@ function cheNguon(qt) {
     })); if (!h.open) h.showModal();
   }
   // Nghe từ web: ứng dụng thì mở được trang bất kỳ, trang web trên điện thoại thì chỉ nhận link của ba nơi có khung phát
-  function veBang(web) { ds.hidden = web; $('nguonWeb').hidden = !web; $('nguonTua').textContent = web ? 'Nghe từ web' : 'Nghe từ'; }
-  function hoiWeb() { veBang(true); $('nwChu').textContent = app ? 'Gõ địa chỉ trang nhạc, dán link, hoặc gõ thứ cần tìm.' : 'Dán link YouTube, Spotify hoặc SoundCloud.'; $('nwO').placeholder = app ? 'nhac.vn' : 'https://'; $('nwO').value = ''; $('nwO').focus(); }
+  function veBang(web) { ds.hidden = web; $('nguonWeb').hidden = !web; $('nguonTua').textContent = web ? T('Nghe từ web') : T('Nghe từ'); }
+  function hoiWeb() { veBang(true); $('nwChu').textContent = app ? T('Gõ địa chỉ trang nhạc, dán link, hoặc gõ thứ cần tìm.') : T('Dán link YouTube, Spotify hoặc SoundCloud.'); $('nwO').placeholder = app ? 'nhac.vn' : 'https://'; $('nwO').value = ''; $('nwO').focus(); }
   function moWeb() { const c = $('nwO').value.trim(); if (!c) return $('nwO').focus(); h.close(); app ? app.moDiaChi(c) : qt.yt().moLink(c); }
   $('nwMo').onclick = moWeb; $('nwO').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); moWeb(); } }; $('nwLui').onclick = () => { veBang(false); ds.querySelector('button')?.focus(); };
   $('hopNguon').addEventListener('click', e => { if (e.target === $('hopNguon')) $('hopNguon').close(); }); $('hopNguoi').addEventListener('click', e => { if (e.target === $('hopNguoi')) $('hopNguoi').close(); });
@@ -54,7 +54,7 @@ function cheNguon(qt) {
   // GitHub cho trình duyệt giữ file cũ tới mười phút, nên phải xin lại từng file rồi mới mở lại trang
   let dangTai = false;
   async function taiLai() {
-    if (dangTai) return; dangTai = true; $('taiLai').classList.add('quay'); bao('Đang lấy bản mới nhất.');
+    if (dangTai) return; dangTai = true; $('taiLai').classList.add('quay'); bao(T('Đang lấy bản mới nhất.'));
     if (app) { setTimeout(() => app.taiLai ? app.taiLai() : location.reload(), 300); return; }
     const lay = (async () => {
       const chu = await (await fetch('./', { cache: 'reload' })).text(), tep = ['index.html', 'giao-dien.css', ...Array.from(chu.matchAll(/<script src="([\w-]+\.js)"/g), m => m[1])];
@@ -62,13 +62,13 @@ function cheNguon(qt) {
     })().catch(() => {});
     await Promise.race([lay, new Promise(ok => setTimeout(ok, 8000))]); location.reload();
   }
-  $('taiLai').onclick = () => qt.dh.taiWeb() ? undefined : qt.chung().xem() ? bao(qt.khach() ? 'Tải lại thì bạn rời phòng, phải nhập mã vào lại.' : 'Tải lại thì phòng đóng, mọi người phải vào lại bằng mã mới.', 'Tải lại', taiLai) : taiLai();
+  $('taiLai').onclick = () => qt.dh.taiWeb() ? undefined : qt.chung().xem() ? bao(qt.khach() ? T('Tải lại thì bạn rời phòng, phải nhập mã vào lại.') : T('Tải lại thì phòng đóng, mọi người phải vào lại bằng mã mới.'), T('Tải lại'), taiLai) : taiLai();
   // Trang web có bản mới thì nút Tải lại hiện chấm. Ứng dụng Windows có dòng báo cập nhật riêng.
   const BAN = document.querySelector('meta[name=ban]')?.content; let lucXem = Date.now();
   async function xemMoi() {
     if (Date.now() - lucXem < 6e5 || document.hidden) return; lucXem = Date.now();
     const m = /<meta name="ban" content="([\d.]+)"/.exec(await fetch('index.html', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => ''))?.[1];
-    if (m && m !== BAN && !$('taiLai').classList.contains('moi')) { $('taiLai').classList.add('moi'); $('taiLai').title = 'Có bản mới, bấm để tải lại'; bao('Quanh tai có bản mới.', 'Tải lại', $('taiLai').onclick, 12000); }
+    if (m && m !== BAN && !$('taiLai').classList.contains('moi')) { $('taiLai').classList.add('moi'); $('taiLai').title = T('Có bản mới, bấm để tải lại'); bao(T('Quanh tai có bản mới.'), T('Tải lại'), $('taiLai').onclick, 12000); }
   }
   if (!app && window.top === window && /^https?:$/.test(location.protocol)) { document.addEventListener('visibilitychange', xemMoi); setInterval(xemMoi, 6e5 + 5000); }
   return { mo };

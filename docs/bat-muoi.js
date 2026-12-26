@@ -43,7 +43,7 @@ function cheBatMuoi(qt) {
     const { diem } = choi, moi = diem > ky; if (moi) { ky = diem; try { localStorage.setItem('quanhtai.muoi', ky); } catch { /* bỏ qua */ } }
     nut?.g.gain.setTargetAtTime(0, qt.ctx.currentTime, .05);
     choi = null; banRon.delete('muoi'); qt.imNen(false); qt.choNghi();
-    veChu(thoi && !diem ? '' : `Bạn bắt được ${diem} con.${moi && diem ? ' Kỷ lục mới.' : ''}`);
+    veChu(thoi && !diem ? '' : T`Bạn bắt được ${diem} con.${moi && diem ? T(' Kỷ lục mới.') : ''}`);
   }
   function nghi(chu, tiep, lau = 1100) {                    // dừng một nhịp cho người chơi thấy con muỗi vừa ở đâu
     choi.buoc = 'nghi'; choi.tat = performance.now() / 1000; veChu(chu);
@@ -57,10 +57,10 @@ function cheBatMuoi(qt) {
     nut.dap(ngam, trung); choi.hien = { ...cho, trung };
     if (trung) {
       choi.diem++; nut.g.gain.setTargetAtTime(0, qt.ctx.currentTime, .008);
-      nghi(['Trúng rồi.', 'Bẹp.', 'Gọn.'][choi.diem % 3], () => thaMuoi(cho.a));
+      nghi([T('Trúng rồi.'), T('Bẹp.'), T('Gọn.')][choi.diem % 3], () => thaMuoi(cho.a));
     } else {
       choi.giay = Math.max(2.5, choi.giay - 1.5);           // hụt thì nó hoảng, lao vào nhanh hơn
-      nghi(`Hụt. Nó ở ${qt.huong({ x: Math.sin(cho.a), z: -Math.cos(cho.a) })}.`, () => { choi.buoc = 'bay'; choi.hien = null; choi.a += (Math.random() < .5 ? -1 : 1) * (.6 + Math.random()); }, 900);
+      nghi(T`Hụt. Nó ở ${qt.huong({ x: Math.sin(cho.a), z: -Math.cos(cho.a) })}.`, () => { choi.buoc = 'bay'; choi.hien = null; choi.a += (Math.random() < .5 ? -1 : 1) * (.6 + Math.random()); }, 900);
     }
   }
   function bay(t, dt) {
@@ -74,15 +74,15 @@ function cheBatMuoi(qt) {
     choi.qua.push({ t, a: choi.a, r }); while (choi.qua.length > 60) choi.qua.shift();
     if (choi.r <= .34) {
       choi.mang--; choi.hien = { a: choi.a, r: .34, dot: true }; nut.g.gain.setTargetAtTime(0, qt.ctx.currentTime, .02);
-      const cu = choi.a; nghi(choi.mang ? 'Bị đốt rồi.' : 'Bị đốt ba lần rồi.', () => thaMuoi(cu), 1300);
+      const cu = choi.a; nghi(choi.mang ? T('Bị đốt rồi.') : T('Bị đốt ba lần rồi.'), () => thaMuoi(cu), 1300);
     }
   }
 
   function veChu(chu) {
-    $('muoiBat').textContent = choi ? 'Thôi chơi' : 'Bắt đầu';
+    $('muoiBat').textContent = choi ? T('Thôi chơi') : T('Bắt đầu');
     $('muoiBat').className = choi ? 'phu' : 'chinh';
-    $('muoiChu').textContent = chu || (choi ? 'Nghe tiếng vo ve rồi chạm vào hướng đó để đập.' : 'Đeo tai nghe vào, nhắm mắt càng dễ nghe.');
-    $('muoiDiem').textContent = choi ? `Bắt được ${choi.diem} con, còn chịu được ${choi.mang} lần đốt` : ky ? `Kỷ lục của bạn: ${ky} con` : 'Chưa có kỷ lục';
+    $('muoiChu').textContent = chu || (choi ? T('Nghe tiếng vo ve rồi chạm vào hướng đó để đập.') : T('Đeo tai nghe vào, nhắm mắt càng dễ nghe.'));
+    $('muoiDiem').textContent = choi ? T`Bắt được ${choi.diem} con, còn chịu được ${choi.mang} lần đốt` : ky ? T`Kỷ lục của bạn: ${ky} con` : T('Chưa có kỷ lục');
   }
   $('muoiBat').onclick = batDau; veChu();
 
@@ -90,7 +90,7 @@ function cheBatMuoi(qt) {
   qt.hinh.addEventListener('pointermove', e => { if (choi) chiHuong(e); });
   let truoc = 0;
   return {
-    ten: 'Bắt muỗi', roi: () => ketThuc(true),
+    ten: T('Bắt muỗi'), roi: () => ketThuc(true),
     muc: () => choi && bo ? [mucRaThang(bo.muc[0] * .5), mucRaThang(bo.muc[1] * .5)] : [0, 0],
     bam: e => { if (!choi) return; e.preventDefault(); chiHuong(e); dap(); },
     phim(e) {

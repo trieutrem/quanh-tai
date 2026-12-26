@@ -41,7 +41,7 @@ function cheTruot(qt) {
   // ---- Thu gọn cột bên phải. Mỗi mục nhớ riêng, vì có mục mà phần cần bấm nằm hết ở cột này ----
   const cot = document.querySelector('aside'), nut = $('thuCot'), rong = matchMedia('(min-width: 941px) and (min-height: 621px)'); if (!Array.isArray(cd.gon)) cd.gon = [];
   function apCot(k = qt.che, dong = true) {
-    const co = cd.gon.includes(k), cu = document.body.classList.contains('gon-cot'); cot.inert = co && rong.matches; const t = co ? 'Mở rộng cột bên phải' : 'Thu gọn cột bên phải'; nut.title = t; nut.setAttribute('aria-label', t); nut.setAttribute('aria-expanded', !co);
+    const co = cd.gon.includes(k), cu = document.body.classList.contains('gon-cot'); cot.inert = co && rong.matches; const t = co ? T('Mở rộng cột bên phải') : T('Thu gọn cột bên phải'); nut.title = t; nut.setAttribute('aria-label', t); nut.setAttribute('aria-expanded', !co);
     if (co === cu) return; const w = cot.offsetWidth; document.body.classList.toggle('gon-cot', co); if (!dong || !rong.matches || yen() || qt.dh?.web) return;
     // Cột trượt ra ngoài, hình bay trượt vào giữa. Khung chỉ đổi cỡ một lần nên máy yếu cũng không khựng.
     const kieu = { duration: 380, easing: EM }, lech = co ? -w / 2 : w / 2, ra = { transform: `translateX(${w}px)`, opacity: .2, visibility: 'visible' }, vao = { transform: 'none', opacity: 1, visibility: 'visible' };

@@ -33,14 +33,14 @@ function cheDanhSach(qt) {
       li.bai = b; ten.textContent = b.ten; t.textContent = b.dai ? gio(b.dai) : ''; veBia(bia, b); bia.setAttribute('aria-hidden', 'true');
       mo.append(bia, ten, t); if (b.caSi) { const c = tao('small'); c.textContent = b.caSi; mo.append(c); }
       if (b === phat) { li.className = 'dang'; mo.setAttribute('aria-current', 'true'); }
-      n.setAttribute('aria-label', `Làm gì với ${b.ten}`); n.setAttribute('aria-haspopup', 'menu'); n.innerHTML = '<svg aria-hidden="true"><use href="#i-nhieu"/></svg>';
+      n.setAttribute('aria-label', T`Làm gì với ${b.ten}`); n.setAttribute('aria-haspopup', 'menu'); n.innerHTML = '<svg aria-hidden="true"><use href="#i-nhieu"/></svg>';
       li.append(mo, n); return li;
     }));
     const that = qt.ds.filter(b => b !== BAI_MAU).length;
-    $('dsChon').replaceChildren(...[['', `Tất cả bài${that ? ` (${that})` : ''}`], ...dsp.map(d => [d.id, `${d.ten} (${cua(d.id).length})`]), ['+', 'Tạo danh sách mới']].map(([v, c]) => new Option(c, v, false, v === xem)));
+    $('dsChon').replaceChildren(...[['', T`Tất cả bài${that ? ` (${that})` : ''}`], ...dsp.map(d => [d.id, `${d.ten} (${cua(d.id).length})`]), ['+', T('Tạo danh sách mới')]].map(([v, c]) => new Option(c, v, false, v === xem)));
     $('dsNhieu').hidden = !xem; $('timKhung').hidden = that < 7 && !tim;
     $('trong').hidden = dsXem.length > (xem || tim ? 0 : that ? 0 : 1);
-    $('trong').textContent = tim ? 'Không có bài nào khớp.' : xem ? 'Danh sách này chưa có bài.' : TRONG;
+    $('trong').textContent = tim ? T('Không có bài nào khớp.') : xem ? T('Danh sách này chưa có bài.') : TRONG;
     if (qt.dang !== cuon) { cuon = qt.dang; ol.querySelector('.dang')?.scrollIntoView({ block: 'nearest' }); }
     qt.chung()?.doiDs?.();
   }
@@ -49,44 +49,44 @@ function cheDanhSach(qt) {
   $('dsChon').onchange = async e => { const v = e.target.value; if (v === '+') { if (!await taoMoi()) ve(); } else { xem = v; ve(); khung.scrollTop = 0; } };
   $('timBai').oninput = e => { tim = e.target.value; ve(); };
   async function taoMoi(bai = [], ten) {
-    ten ??= await hoiChu('Tên danh sách mới', '', 'Tạo'); if (!ten) return null;
+    ten ??= await hoiChu(T('Tên danh sách mới'), '', T('Tạo')); if (!ten) return null;
     const d = { id: maMoi(), ten, bai }; dsp.push(d); luu(); if (!bai.length) xem = d.id; ve(); return d;
   }
   $('dsNhieu').onclick = () => { const d = layDs(xem); if (d) moMenu($('dsNhieu'), [
-    { chu: 'Đổi tên', async lam() { const t = await hoiChu('Tên mới', d.ten); if (t) { d.ten = t; luu(); ve(); } } },
-    { chu: 'Xóa danh sách này', lam() { const i = dsp.indexOf(d); dsp.splice(i, 1); xem = ''; luu(); ve(); bao(`Đã xóa danh sách ${d.ten}. Các bài vẫn còn trong máy.`, 'Hoàn tác', () => { dsp.splice(i, 0, d); xem = d.id; luu(); ve(); }); } },
-  ], 'Danh sách'); };
+    { chu: T('Đổi tên'), async lam() { const t = await hoiChu(T('Tên mới'), d.ten); if (t) { d.ten = t; luu(); ve(); } } },
+    { chu: T('Xóa danh sách này'), lam() { const i = dsp.indexOf(d); dsp.splice(i, 1); xem = ''; luu(); ve(); bao(T`Đã xóa danh sách ${d.ten}. Các bài vẫn còn trong máy.`, T('Hoàn tác'), () => { dsp.splice(i, 0, d); xem = d.id; luu(); ve(); }); } },
+  ], T('Danh sách')); };
 
   // ---- Làm gì với một bài ----
-  function them(b, d) { if (d.bai.includes(b.id)) return bao(`${b.ten} đã có trong ${d.ten}.`); d.bai.push(b.id); luu(); ve(); bao(`Đã thêm vào ${d.ten}.`); }
-  const mucDs = b => [...dsp.map(x => ({ chu: x.ten, lam: () => them(b, x) })), { chu: 'Danh sách mới', ke: !!dsp.length, async lam() { const x = await taoMoi([b.id]); if (x) bao(`Đã tạo ${x.ten}.`); } }];
+  function them(b, d) { if (d.bai.includes(b.id)) return bao(T`${b.ten} đã có trong ${d.ten}.`); d.bai.push(b.id); luu(); ve(); bao(T`Đã thêm vào ${d.ten}.`); }
+  const mucDs = b => [...dsp.map(x => ({ chu: x.ten, lam: () => them(b, x) })), { chu: T('Danh sách mới'), ke: !!dsp.length, async lam() { const x = await taoMoi([b.id]); if (x) bao(T`Đã tạo ${x.ten}.`); } }];
   const muc = b => { const mau = b === BAI_MAU, d = layDs(xem); return [
-    { chu: 'Phát kế tiếp', tat: b === qt.dang || qt.khach(), lam: () => { qt.hangDoi = [...qt.hangDoi.filter(x => x !== b), b]; bao(`Hết bài này sẽ tới ${b.ten}.`); } },
-    !mau && { chu: 'Thêm vào danh sách', lam: () => mucDs(b) },
-    !b.yt && { chu: 'Lưu thành file 8D', lam: () => qt.xuat(b) },
-    !mau && b.loi && { chu: 'Xem lời bài hát', lam: () => qt.loi().moHet(b) },
-    !mau && { chu: b.loi ? 'Đổi lời bài hát' : 'Gắn lời bài hát', lam: () => qt.loi().gan(b) },
-    d && { chu: `Bỏ khỏi ${d.ten}`, ke: true, lam: () => { const i = d.bai.indexOf(b.id); d.bai.splice(i, 1); luu(); ve(); bao(`Đã bỏ ${b.ten} khỏi ${d.ten}.`, 'Hoàn tác', () => { d.bai.splice(i, 0, b.id); luu(); ve(); }); } },
-    { chu: mau ? 'Bỏ bài mẫu' : 'Xóa khỏi Quanh tai', ke: !d, lam: () => qt.boBai(b) },
+    { chu: T('Phát kế tiếp'), tat: b === qt.dang || qt.khach(), lam: () => { qt.hangDoi = [...qt.hangDoi.filter(x => x !== b), b]; bao(T`Hết bài này sẽ tới ${b.ten}.`); } },
+    !mau && { chu: T('Thêm vào danh sách'), lam: () => mucDs(b) },
+    !b.yt && { chu: T('Lưu thành file 8D'), lam: () => qt.xuat(b) },
+    !mau && b.loi && { chu: T('Xem lời bài hát'), lam: () => qt.loi().moHet(b) },
+    !mau && { chu: b.loi ? T('Đổi lời bài hát') : T('Gắn lời bài hát'), lam: () => qt.loi().gan(b) },
+    d && { chu: T`Bỏ khỏi ${d.ten}`, ke: true, lam: () => { const i = d.bai.indexOf(b.id); d.bai.splice(i, 1); luu(); ve(); bao(T`Đã bỏ ${b.ten} khỏi ${d.ten}.`, T('Hoàn tác'), () => { d.bai.splice(i, 0, b.id); luu(); ve(); }); } },
+    { chu: mau ? T('Bỏ bài mẫu') : T('Xóa khỏi Quanh tai'), ke: !d, lam: () => qt.boBai(b) },
   ]; };
   function boKhoi(b) { const cu = dsp.map(d => [d, d.bai.indexOf(b.id)]).filter(([, i]) => i >= 0); for (const [d] of cu) d.bai = d.bai.filter(x => x !== b.id); if (cu.length) luu(); return () => { for (const [d, i] of cu) d.bai.splice(i, 0, b.id); luu(); }; }
 
   // ---- Bài YouTube: chỉ ghi mã video với tên bài, tới lúc nghe mới mở trên mạng ----
   const giay = d => typeof d === 'number' ? d : String(d || '').split(':').reduce((s, v) => s * 60 + (+v || 0), 0), timYt = id => qt.ds.find(b => b.yt === id);
-  const taoYt = t => ({ id: `yt-${t.id}`, ten: t.ten || 'Bài trên YouTube', caSi: t.kenh || '', dai: giay(t.dai), yt: t.id });
+  const taoYt = t => ({ id: `yt-${t.id}`, ten: t.ten || T('Bài trên YouTube'), caSi: t.kenh || '', dai: giay(t.dai), yt: t.id });
   async function catYt(t) {
     const cu = timYt(t.id); if (cu) return cu;
     const b = { ...taoYt(t), stt: Math.max(0, ...qt.ds.map(x => x.stt)) + 1 }, v = qt.ds.indexOf(BAI_MAU);
     v === qt.ds.length - 1 && v >= 0 ? qt.ds.splice(v, 0, b) : qt.ds.push(b);
-    await kho.ghi(b).catch(() => bao('Đã thêm, nhưng máy không cho lưu. Lần sau mở lại bạn cần thêm lại bài này.')); ve(); return b;
+    await kho.ghi(b).catch(() => bao(T('Đã thêm, nhưng máy không cho lưu. Lần sau mở lại bạn cần thêm lại bài này.'))); ve(); return b;
   }
   // t: { id, ten, kenh, dai }, bấm từ dấu cộng ở chỗ tìm YouTube hoặc cạnh tên bài đang nghe
   function themYt(t, nut) {
     const co = timYt(t.id); moMenu(nut, [
-      !co && { chu: 'Thêm vào Tất cả bài', async lam() { await catYt(t); bao(`Đã thêm ${t.ten}. Bài nằm ở mục Nghe nhạc.`); } },
-      ...dsp.map(d => ({ chu: `Thêm vào ${d.ten}`, async lam() { them(await catYt(t), d); } })),
-      { chu: 'Thêm vào danh sách mới', async lam() { const ten = await hoiChu('Tên danh sách mới', '', 'Tạo'); if (!ten) return; const b = await catYt(t); await taoMoi([b.id], ten); bao(`Đã tạo ${ten}. Danh sách nằm ở mục Nghe nhạc.`); } },
-      (qt.app || qt.cuaDs) && !qt.khach() && qt.dang?.yt !== t.id && { chu: 'Phát kế tiếp', ke: true, lam() { const b = co || taoYt(t); qt.hangDoi = [...qt.hangDoi.filter(x => x.yt !== t.id), b]; bao(`Hết bài này sẽ tới ${t.ten}.`); } },
+      !co && { chu: T('Thêm vào Tất cả bài'), async lam() { await catYt(t); bao(T`Đã thêm ${t.ten}. Bài nằm ở mục Nghe nhạc.`); } },
+      ...dsp.map(d => ({ chu: T`Thêm vào ${d.ten}`, async lam() { them(await catYt(t), d); } })),
+      { chu: T('Thêm vào danh sách mới'), async lam() { const ten = await hoiChu(T('Tên danh sách mới'), '', T('Tạo')); if (!ten) return; const b = await catYt(t); await taoMoi([b.id], ten); bao(T`Đã tạo ${ten}. Danh sách nằm ở mục Nghe nhạc.`); } },
+      (qt.app || qt.cuaDs) && !qt.khach() && qt.dang?.yt !== t.id && { chu: T('Phát kế tiếp'), ke: true, lam() { const b = co || taoYt(t); qt.hangDoi = [...qt.hangDoi.filter(x => x.yt !== t.id), b]; bao(T`Hết bài này sẽ tới ${t.ten}.`); } },
     ], t.ten);
   }
   // Danh sách từ Spotify (spotify-ds.js): tạo một danh sách phát, tìm được bài nào trên YouTube thì thêm ngay bài đó
@@ -94,23 +94,23 @@ function cheDanhSach(qt) {
   const veSp = c => { $('spTT').hidden = !c; if (c) $('spChu').textContent = c; };
   $('spDung').onclick = () => { if (sp) sp.dung = true; };
   async function themSpotify(nguon) {
-    if (sp) return bao('Đang lấy một danh sách khác. Chờ xong hoặc bấm Dừng đã nhé.');
-    if (qt.khach()) return bao('Đang nghe chung thì chủ phòng chọn bài. Rời phòng rồi mở nhạc của mình nhé.');
+    if (sp) return bao(T('Đang lấy một danh sách khác. Chờ xong hoặc bấm Dừng đã nhé.'));
+    if (qt.khach()) return bao(T('Đang nghe chung thì chủ phòng chọn bài. Rời phòng rồi mở nhạc của mình nhé.'));
     const p = sp = { dung: false }, thuTu = new Map(); let d = null, toi = 0, tong = 0, hang = Promise.resolve();
     // Phát bài đầu danh sách. Bài đầu chưa thấy mà đã có hai bài khác thì thôi khỏi chờ nó.
     const phatDau = b => { if (p.phat || !b) return; p.phat = true; if (tong === 1 || qt.au.paused && !qt.webTin?.chay && !qt.xaDang?.chay && $('manYt').hidden) qt.phatBai(b, { ds: d?.id || '' }); };
-    qt.veChe('nhac'); veSp('Đang mở danh sách trên Spotify.'); if ($('spTT').getBoundingClientRect().bottom > innerHeight - 160) $('spTT').scrollIntoView({ block: 'center' });   // điện thoại: danh sách nằm dưới mép màn hình
+    qt.veChe('nhac'); veSp(T('Đang mở danh sách trên Spotify.')); if ($('spTT').getBoundingClientRect().bottom > innerHeight - 160) $('spTT').scrollIntoView({ block: 'center' });   // điện thoại: danh sách nằm dưới mép màn hình
     await qt.yt().timSp(nguon, {
-      dung: () => p.dung, hong() { bao('Chưa đọc được danh sách này. Danh sách riêng tư thì mở Spotify trong ứng dụng, đăng nhập rồi bấm Nghe bằng Quanh tai.'); },
-      dau(ten, so) { tong = so; if (so > 1) { d = { id: maMoi(), ten: ten.slice(0, 60), bai: [] }; dsp.push(d); luu(); xemBai(d.id); ve(); } veSp(`Đang tìm các bài trên YouTube, 0 trên ${so}.`); },
-      xem(n) { toi = Math.max(toi, n); veSp(`Đang tìm các bài trên YouTube, ${toi} trên ${tong}.`); },
+      dung: () => p.dung, hong() { bao(T('Chưa đọc được danh sách này. Danh sách riêng tư thì mở Spotify trong ứng dụng, đăng nhập rồi bấm Nghe bằng Quanh tai.')); },
+      dau(ten, so) { tong = so; if (so > 1) { d = { id: maMoi(), ten: ten.slice(0, 60), bai: [] }; dsp.push(d); luu(); xemBai(d.id); ve(); } veSp(T`Đang tìm các bài trên YouTube, 0 trên ${so}.`); },
+      xem(n) { toi = Math.max(toi, n); veSp(T`Đang tìm các bài trên YouTube, ${toi} trên ${tong}.`); },
       nhe: () => qt.mucNhe() > 1,
       bai: (t, i) => hang = hang.then(async () => {
         const b = await catYt(t); if (!d) return phatDau(b);
         if (dsp.includes(d) && !d.bai.includes(b.id)) { thuTu.set(b.id, i); const v = d.bai.findIndex(x => thuTu.get(x) > i); d.bai.splice(v < 0 ? d.bai.length : v, 0, b.id); luu(); ve(); }   // hai bài tìm cùng lúc có thể xong lệch nhau, xếp lại đúng thứ tự gốc
         if (!i || d.bai.length > 2) phatDau(cua(d.id)[0]);
       }),
-      xong(duoc, so) { if (duoc) bao(so === 1 ? 'Đã tìm thấy bài này trên YouTube.' : `Đã đưa về ${duoc} trên ${so} bài.${duoc < so && !p.dung ? ' Mấy bài còn lại không thấy bản nào khớp.' : ''}`); else if (!p.dung) bao('Không tìm thấy bài nào khớp trên YouTube.'); },
+      xong(duoc, so) { if (duoc) bao(so === 1 ? T('Đã tìm thấy bài này trên YouTube.') : T`Đã đưa về ${duoc} trên ${so} bài.${duoc < so && !p.dung ? T(' Mấy bài còn lại không thấy bản nào khớp.') : ''}`); else if (!p.dung) bao(T('Không tìm thấy bài nào khớp trên YouTube.')); },
     });
     await hang; sp = null; veSp(''); if (d) d.bai.length ? phatDau(cua(d.id)[0]) : (dsp = dsp.filter(x => x !== d), xem === d.id && (xem = ''), luu(), ve());
   }
@@ -169,7 +169,7 @@ function cheDanhSach(qt) {
   async function themFile(files, tenDs = '') {
     navigator.storage?.persist?.().catch(() => {});       // xin trình duyệt đừng tự dọn nhạc đã thêm
     files = [...files]; const nhac = files.filter(f => /^(audio\/|video\/(mp4|webm))/.test(f.type) || /\.(mp3|m4a|aac|flac|ogg|opus|wav|webm|mp4)$/i.test(f.name)), lrc = files.filter(f => /\.lrc$/i.test(f.name));
-    if (!nhac.length) return lrc.length ? ganLrc(lrc) : bao('Không thấy file nhạc nào. Thử MP3, M4A, WAV, OGG hoặc FLAC.');
+    if (!nhac.length) return lrc.length ? ganLrc(lrc) : bao(T('Không thấy file nhạc nào. Thử MP3, M4A, WAV, OGG hoặc FLAC.'));
     nhac.sort((a, b) => cho(a).localeCompare(cho(b), 'vi') || a.name.localeCompare(b.name, 'vi', { numeric: true }));
     const co = new Map(qt.ds.map(b => [tepCua(b), b])), bia = new Map(files.filter(f => /^(cover|folder|front|album)\.(jpe?g|png|webp)$/i.test(f.name)).map(f => [cho(f), f])), loi = new Map(lrc.map(f => [`${cho(f)}/${bo(f.name).toLowerCase()}`, f]));
     const kq = new Array(nhac.length), hong = []; let i = 0, xong = 0, trung = 0, luuDuoc = true, stt = Math.max(0, ...qt.ds.map(b => b.stt)) + 1, daGhi = 0, dau = null;
@@ -182,7 +182,7 @@ function cheDanhSach(qt) {
           kq[k] = { id: maMoi(), ten: the.ten || bo(f.name), caSi: the.caSi || '', dai, blob: f, tep, anh: anh ? await thuNho(anh).catch(() => null) : null, loi: l ? await docTep(l) : the.loi || '', moi: true };
         }
       }
-      if (++xong % 8 === 0 && nhac.length > 12) bao(`Đang thêm, xong ${xong} trên ${nhac.length} bài.`);
+      if (++xong % 8 === 0 && nhac.length > 12) bao(T`Đang thêm, xong ${xong} trên ${nhac.length} bài.`);
       await ghi();
     } };
     let khoa = Promise.resolve();
@@ -195,9 +195,9 @@ function cheDanhSach(qt) {
     const bai = kq.filter(Boolean), them = bai.length - trung, ids = bai.map(b => b.id);
     let d = tenDs ? dsp.find(x => x.ten === tenDs) : layDs(xem); if (tenDs && !d && ids.length) { d = { id: maMoi(), ten: tenDs, bai: [] }; dsp.push(d); }
     if (d) { d.bai = [...d.bai, ...ids.filter(x => !d.bai.includes(x))]; if (tenDs) xem = d.id; luu(); } ve();
-    if (hong.length) bao(`Trình duyệt không đọc được ${hong.length > 1 ? `${hong.length} file, trong đó có ${hong[0]}` : hong[0]}. File có thể bị hỏng, thử tải lại bản khác.`);
-    else if (!luuDuoc) bao('Đã thêm, nhưng trình duyệt không cho lưu. Lần sau mở lại bạn cần thêm lại file.');
-    else bao(them ? `Đã thêm ${them} bài${trung ? `, ${trung} bài đã có sẵn` : ''}.` : trung > 1 ? 'Các bài này đã có sẵn.' : 'Bài này đã có sẵn.');
+    if (hong.length) bao(T`Trình duyệt không đọc được ${hong.length > 1 ? T`${hong.length} file, trong đó có ${hong[0]}` : hong[0]}. File có thể bị hỏng, thử tải lại bản khác.`);
+    else if (!luuDuoc) bao(T('Đã thêm, nhưng trình duyệt không cho lưu. Lần sau mở lại bạn cần thêm lại file.'));
+    else bao(them ? T`Đã thêm ${them} bài${trung ? T`, ${trung} bài đã có sẵn` : ''}.` : trung > 1 ? T('Các bài này đã có sẵn.') : T('Bài này đã có sẵn.'));
     if (bai[0] && qt.au.paused && !qt.tab && !qt.xaDang && !qt.khach()) qt.phatBai(dau || bai[0], { ds: d?.id || '' });
     (async () => { for (const b of bai.slice(0, 6)) await qt.doBai(b); })();
     return bai;
@@ -205,7 +205,7 @@ function cheDanhSach(qt) {
   const docTep = async f => { const u = new Uint8Array(await f.arrayBuffer()), m = u[0] === 255 && u[1] === 254 ? 'utf-16' : u[0] === 254 && u[1] === 255 ? 'utf-16be' : 'utf-8'; return docChu(u, m); };
   async function ganLrc(lrc) {                              // chỉ thả file lời: gắn vào bài trùng tên, không có thì gắn vào bài đang phát
     let n = 0; for (const f of lrc) { const t = tron(bo(f.name)), b = qt.ds.find(b => b !== BAI_MAU && (tron(bo(tepCua(b).split('|')[0])) === t || tron(b.ten) === t)) || (lrc.length === 1 && qt.dang !== BAI_MAU && qt.dang); if (b && qt.ds.includes(b)) { qt.loi().dat(b, await docTep(f)); n++; } }
-    bao(n ? `Đã gắn lời cho ${n} bài.` : 'Không thấy bài nào trùng tên với file lời này. Mở bài đó lên rồi thả lại nhé.');
+    bao(n ? T`Đã gắn lời cho ${n} bài.` : T('Không thấy bài nào trùng tên với file lời này. Mở bài đó lên rồi thả lại nhé.'));
   }
   // Bài thêm từ bản cũ chưa có ảnh bìa và lời, phát tới bài nào thì đọc bài đó
   async function docThem(b) {

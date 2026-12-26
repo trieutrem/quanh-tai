@@ -40,7 +40,7 @@ function cheTapHat(qt) {
   // ---- Sóng nhạc ----
   async function docSong() {
     const b = dangNghe(); if (!mo || b === baiSong) return;
-    baiSong = b; song = nen = null; $('giongBao').textContent = ''; $('songChu').textContent = qt.tab ? 'Nhạc lấy từ web nên không chọn đoạn lặp ở đây được. Giọng và tông vẫn chỉnh được.' : b ? 'Đang đọc sóng nhạc' : 'Phát một bài để tập';
+    baiSong = b; song = nen = null; $('giongBao').textContent = ''; $('songChu').textContent = qt.tab ? T('Nhạc lấy từ web nên không chọn đoạn lặp ở đây được. Giọng và tông vẫn chỉnh được.') : b ? T('Đang đọc sóng nhạc') : T('Phát một bài để tập');
     if (!b?.blob) { if (b !== 'tab') baiSong = null; return; }
     try {
       const a = await new OfflineAudioContext(2, 1, 8000).decodeAudioData(await b.blob.arrayBuffer()); if (dangNghe() !== b) return;
@@ -48,8 +48,8 @@ function cheTapHat(qt) {
       for (let i = 0; i < n; i++) { let e = 0; for (let j = i * o; j < Math.min(L.length, (i + 1) * o); j++) { const m = L[j] + R[j], s = L[j] - R[j]; e += m * m + s * s; giua += m * m; ben += s * s; } d[i] = Math.sqrt(e / o); if (d[i] > to) to = d[i]; }
       for (let i = 0; i < n; i++) d[i] = (d[i] / (to || 1)) ** .8;
       song = d; nen = null; $('songChu').textContent = '';
-      $('giongBao').textContent = ben < giua * 2e-4 ? 'Bài này thu một kênh nên không tách riêng giọng ra được.' : '';
-    } catch { $('songChu').textContent = 'Không đọc được sóng nhạc của bài này'; }
+      $('giongBao').textContent = ben < giua * 2e-4 ? T('Bài này thu một kênh nên không tách riêng giọng ra được.') : '';
+    } catch { $('songChu').textContent = T('Không đọc được sóng nhạc của bài này'); }
   }
   const LE = 46;
   new ResizeObserver(() => {
@@ -103,7 +103,7 @@ function cheTapHat(qt) {
   let keo = null;
   khung.onpointerdown = e => {
     if (!song || !dongs.length || e.button) return;
-    if (qt.khach()) return qt.bao('Đang nghe chung thì chủ phòng mới tua được. Bạn vẫn đổi được tông và giọng.');
+    if (qt.khach()) return qt.bao(T('Đang nghe chung thì chủ phòng mới tua được. Bạn vẫn đổi được tông và giọng.'));
     const t = lucO(e), { tu, den } = rieng(), gan = 12 / rong() * (dongs[0].den - dongs[0].tu);
     keo = { x: e.clientX, y: e.clientY, t, neo: den !== null && Math.abs(t - tu) < gan ? den : den !== null && Math.abs(t - den) < gan ? tu : null };
     khung.setPointerCapture(e.pointerId);
@@ -123,10 +123,10 @@ function cheTapHat(qt) {
   // ---- Bảng bên phải ----
   function veBang() {
     const { tong, tu, den } = rieng();
-    $('giongHat').value = cd.giongHat; toDay($('giongHat')); $('giongHat-o').textContent = cd.giongHat ? cd.giongHat === 100 ? 'như bản gốc' : `còn ${cd.giongHat}%` : 'tắt';
-    $('tongChu').textContent = tong ? `${tong < 0 ? 'Hạ' : 'Nâng'} ${Math.abs(tong)} nửa cung` : 'Tông gốc';
+    $('giongHat').value = cd.giongHat; toDay($('giongHat')); $('giongHat-o').textContent = cd.giongHat ? cd.giongHat === 100 ? T('như bản gốc') : T`còn ${cd.giongHat}%` : T('tắt');
+    $('tongChu').textContent = tong ? T`${tong < 0 ? T('Hạ') : T('Nâng')} ${Math.abs(tong)} nửa cung` : T('Tông gốc');
     $('haTong').disabled = tong <= -7; $('nangTong').disabled = tong >= 7;
-    $('doanChu').textContent = qt.tab ? '' : den !== null ? `Đang lặp từ ${gio(tu)} đến ${gio(den)}.` : '';
+    $('doanChu').textContent = qt.tab ? '' : den !== null ? T`Đang lặp từ ${gio(tu)} đến ${gio(den)}.` : '';
     $('boDoan').hidden = den === null;
     for (const k of ['haTong', 'nangTong']) if (!dangNghe()) $(k).disabled = true;
     for (const k of ['dauDoan', 'cuoiDoan']) $(k).disabled = !!qt.tab || !qt.dang || qt.khach();
@@ -141,7 +141,7 @@ function cheTapHat(qt) {
 
   const THU = cheThuGiong(qt, { dang: () => mo, rieng, datDoan });
   return {
-    ten: 'Tập hát', dang: () => mo, khung: ve, xemBai, thu: THU.thu, doiMau() { nen = null; },
+    ten: T('Tập hát'), dang: () => mo, khung: ve, xemBai, thu: THU.thu, doiMau() { nen = null; },
     vao() { mo = true; qt.veTruc(); docSong(); veBang(); apDung(); canhLap(); THU.ve(); },
     roi() { THU.roi(); mo = false; clearTimeout(henLap); apDung(); qt.henDungNen(); },
   };

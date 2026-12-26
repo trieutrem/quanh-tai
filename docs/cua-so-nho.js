@@ -41,7 +41,7 @@ function cuaSoNho(qt) {
   async function mo(o = v) {
     theo(o); if (dang(o)) return thoi();
     try { if (o === v) await sua(); if (kieuIOS) o.webkitSetPresentationMode(IOS); else await o.requestPictureInPicture(); }
-    catch (e) { if (o === v) tat(); qt.bao(e?.name === 'NotAllowedError' ? 'Điện thoại đang chặn cửa sổ nhỏ. Vào cài đặt của trình duyệt, bật Hình trong hình rồi thử lại.' : 'Chưa mở được cửa sổ nhỏ. Phát nhạc rồi bấm lại nhé.'); }
+    catch (e) { if (o === v) tat(); qt.bao(e?.name === 'NotAllowedError' ? T('Điện thoại đang chặn cửa sổ nhỏ. Vào cài đặt của trình duyệt, bật Hình trong hình rồi thử lại.') : T('Chưa mở được cửa sổ nhỏ. Phát nhạc rồi bấm lại nhé.')); }
   }
   function thoi() { if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {}); else if (v.webkitPresentationMode === IOS) v.webkitSetPresentationMode('inline'); }
   const nut = $('thuNho'); nut.hidden = !duoc; nut.onpointerdown = () => { if (!dang(v)) sua(); }; nut.onclick = () => mo();

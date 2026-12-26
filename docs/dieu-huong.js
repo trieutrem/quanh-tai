@@ -9,13 +9,13 @@ function cheDieuHuong(qt) {
   const { $, app } = qt, o = $('choWeb'); let lich = [], cho = -1, dangDi = false, web = false, w = { co: false, lui: false, toi: false }, ten = '', cheCu = false, rieng = null, daXem = false;   // rieng: { ten, con(), lam } trang YouTube máy tính chiếu sang điện thoại, nghe-youtube.js đặt
   const ke = d => { let i = cho + d; while (lich[i] === 'web' && !w.co) i += d; return lich[i] ? i : -1; };
   function veLui() {
-    const r = web ? null : w.co && daXem && !w.chieu ? { ten, lam: () => app.hienWeb() } : rieng?.con() ? rieng : null, n = $('veLai'), chu = r ? `Trở lại ${r.ten || 'trang nhạc'}` : '';
+    const r = web ? null : w.co && daXem && !w.chieu ? { ten, lam: () => app.hienWeb() } : rieng?.con() ? rieng : null, n = $('veLai'), chu = r ? T`Trở lại ${r.ten || T('trang nhạc')}` : '';
     if (r && n.lastChild.textContent !== chu) { n.firstChild.innerHTML = svgNguon(hinhTrang(r.ten)); n.lastChild.textContent = chu; } n.onclick = r && (() => r.lam()); n.hidden = !r; document.body.classList.toggle('co-lui', !!r);
   }
   function ve() {
     veLui();
     $('lichLui').disabled = !(web && w.lui) && ke(-1) < 0; $('lichToi').disabled = !(web && w.toi) && ke(1) < 0;
-    const t = web ? `Tải lại trang ${ten || 'này'}` : $('taiLai').classList.contains('moi') ? 'Có bản mới, bấm để tải lại' : 'Tải lại'; $('taiLai').title = t; $('taiLai').setAttribute('aria-label', web ? t : 'Tải lại, lấy bản mới nhất');
+    const t = web ? T`Tải lại trang ${ten || T('này')}` : $('taiLai').classList.contains('moi') ? T('Có bản mới, bấm để tải lại') : T('Tải lại'); $('taiLai').title = t; $('taiLai').setAttribute('aria-label', web ? t : T('Tải lại, lấy bản mới nhất'));
   }
   function ghi(k) { if (!dangDi && k !== lich[cho]) { lich = [...lich.slice(0, cho + 1), k].slice(-40); cho = lich.length - 1; } ve(); }
   function di(d) {
@@ -31,7 +31,7 @@ function cheDieuHuong(qt) {
   if (app?.khiWebMo) {
     app.khiWebMo(t => {
       ten = t.ten || ten; daXem = true; if (!web) { web = true; document.body.dataset.web = '1'; o.hidden = false; $('layTab').setAttribute('aria-current', 'true'); qt.boTab(); }
-      $('choWebChu').textContent = ten ? `Đang mở ${ten}.` : 'Đang mở trang nhạc.'; ghi('web'); bao(); xemChe();
+      $('choWebChu').textContent = ten ? T`Đang mở ${ten}.` : T('Đang mở trang nhạc.'); ghi('web'); bao(); xemChe();
     });
     app.khiWebLui(t => { w = t; if (!t.co) daXem = false; else if (t.ten && !t.chieu) ten = t.ten; if ((!t.co || t.chieu) && web) { dongWeb(); qt.doiChe(qt.che); } ve(); });
     app.khiWebAnh(u => { if (cheCu) o.style.backgroundImage = `url("${u}")`; });

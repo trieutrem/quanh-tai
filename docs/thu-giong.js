@@ -59,16 +59,16 @@ function cheThuGiong(qt, hat) {
   // ---- Thu ----
   async function bat() {
     if (thu || xin) return;
-    const b = qt.dang; if (!b?.blob || qt.tab || qt.xaDang || qt.khach()) return bao('Phát một bài trong danh sách của bạn trước đã.');
-    if (b.dai > 600) return bao('Bài này dài quá. Thu được bài dài tối đa 10 phút.');
-    if (!navigator.mediaDevices?.getUserMedia) return bao('Trình duyệt này không cho trang web dùng micro.');
+    const b = qt.dang; if (!b?.blob || qt.tab || qt.xaDang || qt.khach()) return bao(T('Phát một bài trong danh sách của bạn trước đã.'));
+    if (b.dai > 600) return bao(T('Bài này dài quá. Thu được bài dài tối đa 10 phút.'));
+    if (!navigator.mediaDevices?.getUserMedia) return bao(T('Trình duyệt này không cho trang web dùng micro.'));
     ngungNghe(); xin = true; phienTieng('play-and-record'); let luong;
     try { luong = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); await qt.moMay(); }
-    catch (e) { phienTieng('playback'); return bao(e.name === 'NotFoundError' ? 'Không thấy micro nào. Cắm micro hoặc tai nghe có micro rồi thử lại.' : 'Chưa được phép dùng micro. Cho phép trong cài đặt của máy rồi thử lại.'); }
+    catch (e) { phienTieng('playback'); return bao(e.name === 'NotFoundError' ? T('Không thấy micro nào. Cắm micro hoặc tai nghe có micro rồi thử lại.') : T('Chưa được phép dùng micro. Cho phép trong cài đặt của máy rồi thử lại.')); }
     finally { xin = false; }
     const tat = () => { luong.getTracks().forEach(t => t.stop()); phienTieng('playback'); }; if (qt.dang !== b || !hat.dang()) return tat();
     const { ctx, truc } = qt, { tu, den } = hat.rieng(), vao = ctx.createMediaStreamSource(luong), cam = ctx.createGain(); let nut;
-    try { nut = new AudioWorkletNode(ctx, 'quanh-tai-thu', { channelCount: 1, channelCountMode: 'explicit' }); } catch { tat(); return bao('Trình duyệt này không thu âm được. Thử trong ứng dụng Quanh tai hoặc Chrome.'); }
+    try { nut = new AudioWorkletNode(ctx, 'quanh-tai-thu', { channelCount: 1, channelCountMode: 'explicit' }); } catch { tat(); return bao(T('Trình duyệt này không thu âm được. Thử trong ứng dụng Quanh tai hoặc Chrome.')); }
     cam.gain.value = 0; vao.connect(nut).connect(cam).connect(ctx.destination);
     const t = thu = { b, tu: den !== null ? tu : 0, den: den !== null ? den : b.dai - .1, khuc: [], moc: [], t0: null, to: 0, tong: hat.rieng().tong, bo() { nut.port.onmessage = null; vao.disconnect(); nut.disconnect(); cam.disconnect(); tat(); } };
     truc.pause(); qt.datLuc(t.tu); qt.banRon.add('thu');
@@ -76,19 +76,19 @@ function cheThuGiong(qt, hat) {
       if (thu !== t || !t.chay) return; t.t0 ??= data.t; t.khuc.push(data.d);
       let m = 0; for (const v of data.d) if (Math.abs(v) > m) m = Math.abs(v); t.to = Math.max(m, t.to * .8); $('mucThu').style.transform = `scaleX(${Math.min(1, Math.sqrt(t.to)).toFixed(3)})`;
       if (!truc.paused && truc.currentTime > t.tu + .15) t.moc.push(ctx.currentTime - truc.currentTime);
-      const c = `Đang thu, ${gio(Math.max(0, truc.currentTime - t.tu))}`; if ($('thuChu').textContent !== c) $('thuChu').textContent = c;
+      const c = T`Đang thu, ${gio(Math.max(0, truc.currentTime - t.tu))}`; if ($('thuChu').textContent !== c) $('thuChu').textContent = c;
       if (truc.currentTime >= t.den) dung();
     };
     ve(); await qt.phat(); t.chay = true; if (truc.paused) dung();
   }
   function dung() {
     const t = thu; if (!t) return; thu = null; t.bo(); qt.banRon.delete('thu'); if (!qt.au.paused) qt.au.pause();
-    const n = t.khuc.reduce((a, k) => a + k.length, 0); if (t.moc.length < 20) { ve(); return bao('Đoạn thu ngắn quá, chưa giữ lại.'); }
+    const n = t.khuc.reduce((a, k) => a + k.length, 0); if (t.moc.length < 20) { ve(); return bao(T('Đoạn thu ngắn quá, chưa giữ lại.')); }
     let V = new Float32Array(n), o = 0; for (const k of t.khuc) { V.set(k, o); o += k.length; }
     // giây s của bài tới tai người hát lúc s + moc + treLoi + loa, rồi giọng họ vào micro trễ thêm chừng 20 ms
     const s0 = t.t0 - giua(t.moc) - treLoi() - (qt.ctx.outputLatency || qt.ctx.baseLatency || 0) - .02, cat = Math.round((t.tu - s0) * 48000);
     if (cat > 0) V = V.slice(cat); const r = rec = { bai: t.b, tu: cat > 0 ? t.tu : s0, V, tong: t.tong, khop: 0, to: 1, diem: undefined }; r.den = r.tu + V.length / 48000;
-    ve(); lamSach(r).catch(e => { console.warn('Giọng thu:', e); if (rec === r) boRec(); bao('Không xử lý được bản thu này.'); }); cham(r).catch(e => { console.warn('Chấm tông:', e); r.diem = null; ve(); });
+    ve(); lamSach(r).catch(e => { console.warn('Giọng thu:', e); if (rec === r) boRec(); bao(T('Không xử lý được bản thu này.')); }); cham(r).catch(e => { console.warn('Chấm tông:', e); r.diem = null; ve(); });
   }
   function boRec() { ngungNghe(); rec = null; ve(); }
 
@@ -128,23 +128,23 @@ function cheThuGiong(qt, hat) {
   // ---- Bảng ----
   function ve() {
     const r = rec?.bai === qt.dang ? rec : null, d = r?.diem;
-    $('thuBat').hidden = !!r && !thu; $('thuBat').textContent = thu ? 'Dừng thu' : 'Thu giọng của mình'; $('mucThuKhung').hidden = !thu; $('thuXong').hidden = !r || !!thu;
-    if (!thu) $('thuChu').textContent = r ? `Bản thu dài ${gio(r.den - r.tu)}.` : '';
+    $('thuBat').hidden = !!r && !thu; $('thuBat').textContent = thu ? T('Dừng thu') : T('Thu giọng của mình'); $('mucThuKhung').hidden = !thu; $('thuXong').hidden = !r || !!thu;
+    if (!thu) $('thuChu').textContent = r ? T`Bản thu dài ${gio(r.den - r.tu)}.` : '';
     if (!r) return;
-    $('thuNghe').textContent = nghe ? 'Dừng nghe lại' : 'Nghe lại'; $('thuNghe').disabled = $('thuLuu').disabled = !r.sach;
+    $('thuNghe').textContent = nghe ? T('Dừng nghe lại') : T('Nghe lại'); $('thuNghe').disabled = $('thuLuu').disabled = !r.sach;
     $('thuTo').value = r.to; toDay($('thuTo')); $('thuTo-o').textContent = `${Math.round(r.to * 100)}%`;
-    const ms = Math.round(r.khop * 1000); $('thuKhop').value = ms; toDay($('thuKhop')); $('thuKhop-o').textContent = ms ? `${ms > 0 ? 'sớm' : 'muộn'} hơn ${Math.abs(ms)} ms` : 'như lúc thu';
-    $('thuDiem').textContent = d === undefined ? 'Đang chấm tông.' : !d || d.giay < 3 ? 'Nghe chưa đủ giọng hát để chấm tông.' : `Đúng nốt khoảng ${Math.round(d.dung * 100)}% thời gian hát.${d.xau.length ? ' Chỗ hay lạc, bấm vào để tập lại:' : ''}`;
-    $('thuXau').replaceChildren(...(d && d.giay >= 3 ? d.xau : []).map(x => { const n = document.createElement('button'), a = Math.max(0, r.tu) + x.tu, b = Math.max(0, r.tu) + x.den; n.className = 'phu'; n.textContent = `${gio(a)} đến ${gio(b)}`; n.onclick = () => { ngungNghe(); hat.datDoan(Math.max(0, a - .6), b + .4); qt.datLuc(hat.rieng().tu ?? a); qt.phat(); }; return n; }));
+    const ms = Math.round(r.khop * 1000); $('thuKhop').value = ms; toDay($('thuKhop')); $('thuKhop-o').textContent = ms ? T`${ms > 0 ? T('sớm') : T('muộn')} hơn ${Math.abs(ms)} ms` : T('như lúc thu');
+    $('thuDiem').textContent = d === undefined ? T('Đang chấm tông.') : !d || d.giay < 3 ? T('Nghe chưa đủ giọng hát để chấm tông.') : T`Đúng nốt khoảng ${Math.round(d.dung * 100)}% thời gian hát.${d.xau.length ? T(' Chỗ hay lạc, bấm vào để tập lại:') : ''}`;
+    $('thuXau').replaceChildren(...(d && d.giay >= 3 ? d.xau : []).map(x => { const n = document.createElement('button'), a = Math.max(0, r.tu) + x.tu, b = Math.max(0, r.tu) + x.den; n.className = 'phu'; n.textContent = T`${gio(a)} đến ${gio(b)}`; n.onclick = () => { ngungNghe(); hat.datDoan(Math.max(0, a - .6), b + .4); qt.datLuc(hat.rieng().tu ?? a); qt.phat(); }; return n; }));
   }
   $('thuBat').onclick = () => thu ? dung() : bat(); $('thuLai').onclick = () => { boRec(); bat(); };
-  $('thuBo').onclick = () => { const r = rec; boRec(); bao('Đã bỏ bản thu.', 'Hoàn tác', () => { rec = r; ve(); }); };
+  $('thuBo').onclick = () => { const r = rec; boRec(); bao(T('Đã bỏ bản thu.'), T('Hoàn tác'), () => { rec = r; ve(); }); };
   $('thuNghe').onclick = () => { if (nghe) return ngungNghe(); nghe = true; ve(); qt.datLuc(Math.max(0, rec.tu)); qt.au.paused ? qt.phat() : phatGiong(); };
   $('thuTo').oninput = e => { rec.to = +e.target.value; if (nguon) nguon.g.gain.value = rec.to; ve(); };
   $('thuKhop').oninput = e => { rec.khop = e.target.value / 1000; ve(); }; $('thuKhop').onchange = () => nghe && phatGiong();
   $('thuLuu').onclick = () => {
     ngungNghe(); const r = rec, { cd, tu } = qt.banDung(r.bai), dau = Math.floor(Math.max(0, r.tu) / .256) * .256, den = Math.min(r.bai.dai, r.den + .6), k = r.to, lech = Math.round((dau - r.tu + r.khop) * 48000), S = [r.sach.getChannelData(0), r.sach.getChannelData(1)];
-    qt.xuatLam(r.bai, { dai: den - dau, cd: { ...cd, bat: qt.cd.bat, giong: qt.cd.giongHat / 100 }, tu: { ...tu, dau, den }, tong: r.tong, them: 'mình hát', chu: 'File gồm nhạc như đang chỉnh và giọng bạn vừa thu.',
+    qt.xuatLam(r.bai, { dai: den - dau, cd: { ...cd, bat: qt.cd.bat, giong: qt.cd.giongHat / 100 }, tu: { ...tu, dau, den }, tong: r.tong, them: T('mình hát'), chu: T('File gồm nhạc như đang chỉnh và giọng bạn vừa thu.'),
       tron(so, mau) { for (let i = 0, j = mau + lech; i < so.length; i += 2, j++) for (let c = 0; c < 2; c++) { let x = so[i + c] / 32768 * .85 + (S[c][j] || 0) * k; const a = Math.abs(x); if (a > .88) x = Math.sign(x) * (.88 + .12 * Math.tanh((a - .88) / .12)); so[i + c] = Math.round(x * 32767); } } });
   };
   return { dang: () => !!thu, ve, roi() { dung(); ngungNghe(); }, thu: { get rec() { return rec; }, set rec(r) { rec = r; ve(); } } };

@@ -4,10 +4,10 @@
   Bốn âm đều soạn bằng mã, mỗi âm là một vòng lặp vài chục giây, dựng một lần lúc bật.
 */
 const TIENG_NEN = {
-  mua: { ten: 'Mưa', dung: dungMua, rong: 80, x: -.62, z: -.66 },
-  quan: { ten: 'Quán cà phê', dung: dungQuan, rong: 90, x: .78, z: -.4 },
-  quat: { ten: 'Quạt máy', dung: dungQuat, rong: 0, x: -.74, z: .5 },
-  ve: { ten: 'Ve kêu', dung: dungVe, rong: 50, x: .56, z: .7 },
+  mua: { ten: T('Mưa'), dung: dungMua, rong: 80, x: -.62, z: -.66 },
+  quan: { ten: T('Quán cà phê'), dung: dungQuan, rong: 90, x: .78, z: -.4 },
+  quat: { ten: T('Quạt máy'), dung: dungQuat, rong: 0, x: -.74, z: .5 },
+  ve: { ten: T('Ve kêu'), dung: dungVe, rong: 50, x: .56, z: .7 },
 };
 
 // ================= Soạn tiếng =================
@@ -237,7 +237,7 @@ function cheTiengNen(qt) {
     if (!dangBat().length) { the.pause(); $('nenKhoa').textContent = ''; return; }
     if (!the.paused) { banRon.add('nen'); qt.moMay(); veTrucTiep(); }
     henFile = setTimeout(async () => {
-      $('nenKhoa').textContent = 'Đang chuẩn bị để nghe khi khóa máy.';
+      $('nenKhoa').textContent = T('Đang chuẩn bị để nghe khi khóa máy.');
       try {
         const DAI = 90, CHONG = 2, o = new OfflineAudioContext(2, (DAI + CHONG) * SR_NEN, SR_NEN); await napVao(o, loiAmThanh, 'loi-am-thanh.js');
         const b2 = new BoCham(o, KHOA.length, PHONG.phong, o.destination, KHOA.map(thamSo));
@@ -249,13 +249,13 @@ function cheTiengNen(qt) {
         await the.play(); if (lan !== lanFile) return;
         ra.gain.setTargetAtTime(0, qt.ctx.currentTime, .15);
         setTimeout(() => { if (lan !== lanFile) return; for (const k of dangBat()) ngung(k, .01); banRon.delete('nen'); qt.choNghi(); }, 900);
-        $('nenKhoa').textContent = 'Khóa máy vẫn nghe tiếp.';
-      } catch { if (lan === lanFile) $('nenKhoa').textContent = 'Máy không dựng được bản nghe khi khóa máy, bạn để sáng màn hình nhé.'; }
+        $('nenKhoa').textContent = T('Khóa máy vẫn nghe tiếp.');
+      } catch { if (lan === lanFile) $('nenKhoa').textContent = T('Máy không dựng được bản nghe khi khóa máy, bạn để sáng màn hình nhé.'); }
     }, 1500);
   }
 
   // ---- Bảng bên phải ----
-  $('nenDs').innerHTML = KHOA.map(k => `<li><button class="cong-tac" role="switch" id="nen-${k}" aria-checked="false"><span class="ray"></span>${TIENG_NEN[k].ten}</button><input type="range" min="0" max="1" step=".01" id="nenTo-${k}" aria-label="Độ to của ${TIENG_NEN[k].ten}"></li>`).join('');
+  $('nenDs').innerHTML = KHOA.map(k => `<li><button class="cong-tac" role="switch" id="nen-${k}" aria-checked="false"><span class="ray"></span>${TIENG_NEN[k].ten}</button><input type="range" min="0" max="1" step=".01" id="nenTo-${k}" aria-label="${T`Độ to của ${TIENG_NEN[k].ten}`}"></li>`).join('');
   for (const k of KHOA) {
     $(`nen-${k}`).onclick = () => bat(k, !tt[k].bat);
     $(`nenTo-${k}`).value = tt[k].to; toDay($(`nenTo-${k}`));
@@ -264,7 +264,7 @@ function cheTiengNen(qt) {
   function veBang() {
     for (const k of KHOA) {
       const t = tt[k];
-      $(`nen-${k}`).setAttribute('aria-checked', t.bat); $(`nen-${k}`).lastChild.textContent = TIENG_NEN[k].ten + (t.cho ? ', đang dựng' : '');
+      $(`nen-${k}`).setAttribute('aria-checked', t.bat); $(`nen-${k}`).lastChild.textContent = TIENG_NEN[k].ten + (t.cho ? T(', đang dựng') : '');
       t.nut?.setAttribute('aria-pressed', t.bat);
     }
   }
@@ -294,7 +294,7 @@ function cheTiengNen(qt) {
 
   const m = KHOA.map(() => 0);
   return {
-    ten: 'Tiếng nền', tatHet, dangBat: () => dangBat().map(k => TIENG_NEN[k].ten),
+    ten: T('Tiếng nền'), tatHet, dangBat: () => dangBat().map(k => TIENG_NEN[k].ten),
     im: co => ra?.gain.setTargetAtTime(co ? 0 : 1, qt.ctx.currentTime, .15),
     muc: () => bo && banRon.has('nen') ? [mucRaThang(bo.muc[0]), mucRaThang(bo.muc[1])] : [0, 0],
     ve(t, { g, cx, cy, P }) {

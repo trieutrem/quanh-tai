@@ -52,7 +52,7 @@ const DoNhac = {
   chay(kenh, sr, chiTo) {
     return new Promise((ok, loi) => {
       const u = URL.createObjectURL(new Blob([`(${thoDoNhac})()`], { type: 'text/javascript' })), w = new Worker(u), xong = () => { w.terminate(); URL.revokeObjectURL(u); };
-      w.onmessage = e => { xong(); ok(e.data); }; w.onerror = e => { xong(); loi(new Error(e.message || 'Không đo được')); };
+      w.onmessage = e => { xong(); ok(e.data); }; w.onerror = e => { xong(); loi(new Error(e.message || T('Không đo được'))); };
       w.postMessage({ kenh, sr, chiTo }, kenh.map(k => k.buffer));
     });
   },

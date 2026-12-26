@@ -3,7 +3,7 @@
   Giao diện: Mận, Đỏ, Tuyết, Tết. Bảng màu nằm hết ở đầu giao-dien.css, file này đọc ra cho các hình vẽ bằng canvas dùng chung.
   Chạy ngay trong phần head để trang mở lên đã đúng màu, không chớp màu cũ. Đổi giao diện thì màu mới loan ra từ chỗ vừa bấm.
 */
-const GIAO = { man: 'Mận', do: 'Đỏ', tuyet: 'Tuyết', tet: 'Tết' };
+const GIAO = { man: T('Mận'), do: T('Đỏ'), tuyet: T('Tuyết'), tet: T('Tết') };
 const Mau = {
   doc() {
     const s = getComputedStyle(document.documentElement);
@@ -18,7 +18,7 @@ const Mau = {
 }
 
 function cheGiao(qt) {
-  const { $, cd, app } = qt, goc = document.documentElement, h = $('hopGiao'), ds = $('giaoDs');
+  const { $, cd, app } = qt, goc = document.documentElement, h = $('hopCai'), ds = $('giaoDs');
   if (!Object.hasOwn(GIAO, cd.giao)) cd.giao = 'man';
   const vo = () => { document.querySelector('meta[name=theme-color]').content = Mau.nen; app?.doiMau?.({ nen: Mau.nen, chu: Mau.chu, noi: Mau.nenNoi }); };
 
@@ -44,7 +44,7 @@ function cheGiao(qt) {
     n.type = 'button'; n.dataset.giao = k; n.setAttribute('role', 'radio'); o.className = 'mau-thu'; o.append(document.createElement('i'), document.createElement('i')); t.textContent = ten; n.append(o, t);
     n.onclick = e => { const r = o.getBoundingClientRect(); doi(k, e.clientX || r.x + r.width / 2, e.clientY || r.y + r.height / 2); }; li.append(n); return li;
   }));
-  $('doiGiao').onclick = () => { danhDau(); h.showModal(); }; h.addEventListener('click', e => { if (e.target === h) h.close(); });
+  danhDau();
 
   // ---- Tuyết rơi, hoa mai hoa đào rơi, nằm dưới mọi thứ. Máy yếu thì rơi ít hoặc thôi ----
   const lop = $('trangTri'), HINH = {
@@ -61,7 +61,7 @@ function cheGiao(qt) {
   };
   let khoa = '', roi = [], henHoa = 0, hoaLuc = 0, gio = 0, tiLe = 1; const khung = document.createElement('canvas'), but = khung.getContext('2d');
   function veRoi(doiMau) {
-    const k = cd.giao, co = HINH[k] && !qt.itChuyenDong.matches, so = co ? [innerWidth < 701 ? 12 : 20, 9, 0][qt.mucNhe()] : 0, moi = `${k} ${so}`; if (moi === khoa && !doiMau) return; khoa = moi;
+    const k = cd.giao, co = HINH[k] && cd.roi && !qt.itChuyenDong.matches, so = co ? [innerWidth < 701 ? 12 : 20, 9, 0][qt.mucNhe()] : 0, moi = `${k} ${so}`; if (moi === khoa && !doiMau) return; khoa = moi;
     const ra = []; if (CANH[k]) { const c = document.createElement('div'); c.className = 'canh'; c.innerHTML = `<svg viewBox="0 0 260 180" aria-hidden="true">${CANH[k]}</svg>`; ra.push(c); }
     // Hoa vẽ sẵn thành ảnh nhỏ, mỗi khung chỉ việc dán lên
     roi = []; if (so) { ra.push(khung); const co2 = 48, anh = HINH[k].map(h => { const c = document.createElement('canvas'), im = new Image(); c.width = c.height = co2; im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, co2, co2); hoa(true); }; im.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${co2}" height="${co2}" viewBox="0 0 24 24">${h}</svg>`)}`; return c; });

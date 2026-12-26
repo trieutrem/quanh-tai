@@ -6,25 +6,25 @@
 
 // Mỗi kiểu bay là một tổ hợp của sin, cos góc quay. turn = true: thả tay ở đâu thì bay tiếp từ đó.
 const KIEU_BAY = {
-  tron: { ten: 'Vòng tròn', x: { s1: 1 }, y: {}, z: { c1: -1 }, turn: true },
-  tam: { ten: 'Số 8', x: { s1: 1 }, y: { k: .35, c2: .35 }, z: { s2: .85 }, turn: false },
-  lac: { ten: 'Đung đưa', x: { s1: 1 }, y: {}, z: { k: -.35 }, turn: false },
-  xoan: { ten: 'Xoắn ốc', x: { s1: 1 }, y: { slow: .85 }, z: { c1: -1 }, turn: true },
+  tron: { ten: T('Vòng tròn'), x: { s1: 1 }, y: {}, z: { c1: -1 }, turn: true },
+  tam: { ten: T('Số 8'), x: { s1: 1 }, y: { k: .35, c2: .35 }, z: { s2: .85 }, turn: false },
+  lac: { ten: T('Đung đưa'), x: { s1: 1 }, y: {}, z: { k: -.35 }, turn: false },
+  xoan: { ten: T('Xoắn ốc'), x: { s1: 1 }, y: { slow: .85 }, z: { c1: -1 }, turn: true },
 };
 
 // Tai mỗi người mỗi khác, nên có vài cỡ để thử: vanh là vành tai to hơn đầu giả bao nhiêu, dau là đầu to hơn bao nhiêu
 const KIEU_TAI = {
-  nho: { ten: 'Nhỏ', vanh: .87, dau: .94 },
-  vua: { ten: 'Vừa', vanh: 1, dau: 1 },
-  to: { ten: 'Lớn', vanh: 1.13, dau: 1.06 },
-  ratto: { ten: 'Rất lớn', vanh: 1.26, dau: 1.12 },
+  nho: { ten: T('Nhỏ'), vanh: .87, dau: .94 },
+  vua: { ten: T('Vừa'), vanh: 1, dau: 1 },
+  to: { ten: T('Lớn'), vanh: 1.13, dau: 1.06 },
+  ratto: { ten: T('Rất lớn'), vanh: 1.26, dau: 1.12 },
 };
 
 const LOP = {
-  cung: { ten: 'Cả bài' },
-  hat: { ten: 'Giọng hát' },
-  nhac: { ten: 'Nhạc nền' },
-  nguoc: { ten: 'Ngược nhau' },
+  cung: { ten: T('Cả bài') },
+  hat: { ten: T('Giọng hát') },
+  nhac: { ten: T('Nhạc nền') },
+  nguoc: { ten: T('Ngược nhau') },
 };
 
 /*
@@ -33,9 +33,9 @@ const LOP = {
   dai, tre, toi: dùng cho bộ dự phòng.
 */
 const PHONG = {
-  phong: { ten: 'Phòng nhỏ', x: [-2.1, 2.6], y: [-1.2, 1.5], z: [-2.9, 2.3], cach: 1.3, phan: .72, hut: .5, rt: .45, gui: .75, muon: .012, dai: .55, tre: .006, toi: 5200 },
-  sankhau: { ten: 'Sân khấu', x: [-5, 6.2], y: [-1.4, 4.4], z: [-7, 5.4], cach: 2.6, phan: .8, hut: .55, rt: 1.35, gui: 1, muon: .024, dai: 1.5, tre: .018, toi: 6500 },
-  nhahat: { ten: 'Nhà hát', x: [-9, 11], y: [-1.6, 8.5], z: [-13, 10], cach: 4.2, phan: .85, hut: .45, rt: 2.5, gui: 1, muon: .034, dai: 3, tre: .03, toi: 4600 },
+  phong: { ten: T('Phòng nhỏ'), x: [-2.1, 2.6], y: [-1.2, 1.5], z: [-2.9, 2.3], cach: 1.3, phan: .72, hut: .5, rt: .45, gui: .75, muon: .012, dai: .55, tre: .006, toi: 5200 },
+  sankhau: { ten: T('Sân khấu'), x: [-5, 6.2], y: [-1.4, 4.4], z: [-7, 5.4], cach: 2.6, phan: .8, hut: .55, rt: 1.35, gui: 1, muon: .024, dai: 1.5, tre: .018, toi: 6500 },
+  nhahat: { ten: T('Nhà hát'), x: [-9, 11], y: [-1.6, 8.5], z: [-13, 10], cach: 4.2, phan: .85, hut: .45, rt: 2.5, gui: 1, muon: .034, dai: 3, tre: .03, toi: 4600 },
 };
 
 function diemTrenDuongBay(kieu, goc) {
@@ -55,7 +55,7 @@ async function choTai() {
   const xong = s => new Promise(ok => { s.addEventListener('load', ok, { once: true }); s.addEventListener('error', ok, { once: true }); });
   if (!coTai() && document.readyState !== 'complete') await Promise.race([xong(document.querySelector('script[src="tai-nguoi.js"]')), new Promise(ok => addEventListener('load', ok, { once: true }))]);
   if (!coTai()) { const s = document.createElement('script'); s.src = 'tai-nguoi.js'; const x = xong(s); document.head.append(s); await x; }
-  if (!coTai()) throw new Error('Chưa tải được bộ lọc tai người. Xem lại mạng rồi thử lại.');
+  if (!coTai()) throw new Error(T('Chưa tải được bộ lọc tai người. Xem lại mạng rồi thử lại.'));
 }
 let taiDaDoc;
 function docTai() {

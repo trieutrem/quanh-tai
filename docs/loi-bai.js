@@ -26,7 +26,7 @@ function cheLoi(qt) {
   function dat(b, chu) { b.loi = chu.trim(); if (qt.ds.includes(b) && b !== qt.BAI_MAU) qt.kho.ghi(b).catch(() => {}); if (b === qt.dang) doiBai(); }
   function gan(b) {
     $('suaTen').textContent = b.ten; $('suaChu').value = b.loi || ''; sua.returnValue = '';
-    sua.onclose = () => { if (sua.returnValue !== 'co') return; dat(b, $('suaChu').value); const n = docLoi(b.loi); bao(!n.length ? 'Đã bỏ lời của bài này.' : n[0].t === null ? 'Đã lưu lời. Lời này không ghi giờ từng câu nên không chạy theo nhạc được.' : 'Đã lưu lời, lời sẽ chạy theo nhạc.'); qt.thuc(); };
+    sua.onclose = () => { if (sua.returnValue !== 'co') return; dat(b, $('suaChu').value); const n = docLoi(b.loi); bao(!n.length ? T('Đã bỏ lời của bài này.') : n[0].t === null ? T('Đã lưu lời. Lời này không ghi giờ từng câu nên không chạy theo nhạc được.') : T('Đã lưu lời, lời sẽ chạy theo nhạc.')); qt.thuc(); };
     sua.showModal();
   }
   $('suaFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) $('suaChu').value = await qt.danhSach().docTep(f); };

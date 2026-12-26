@@ -182,7 +182,7 @@ class DungSan {
   // Trả về { so, vet, n }: so là các khúc mẫu 16 bit xen kẽ hai kênh, nối lại là đủ n mẫu
   async pcm(choNguon, cd, tu = {}, tien) {
     this.huy();
-    const lan = this.lan = {}, kiem = () => { if (lan !== this.lan) throw new DOMException('Có việc mới hơn', 'AbortError'); };
+    const lan = this.lan = {}, kiem = () => { if (lan !== this.lan) throw new DOMException(T('Có việc mới hơn'), 'AbortError'); };
     const nguon = await choNguon; kiem();
     const vang = await taoVang(48000, PHONG[cd.phong]); kiem();
     const D0 = Math.round((tu.dau || 0) * 48000 / LUOI) * LUOI, da0 = Math.min(D0, 24 * LUOI), n = Math.round((tu.den ?? nguon.dai) * 48000) - D0;
@@ -198,10 +198,10 @@ class DungSan {
     const u = URL.createObjectURL(new Blob([ma], { type: 'text/javascript' })), tho = phan.map(() => new Worker(u));
     try {
       const kq = await new Promise((ok, loi) => {
-        this.bo = () => loi(new DOMException('Có việc mới hơn', 'AbortError'));
+        this.bo = () => loi(new DOMException(T('Có việc mới hơn'), 'AbortError'));
         Promise.all(tho.map((w, i) => new Promise(ra => {
           const [a, b] = phan[i], bo = Math.min(a + da0, DA), dau = D0 + a - bo, [L, R] = bai.map(d => d.slice(da0 + a - bo, da0 + b + 8192));
-          w.onerror = e => loi(new Error(e.message || 'Không dựng được'));
+          w.onerror = e => loi(new Error(e.message || T('Không dựng được')));
           w.onmessage = ({ data: m }) => { if (m.tien) { xong[i] = m.tien; tien?.(Math.min(...xong)); } else ra(m); };
           w.postMessage({ L, R, bo, lay: b - a, vang: [vang.getChannelData(0), vang.getChannelData(1)],
             tuyChon: { tai, duong: KIEU_BAY, bo: CAN_BANG, pha: (tu.pha || 0) + v * dau, lechGoc: tu.lech || 0, tay: tu.tay, cd: { ...May8D.doiCaiDat(cd), kieu: cd.kieu } } }, [L.buffer, R.buffer]);

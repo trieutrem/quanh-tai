@@ -30,10 +30,16 @@ function moMenu(nut, muc, ten = '') {
 }
 
 // Hỏi một dòng chữ, trả về null nếu người dùng thôi
-function hoiChu(tieuDe, giaTri = '', nut = 'Lưu') {
+function hoiChu(tieuDe, giaTri = '', nut = T('Lưu')) {
   const h = document.getElementById('hopHoi'), o = document.getElementById('hoiO');
   document.getElementById('hoiChu').textContent = tieuDe; document.getElementById('hoiNut').textContent = nut; o.value = giaTri;
   return new Promise(ok => { h.returnValue = ''; h.onclose = () => ok(h.returnValue === 'co' && o.value.trim() ? o.value.trim().slice(0, 60) : null); h.showModal(); o.select(); });
+}
+
+// Hỏi cho chắc trước khi làm một việc khó quay lại
+function hoiChac(tua, chu, nut) {
+  const h = document.getElementById('hopChac'); for (const [k, c] of [['chacTua', tua], ['chacChu', chu], ['chacNut', nut]]) document.getElementById(k).textContent = c;
+  return new Promise(ok => { h.returnValue = ''; h.onclose = () => ok(h.returnValue === 'co'); h.showModal(); });
 }
 
 // ================= Hẹn giờ tắt =================
@@ -43,15 +49,15 @@ function cheHen(qt) {
   function dat(phut, hetBai = false) { clearInterval(hen); den = phut ? Date.now() + phut * 60000 : 0; bai = hetBai; if (den) hen = setInterval(xem, 1000); ve(); }
   function xem() { if (Date.now() >= den) { dat(0); qt.nhoDan(10); setTimeout(() => qt.nhacNen().tatHet(), 8500); } else ve(); }
   function ve() {
-    const con = den ? Math.max(1, Math.ceil((den - Date.now()) / 60000)) : 0, chu = bai ? 'Hết bài này thì tắt' : con ? `Tắt sau ${con} phút` : 'Hẹn giờ tắt';
+    const con = den ? Math.max(1, Math.ceil((den - Date.now()) / 60000)) : 0, chu = bai ? T('Hết bài này thì tắt') : con ? T`Tắt sau ${con} phút` : T('Hẹn giờ tắt');
     if ($('henGio').title === chu) return;
     $('henGio').title = chu; $('henGio').setAttribute('aria-label', chu); $('henGio').classList.toggle('co', !!con || bai); $('henSo').textContent = con || ''; $('henNen').textContent = chu;
   }
   const mo = nut => moMenu(nut, [
-    ...PHUT.map(p => ({ chu: `Tắt sau ${p} phút`, lam: () => { dat(p); qt.bao(`${p} phút nữa nhạc nhỏ dần rồi tắt.`); } })),
-    { chu: 'Hết bài này thì tắt', tat: !qt.dang || !qt.cuaDs && qt.dang.tam !== 'thich' || qt.khach(), chon: bai, lam: () => dat(0, true) },
-    (den || bai) && { chu: 'Thôi hẹn giờ', ke: true, lam: () => dat(0) },
-  ], 'Hẹn giờ tắt');
+    ...PHUT.map(p => ({ chu: T`Tắt sau ${p} phút`, lam: () => { dat(p); qt.bao(T`${p} phút nữa nhạc nhỏ dần rồi tắt.`); } })),
+    { chu: T('Hết bài này thì tắt'), tat: !qt.dang || !qt.cuaDs && qt.dang.tam !== 'thich' || qt.khach(), chon: bai, lam: () => dat(0, true) },
+    (den || bai) && { chu: T('Thôi hẹn giờ'), ke: true, lam: () => dat(0) },
+  ], T('Hẹn giờ tắt'));
   for (const k of ['henGio', 'henNen']) $(k).onclick = () => mo($(k));
   return { hetBai: () => bai, xong() { dat(0); qt.nhacNen().tatHet(); qt.choNghi(); }, dat, thoi: () => dat(0), con: () => den };
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Quanh tai</title>
-<meta name="ban" content="2.10.0">
+<meta name="ban" content="2.11.0">
 <meta name="claude:search" content="Trình nghe nhạc 8D bằng tiếng Việt. Người nghe thêm file nhạc của mình, đeo tai nghe và nghe tiếng bay vòng quanh đầu. Màn hình tím mận vẽ một cái đầu đeo tai nghe nhìn từ trên xuống, chấm tròn là nơi tiếng đang phát và có thể kéo đi. Có thể cho giọng hát và nhạc nền bay riêng, trộn tiếng mưa, quán cà phê, quạt, ve kêu để ngủ hoặc học bài, tập hát (giảm giọng ca sĩ, đổi tông, lặp đoạn), nghe chung với bạn bè qua mã phòng, nghe YouTube trên điện thoại nhờ máy tính, chơi bịt mắt bắt muỗi. Còn gọi là 8D audio player, spatial audio, binaural music player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#43163f">
@@ -18,6 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="phongChu" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika:wght@400..700&display=swap" media="print">
 <link rel="stylesheet" href="giao-dien.css">
+<script src="tieng-anh.js"></script>
+<script src="ngon-ngu.js"></script>
 <script src="mau.js"></script>
 </head>
 <body>
@@ -48,6 +50,12 @@
   <symbol id="c-nen" viewBox="0 0 24 24"><path d="M7 15.500a4.200 4.200 0 0 1-.3-8.400A5.600 5.600 0 0 1 17.400 8.300 3.700 3.700 0 0 1 17 15.500zM8 19l-.8 1.800M12.400 19l-.8 1.800M16.800 19l-.8 1.800" class="net"/></symbol>
   <symbol id="c-hat" viewBox="0 0 24 24"><rect x="9" y="2.800" width="6" height="11.400" rx="3" class="net"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3.200M8.800 21.200h6.400" class="net"/></symbol>
   <symbol id="c-muoi" viewBox="0 0 24 24"><path d="M12 9.500c-1-3.800-4.300-5.700-7-4.700-1.700 1.600.6 5 7 4.700zM12 9.500c1-3.800 4.300-5.700 7-4.700 1.700 1.600-.6 5-7 4.700zM12 5.500V3M9.800 12.500 5.500 15M10 15.500l-3 4.500M14.200 12.500 18.500 15M14 15.500l3 4.500" class="net"/><path d="M10.200 10.500h3.600L12 21z"/></symbol>
+  <symbol id="i-cai" viewBox="0 0 24 24"><path class="net" d="M10.300 3.600h3.400l.5 2.500 1.700 1 2.400-.9 1.700 3-1.900 1.600v2.400l1.900 1.600-1.700 3-2.400-.9-1.700 1-.5 2.500h-3.400l-.5-2.500-1.700-1-2.400.9-1.700-3 1.900-1.600v-2.400L4 9.200l1.700-3 2.400.9 1.700-1z"/><circle class="net" cx="12" cy="12" r="2.800"/></symbol>
+  <symbol id="i-cau" viewBox="0 0 24 24"><path class="net" d="M3.500 12h17M12 3.200c2.500 2.500 3.700 5.400 3.700 8.800s-1.200 6.300-3.700 8.800c-2.500-2.500-3.700-5.400-3.700-8.800S9.500 5.700 12 3.200z"/><circle class="net" cx="12" cy="12" r="8.800"/></symbol>
+  <symbol id="i-may" viewBox="0 0 24 24"><rect class="net" x="3" y="4.500" width="18" height="12" rx="2.500"/><path class="net" d="M8.500 20h7M12 16.500V20"/></symbol>
+  <symbol id="i-phim" viewBox="0 0 24 24"><rect class="net" x="2.800" y="6" width="18.400" height="12" rx="3"/><path class="net" d="M7 10h.01M10.300 10h.01M13.700 10h.01M17 10h.01M8.500 14h7"/></symbol>
+  <symbol id="i-kho" viewBox="0 0 24 24"><ellipse class="net" cx="12" cy="6" rx="7.500" ry="2.800"/><path class="net" d="M4.500 6v12c0 1.500 3.400 2.800 7.500 2.800s7.500-1.300 7.500-2.800V6M4.500 12c0 1.500 3.400 2.800 7.500 2.800s7.500-1.300 7.500-2.800"/></symbol>
+  <symbol id="i-tin" viewBox="0 0 24 24"><circle class="net" cx="12" cy="12" r="8.800"/><path class="net" d="M12 11v5.300M12 7.700h.01"/></symbol>
   <symbol id="i-mau" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2.200-.9 2.200-2 0-1.500-1.400-1.700-1.400-3 0-1 .8-1.700 1.900-1.700H17a4 4 0 0 0 4-4C21 6 17 3 12 3z" class="net"/><circle cx="7.600" cy="11.500" r="1.400"/><circle cx="10.300" cy="7.400" r="1.400"/><circle cx="15" cy="7.600" r="1.400"/></symbol>
   <symbol id="i-cot" viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="4" class="net"/><path d="M14.500 4.500v15" class="net"/><path class="net mui" d="m7.700 9.500 2.500 2.500-2.500 2.500"/></symbol>
   <symbol id="i-loa" viewBox="0 0 24 24"><path d="M4 9.500v5a1 1 0 0 0 1 1h2.500l4.300 3.600a.75.75 0 0 0 1.200-.6V5.500a.75.75 0 0 0-1.200-.6L7.500 8.500H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M18.500 6.500a7.500 7.500 0 0 1 0 11" class="net"/></symbol>
@@ -61,7 +69,7 @@
   <nav class="chon" id="che" aria-label="Chọn phần muốn dùng"></nav>
   <div class="nut-them">
     <button id="layTab" class="phu" hidden>Ngừng lấy tiếng</button>
-    <div class="di-lai"><button id="lichLui" class="tron-nut" title="Trở về" aria-label="Trở về màn trước" disabled><svg aria-hidden="true"><use href="#i-ve"/></svg></button><button id="lichToi" class="tron-nut" title="Đi tới" aria-label="Đi tới màn sau" disabled><svg aria-hidden="true"><use href="#i-toi"/></svg></button><button id="taiLai" class="tron-nut" title="Tải lại" aria-label="Tải lại, lấy bản mới nhất"><svg aria-hidden="true"><use href="#i-lai"/></svg></button><button id="doiGiao" class="tron-nut" title="Đổi giao diện" aria-label="Đổi giao diện" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-mau"/></svg></button></div>
+    <div class="di-lai"><button id="lichLui" class="tron-nut" title="Trở về" aria-label="Trở về màn trước" disabled><svg aria-hidden="true"><use href="#i-ve"/></svg></button><button id="lichToi" class="tron-nut" title="Đi tới" aria-label="Đi tới màn sau" disabled><svg aria-hidden="true"><use href="#i-toi"/></svg></button><button id="taiLai" class="tron-nut" title="Tải lại" aria-label="Tải lại, lấy bản mới nhất"><svg aria-hidden="true"><use href="#i-lai"/></svg></button><button id="caiNut" class="tron-nut" title="Cài đặt" aria-label="Cài đặt" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-cai"/></svg></button></div>
     <label class="chinh" for="file"><svg aria-hidden="true"><use href="#i-them"/></svg><span>Thêm nhạc</span></label>
     <input id="file" class="an-o" type="file" accept="audio/*,video/mp4,video/webm,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.lrc" multiple>
   </div>
@@ -161,24 +169,9 @@
       <div class="dau"><h2>Chỉnh thêm</h2><button id="themXong" class="chu">Quay lại</button></div>
       <div class="hai-dau"><label for="kieuAm">Âm sắc</label><select id="kieuAm"></select></div>
       <div id="eq"></div>
-      <div class="co-hoi"><h3>Cỡ tai</h3><button class="hoi" data-hoi="tai"></button></div>
-      <div class="chon" role="radiogroup" aria-label="Cỡ tai" id="coTai"></div>
-      <p class="mo-ta" id="thuTaiChu" aria-live="polite"></p>
-      <button id="thuTai" class="phu">Nghe thử</button>
       <div class="co-hoi"><button id="nhip" class="cong-tac" role="switch" aria-checked="false" aria-describedby="nhipChu"><span class="ray"></span>Bay theo nhịp bài hát</button><button class="hoi" data-hoi="nhip"></button></div>
       <p class="mo-ta" id="nhipChu"></p>
-      <div class="co-hoi"><button id="deu" class="cong-tac" role="switch" aria-checked="true"><span class="ray"></span>Các bài to đều nhau</button><button class="hoi" data-hoi="deu"></button></div>
-      <div class="hai-dau"><span class="co-hoi"><label for="nhe">Chế độ nhẹ</label><button class="hoi" data-hoi="nhe"></button></span><select id="nhe"><option value="tu">Tự động</option><option value="bat">Luôn bật</option><option value="tat">Tắt</option></select></div>
-      <p class="mo-ta" id="nheChu"></p>
-      <div id="noiKhung"><label for="noi" class="hai-dau">Nối bài sau vào bài trước <output id="noi-o"></output></label>
-        <input id="noi" type="range" min="0" max="10" step="1"></div>
-      <div id="riengApp" class="khoi" hidden>
-        <h3>Trên máy tính này</h3>
-        <div class="co-hoi"><button id="phimNong" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span>Phím tắt ở mọi nơi</button><button class="hoi" data-hoi="phim"></button></div>
-        <p id="phimHong" role="status"></p>
-        <div class="hang"><span id="banChu"></span><button id="xemMoi" class="phu">Kiểm tra cập nhật</button></div>
-        <div class="co-hoi"><button id="moCung" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span>Mở cùng Windows</button><button class="hoi" data-hoi="cung"></button></div>
-      </div>
+      <button id="moCai" class="phu">Cỡ tai, nối bài và các tùy chỉnh khác</button>
     </section>
 
     <section class="bang" data-cho="nen" hidden>
@@ -274,9 +267,83 @@
 <div id="luuDang" role="status" hidden><span id="luuChu"></span><button id="luuThoi" class="chu">Thôi</button></div>
 <audio id="au" preload="metadata"></audio>
 
-<dialog id="hopGiao" class="tam" aria-labelledby="giaoTua"><form method="dialog">
-  <div class="dau"><h2 id="giaoTua">Giao diện</h2><button class="tron-nut" aria-label="Đóng"><svg aria-hidden="true"><use href="#i-bo"/></svg></button></div>
-  <ul id="giaoDs" role="radiogroup" aria-labelledby="giaoTua"></ul>
+<dialog id="hopCai" aria-labelledby="caiTua">
+  <nav id="caiMuc" aria-label="Các mục cài đặt">
+    <h2 id="caiTua">Cài đặt</h2>
+    <button type="button" data-muc="chung"><svg aria-hidden="true"><use href="#i-cau"/></svg><span>Chung</span></button>
+    <button type="button" data-muc="hinh"><svg aria-hidden="true"><use href="#i-mau"/></svg><span>Giao diện</span></button>
+    <button type="button" data-muc="tieng"><svg aria-hidden="true"><use href="#i-loa"/></svg><span>Âm thanh</span></button>
+    <button type="button" data-muc="may"><svg aria-hidden="true"><use href="#i-may"/></svg><span>Máy tính này</span></button>
+    <button type="button" data-muc="phim"><svg aria-hidden="true"><use href="#i-phim"/></svg><span>Phím tắt</span></button>
+    <button type="button" data-muc="kho"><svg aria-hidden="true"><use href="#i-kho"/></svg><span>Dữ liệu</span></button>
+    <button type="button" data-muc="ve"><svg aria-hidden="true"><use href="#i-tin"/></svg><span>Giới thiệu</span></button>
+  </nav>
+  <div id="caiThan">
+    <div class="dau"><button type="button" id="caiLui" class="tron-nut" aria-label="Quay lại các mục"><svg aria-hidden="true"><use href="#i-ve"/></svg></button><h3 id="caiTen" tabindex="-1"></h3></div>
+    <section data-cai="chung" aria-label="Chung" hidden>
+      <div class="nhom">
+        <div class="dong"><label for="tieng">Ngôn ngữ <small id="tiengPhu" lang="en">Language</small></label><select id="tieng"><option value="vi" lang="vi">Tiếng Việt</option><option value="en" lang="en">English</option></select></div>
+        <div class="dong"><label for="caiTenToi">Tên khi nghe chung</label><input id="caiTenToi" class="o" maxlength="24" autocomplete="nickname" placeholder="Chưa đặt"></div>
+      </div>
+    </section>
+    <section data-cai="hinh" aria-label="Giao diện" hidden>
+      <ul id="giaoDs" role="radiogroup" aria-label="Giao diện"></ul>
+      <div class="nhom">
+        <div class="dong"><span class="co-hoi"><label for="hoaRoi">Hoa, tuyết rơi</label><button class="hoi" data-hoi="roi"></button></span><button type="button" id="hoaRoi" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
+        <div class="dong"><span class="co-hoi"><label for="loiCai">Hiện lời dưới hình</label></span><button type="button" id="loiCai" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
+        <div class="dong"><span class="co-hoi"><label for="nhe">Chế độ nhẹ</label><button class="hoi" data-hoi="nhe"></button></span><select id="nhe"><option value="tu">Tự động</option><option value="bat">Luôn bật</option><option value="tat">Tắt</option></select><p class="mo-ta" id="nheChu"></p></div>
+      </div>
+    </section>
+    <section data-cai="tieng" aria-label="Âm thanh" hidden>
+      <div class="nhom">
+        <div class="dong doc"><span class="co-hoi"><span class="ten">Cỡ tai</span><button class="hoi" data-hoi="tai"></button></span><button type="button" id="thuTai" class="phu">Nghe thử</button>
+          <div class="chon" role="radiogroup" aria-label="Cỡ tai" id="coTai"></div><p class="mo-ta" id="thuTaiChu" aria-live="polite"></p></div>
+      </div>
+      <div class="nhom">
+        <div class="dong"><span class="co-hoi"><label for="deu">Các bài to đều nhau</label><button class="hoi" data-hoi="deu"></button></span><button type="button" id="deu" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
+        <div class="dong doc" id="noiKhung"><label for="noi">Nối bài sau vào bài trước</label><output id="noi-o"></output><input id="noi" type="range" min="0" max="10" step="1"></div>
+        <div class="dong"><span class="co-hoi"><span class="ten">Âm sắc và bay theo nhịp</span></span><button type="button" id="caiChinh" class="phu">Mở Chỉnh thêm</button></div>
+      </div>
+    </section>
+    <section data-cai="may" aria-label="Máy tính này" hidden>
+      <div class="nhom" id="riengApp">
+        <div class="dong"><span class="co-hoi"><label for="phimNong">Phím tắt ở mọi nơi</label><button class="hoi" data-hoi="phim"></button></span><button type="button" id="phimNong" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button><p class="mo-ta" id="phimHong" role="status"></p></div>
+        <div class="dong"><span class="co-hoi"><label for="moCung">Mở cùng Windows</label><button class="hoi" data-hoi="cung"></button></span><button type="button" id="moCung" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
+      </div>
+    </section>
+    <section data-cai="phim" aria-label="Phím tắt" hidden>
+      <div class="nhom" id="phimDs"></div>
+      <div id="phimApp"><h4>Ở mọi nơi</h4><div class="nhom" id="phimDsApp"></div><p class="mo-ta" id="phimNhac">Bật Phím tắt ở mọi nơi trong mục Máy tính này thì mới dùng được.</p></div>
+    </section>
+    <section data-cai="kho" aria-label="Dữ liệu" hidden>
+      <div class="nhom">
+        <div class="dong"><span class="co-hoi"><span class="ten">Sao lưu</span><button class="hoi" data-hoi="sao"></button></span><button type="button" id="saoLuu" class="phu">Lưu ra file</button></div>
+        <div class="dong"><span class="ten">Khôi phục</span><label class="phu" for="khoiPhuc">Chọn file sao lưu</label><input id="khoiPhuc" class="an-o" type="file" accept=".json,application/json"></div>
+      </div>
+      <div class="nhom">
+        <div class="dong"><span class="co-hoi"><span class="ten">Lịch sử nghe</span></span><span class="so" id="quaSo"></span><button type="button" id="xoaQua" class="phu">Xóa lịch sử</button></div>
+        <div class="dong"><span class="co-hoi"><span class="ten">Nhạc đã thêm</span></span><span class="so" id="nhacSo"></span><button type="button" id="xoaNhac" class="phu">Xóa hết nhạc</button></div>
+        <div class="dong"><span class="co-hoi"><span class="ten">Mọi tùy chỉnh</span></span><button type="button" id="datLai" class="phu">Đặt lại từ đầu</button></div>
+      </div>
+    </section>
+    <section data-cai="ve" aria-label="Giới thiệu" hidden>
+      <div class="nhom">
+        <div class="dong"><span class="co-hoi"><span class="ten">Phiên bản</span></span><span class="so" id="banChu"></span><button type="button" id="xemMoi" class="phu">Kiểm tra cập nhật</button></div>
+        <div class="dong" id="caiMoi" hidden><p id="caiMoiChu" role="status"></p><button type="button" id="caiMoiNut" class="chinh"></button></div>
+      </div>
+      <div class="nhom">
+        <div class="dong" id="veApp"><span class="ten">Ứng dụng Windows</span><a class="phu" id="veTai" rel="noopener">Tải về</a></div>
+        <div class="dong"><span class="ten">Trang web</span><button type="button" id="chepWeb" class="phu">Chép địa chỉ</button></div>
+        <div class="dong" id="veMa"><span class="ten">Mã nguồn và các bản đã ra</span><a class="phu" id="veGit" target="_blank" rel="noopener">Mở GitHub</a></div>
+      </div>
+    </section>
+    <p id="caiBao" role="status"></p>
+  </div>
+  <button type="button" id="caiDong" class="tron-nut" aria-label="Đóng"><svg aria-hidden="true"><use href="#i-bo"/></svg></button>
+</dialog>
+<dialog id="hopChac" class="tam" aria-labelledby="chacTua" aria-describedby="chacChu"><form method="dialog">
+  <h2 id="chacTua"></h2><p id="chacChu"></p>
+  <div class="hang"><button id="chacNut" class="chinh" value="co"></button><button class="phu" value="" autofocus>Thôi</button></div>
 </form></dialog>
 <dialog id="hopGiup" class="tam" aria-labelledby="giupTua"><form method="dialog">
   <h2 id="giupTua"></h2><div class="giup-chu"></div><div class="hang"><button class="chinh">Đã hiểu</button></div>
@@ -328,7 +395,7 @@
   <div id="thDau">
     <h2 id="thTua">YouTube</h2><button id="thNguon" class="phu" aria-haspopup="dialog">Nghe từ</button>
     <button id="thThu" class="tron-nut" title="Thu xuống hoặc mở to" aria-label="Thu xuống hoặc mở to"><svg class="net" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-    <button id="thTat" class="tron-nut" title="Tắt" aria-label="Tắt"><svg aria-hidden="true"><use href="#i-bo"/></svg></button>
+    <button id="thTat" class="tron-nut" title="Tắt bài" aria-label="Tắt bài"><svg aria-hidden="true"><use href="#i-bo"/></svg></button>
   </div>
   <div id="thHinh"></div>
   <div id="thNhung" hidden></div>
@@ -381,6 +448,7 @@
 <script src="nghe-youtube.js"></script>
 <script src="kinh.js"></script>
 <script src="truot.js"></script>
+<script src="cai-dat.js"></script>
 <script src="ung-dung.js"></script>
 </body>
 </html>

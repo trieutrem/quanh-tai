@@ -600,12 +600,12 @@ html.nho #choWeb { display: none; } html.nho [data-web] main > .san:not(#choWeb)
 #hopGiup .giup-chu { display: grid; gap: 10px; overflow-y: auto; } #hopGiup .hang { justify-content: flex-end; }
 
 /* ---- Bảng chọn giao diện: mỗi ô mang đúng màu của nó ---- */
-@media (min-width: 701px) { #hopGiao { width: min(560px, calc(100vw - 32px)); } #hopGiup { width: min(440px, calc(100vw - 32px)); } }
-#giaoDs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 !important; padding: 4px !important; }
+@media (min-width: 701px) { #hopGiup { width: min(440px, calc(100vw - 32px)); } }
+#giaoDs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0 !important; padding: 4px !important; }
 #giaoDs button { display: grid; justify-items: center; gap: 8px; width: 100%; padding: 0 0 6px; background: none; color: inherit; border-radius: 16px; } #giaoDs b { font-weight: 600; }
 .mau-thu { position: relative; display: block; width: 100%; height: 96px; border-radius: 16px; background: var(--nen); overflow: hidden; box-shadow: inset 0 0 0 1.5px rgb(var(--bong) / .25); }
 .mau-thu i:first-child { position: absolute; right: 10px; top: 10px; bottom: 10px; width: 38%; border-radius: 9px; background: var(--nen-sau); } .mau-thu i:last-child { position: absolute; left: 14%; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 50%; background: var(--nut); box-shadow: 0 0 0 5px var(--nen-noi); }
-#giaoDs [aria-checked=true] .mau-thu { outline: 3px solid var(--vien-chon); outline-offset: 2px; } #hopGiao { --vien-chon: var(--chu); }
+#giaoDs [aria-checked=true] .mau-thu { outline: 3px solid var(--vien-chon); outline-offset: 2px; } #hopCai { --vien-chon: var(--chu); }
 
 /* ---- Màu mới loan ra từ chỗ bấm: ảnh màn mới mở rộng dần trên ảnh màn cũ (mau.js) ---- */
 .loang::view-transition-group(root) { animation: none; } .loang::view-transition-old(root), .loang::view-transition-new(root) { animation: none; mix-blend-mode: normal; } .loang::view-transition-old(root) { z-index: 1; } .loang::view-transition-new(root) { z-index: 2; }
@@ -645,7 +645,7 @@ footer { background: var(--kinh-noi); border-radius: 30px; box-shadow: var(--vs-
 .chon { position: relative; isolation: isolate; background: var(--kinh); box-shadow: var(--vs); }
 :is(aside, dialog) .chon { background: var(--lom); box-shadow: inset 0 1px 3px rgb(var(--bong) / .28); }
 .di-lai { border-radius: 22px; background: var(--kinh); box-shadow: var(--vs); }
-:is(.ds-dau select, #kieuAm, #nhe) { background-color: var(--lom); }
+:is(.ds-dau select, #kieuAm, .dong select) { background-color: var(--lom); }
 .o, .cam-xuc button, #xinDs li, #nguoiNut, #thKem { box-shadow: inset 0 1px 3px rgb(var(--bong) / .22); }
 
 /* Nút: nút chính là kính màu, nút phụ là kính trong. Bấm xuống thì lún nhẹ. */
@@ -705,3 +705,27 @@ body { --cot-r: clamp(338px, 29vw, 446px); --cot: var(--cot-r); } main { positio
   html:not(.nho) body:not(.mo-rong) .tua { inset: -11px 24px auto; }
   dialog.tam { width: calc(100vw - 16px); max-width: calc(100vw - 16px); margin: auto 8px 8px; border-radius: 32px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 }
+
+/* ================= Màn Cài đặt (cai-dat.js) ================= */
+#hopCai { width: min(880px, calc(100vw - 32px)); height: min(640px, calc(100dvh - 48px)); max-height: none; padding: 0; overflow: hidden; } #hopCai[open] { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+#caiMuc { display: flex; flex-direction: column; gap: 4px; padding: 22px 14px; background: var(--lom); overflow-y: auto; } #caiMuc h2 { margin: 0 12px 14px; }
+#caiMuc button { display: flex; align-items: center; gap: 12px; flex: none; min-height: 46px; padding: 0 14px; border-radius: 23px; background: none; font-weight: 600; text-align: left; transition: background-color .15s; } #caiMuc button:hover { background: var(--nen-noi); }
+#caiMuc button[aria-current] { background: var(--nut); color: var(--nut-chu); box-shadow: inset 1.5px 1.5px 1px -.7px rgb(255 255 255 / .85), inset -1.5px -2px 2px -1px rgb(var(--bong) / .3), 0 3px 10px rgb(var(--bong) / .26); }
+#caiThan { display: flex; flex-direction: column; gap: 16px; padding: 24px 26px; overflow: hidden auto; min-width: 0; scrollbar-color: var(--vien) transparent; } #caiThan > .dau { flex: none; gap: 10px; min-height: 32px; justify-content: flex-start; padding-right: 48px; } #caiTen { font-size: 22px; font-weight: 700; margin: 0; outline: none; }
+#caiDong { position: absolute; top: 16px; right: 16px; } #caiLui { display: none; }
+#caiThan section { display: flex; flex-direction: column; gap: 16px; } #caiThan section[hidden] { display: none; } #caiThan h4 { margin: 4px 0 10px; font-size: 16px; font-weight: 600; }
+.nhom { background: var(--lom); border-radius: 22px; padding: 4px 18px; }
+.dong { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; min-height: 60px; padding: 8px 0; } .dong[hidden] { display: none; } .dong + .dong { border-top: 1px solid color-mix(in srgb, var(--vien) 45%, transparent); }
+.dong > :first-child { flex: 1 1 0; min-width: min(108px, 100%); } .dong label:not(.phu), .dong .ten { font-weight: 500; } .dong label small { margin-left: 6px; color: var(--chu-mo); font-size: 15px; font-weight: 400; } .dong .cong-tac { padding: 0; min-height: 40px; }
+.dong .so { color: var(--chu-mo); font-variant-numeric: tabular-nums; } .dong .mo-ta { flex: 1 0 100%; margin: 0; } .dong .mo-ta:empty { display: none; } .dong .o { width: min(240px, 100%); flex: none; background: var(--nen-sau); } .dong .phu { flex: none; color: inherit; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.dong > input[type=range], .dong > .chon { flex: 1 0 100%; } .dong output { color: var(--chu-mo); } .phim { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; color: var(--chu-mo); }
+kbd { min-width: 32px; padding: 4px 9px; border-radius: 9px; background: var(--nen-noi); color: var(--chu); font: inherit; font-size: 15px; font-weight: 600; line-height: 1.3; text-align: center; box-shadow: var(--vs-gon); }
+#caiMoi p { font-weight: 500; } #caiBao { color: var(--chu); font-weight: 500; } #caiBao:empty { display: none; } #hopChac .hang { margin-top: 10px; } #hopChac { width: min(440px, calc(100vw - 32px)); }
+html[data-tieng=en]:not(.dich-xong) body { visibility: hidden; }
+@media (max-width: 700px) {
+  #hopCai { width: calc(100vw - 16px); max-width: none; height: min(660px, calc(100dvh - 40px)); margin: auto 8px 8px; border-radius: 32px; } #hopCai[open] { display: block; animation: len .22s ease-out; }
+  #caiMuc { height: 100%; padding: 22px 12px; background: none; } #caiMuc button { min-height: 54px; font-size: 18px; padding: 0 16px; } #caiMuc button[aria-current] { background: none; color: inherit; box-shadow: none; }
+  #caiMuc button::after { content: ""; margin-left: auto; width: 9px; height: 9px; border: solid var(--chu-mo); border-width: 2px 2px 0 0; transform: rotate(45deg); } #caiThan { height: 100%; padding: 16px 14px 20px; } #caiLui { display: grid; }
+  #coTai span { padding: 0 8px; } #hopCai[data-xem=muc] #caiThan, #hopCai[data-xem=trong] #caiMuc { display: none; } .nhom { padding: 4px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { #hopCai[open] { animation: none; } }

@@ -34,21 +34,27 @@ function cheTruot(qt) {
   // ---- Sang mục khác: phần bên phải lướt vào theo hướng vừa đi ----
   const THU = ['nhac', 'yt', 'chung', 'nen', 'hat', 'muoi'];
   function sang(cu, moi) {
-    xem(); apCot(moi); if (cu === moi || yen()) return; const d = THU.indexOf(moi) > THU.indexOf(cu) ? 1 : -1;
+    xem(); if (cu !== moi) qt.loi().dongBen(false); apCot(moi); if (cu === moi || yen()) return; const d = THU.indexOf(moi) > THU.indexOf(cu) ? 1 : -1;
     [...cot.children].filter(s => s.offsetHeight).forEach((s, i) => s.animate([{ transform: `translateX(${d * 34}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: i * 45, easing: EM, fill: 'backwards' }));
   }
 
   // ---- Thu gọn cột bên phải. Mỗi mục nhớ riêng, vì có mục mà phần cần bấm nằm hết ở cột này ----
-  const cot = document.querySelector('aside'), nut = $('thuCot'), rong = matchMedia('(min-width: 941px) and (min-height: 621px)'); if (!Array.isArray(cd.gon)) cd.gon = [];
+  const cot = document.querySelector('aside'), nut = $('thuCot'), rong = matchMedia('(min-width: 941px) and (min-height: 621px)'); if (!Array.isArray(cd.gon)) cd.gon = []; let coLoi = false;
   function apCot(k = qt.che, dong = true) {
-    const co = cd.gon.includes(k), cu = document.body.classList.contains('gon-cot'); cot.inert = co && rong.matches; const t = co ? T('Mở rộng cột bên phải') : T('Thu gọn cột bên phải'); nut.title = t; nut.setAttribute('aria-label', t); nut.setAttribute('aria-expanded', !co);
+    const co = cd.gon.includes(k) && !coLoi, cu = document.body.classList.contains('gon-cot'); cot.inert = (co || coLoi) && rong.matches; const t = coLoi ? T('Đóng khung lời') : co ? T('Mở rộng cột bên phải') : T('Thu gọn cột bên phải'); nut.title = t; nut.setAttribute('aria-label', t); nut.setAttribute('aria-expanded', !co);
     if (co === cu) return; const w = cot.offsetWidth; document.body.classList.toggle('gon-cot', co); if (!dong || !rong.matches || yen() || qt.dh?.web) return;
     // Cột trượt ra ngoài, hình bay trượt vào giữa. Khung chỉ đổi cỡ một lần nên máy yếu cũng không khựng.
     const kieu = { duration: 380, easing: EM }, lech = co ? -w / 2 : w / 2, ra = { transform: `translateX(${w}px)`, opacity: .2, visibility: 'visible' }, vao = { transform: 'none', opacity: 1, visibility: 'visible' };
-    cot.animate(co ? [vao, ra] : [ra, vao], kieu); nut.animate([{ transform: `translateX(${lech * 2}px)` }, { transform: 'none' }], kieu);
+    if (!coLoi) cot.animate(co ? [vao, ra] : [ra, vao], kieu); nut.animate([{ transform: `translateX(${lech * 2}px)` }, { transform: 'none' }], kieu);
     for (const e of document.querySelectorAll('.san > :not([hidden])')) if (e.offsetWidth) e.animate([{ transform: `translateX(${e.id === 'hoiHinh' ? lech * 2 : lech}px)` }, { transform: 'none' }], kieu);
   }
   function gon(co, k = qt.che) { cd.gon = cd.gon.filter(m => m !== k); if (co) cd.gon.push(k); qt.luu(); apCot(k); }
-  nut.onclick = () => gon(!cd.gon.includes(qt.che)); rong.addEventListener('change', () => apCot());
-  return { xem, sang, moCot: () => cd.gon.includes(qt.che) && gon(false) };
+  // Khung lời chiếm chỗ của cột: cột thụt vào trong rồi ẩn, khung lời trượt ra từ mép phải. Đóng lời thì ngược lại.
+  function loi(mo, dong = true) {
+    if (mo === coLoi) return; const da = cd.gon.includes(qt.che), w = cot.offsetWidth; coLoi = mo; document.body.classList.toggle('mo-loi', mo); apCot(qt.che, dong); if (!dong || !rong.matches || yen()) return;
+    const thut = { transform: 'translateX(-36px) scale(.93)', opacity: 0, visibility: 'visible' }, day = { transform: 'none', opacity: 1, visibility: 'visible' }, kieu = { duration: 380, easing: EM };
+    if (!da) cot.animate(mo ? [day, thut] : [thut, day], kieu); if (mo) $('hopLoi').animate([{ transform: `translateX(${w}px)`, opacity: .3 }, { transform: 'none', opacity: 1 }], kieu);
+  }
+  nut.onclick = () => coLoi ? qt.loi().dongBen() : gon(!cd.gon.includes(qt.che)); rong.addEventListener('change', () => { qt.loi().dongBen(false); apCot(); });
+  return { xem, sang, rong, loi, moCot() { qt.loi().dongBen(false); if (cd.gon.includes(qt.che)) gon(false); } };
 }

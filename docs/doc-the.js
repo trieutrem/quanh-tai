@@ -86,16 +86,25 @@ async function thuNho(blob, c = 320) {
   return new Promise(ok => cv.toBlob(ok, 'image/jpeg', .85));
 }
 
-// Lời có ghi giờ từng câu: [{ t, chu }], t tính bằng giây. Lời thường thì t là null.
+// Bỏ phần chú thích trong ngoặc vuông như [âm nhạc], [ca hát], [Chorus], chỉ giữ lời. Ngoặc tròn thì để, vì hay là câu hát bè.
+const boNgoac = s => String(s).replace(/[[［【][^\]］】]*[\]］】]/g, ' ').replace(/[♪♫]+/g, ' ').replace(/\s+/g, ' ').trim();
+// Như trên cho từng chữ kèm giờ: một chú thích có thể bị cắt ra mấy chữ
+function boNgoacTu(tu) {
+  let trong = false; return tu.map(([t, c]) => { let r = ''; for (const k of boNgoac(c)) if (/[[［【]/.test(k)) trong = true; else if (/[\]］】]/.test(k)) trong = false; else if (!trong) r += k; return [t, r.trim()]; }).filter(x => x[1]);
+}
+
+// Lời có ghi giờ từng câu: [{ t, chu }], t tính bằng giây, có giờ từng chữ (<phút:giây>) thì thêm tu: [[t, chữ]]. Lời thường thì t là null.
 function docLoi(s) {
   const dong = [], thuong = []; let lech = 0;
   for (const d of String(s || '').split(/\r\n|\r|\n/)) {
     const m = /^\s*\[offset:\s*([+-]?\d+)\s*\]/i.exec(d); if (m) { lech = +m[1] / 1000; continue; }
     if (/^\s*\[[a-z#]+:.*\]\s*$/i.test(d)) continue;
-    const gio = [...d.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)], chu = d.replace(/\[\d+:\d+(?:[.:]\d+)?\]/g, '').replace(/<\d+:\d+(?:\.\d+)?>/g, '').replace(/\s+/g, ' ').trim();
-    if (gio.length) for (const g of gio) dong.push({ t: +g[1] * 60 + +g[2].replace(':', '.'), chu }); else thuong.push({ t: null, chu });
+    const gio = [...d.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)], tho = d.replace(/\[\d+:\d+(?:[.:]\d+)?\]/g, '').replace(/<\d+:\d+(?:\.\d+)?>/g, ''), chu = boNgoac(tho);
+    const tung = gio.length === 1 ? boNgoacTu([...d.matchAll(/<(\d+):(\d+(?:\.\d+)?)>([^<]*)/g)].map(m => [+m[1] * 60 + +m[2], m[3].trim()])) : [];
+    if (!chu && tho.trim()) continue;
+    if (gio.length) for (const g of gio) dong.push({ t: +g[1] * 60 + +g[2].replace(':', '.'), chu, ...(tung.length > 1 && { tu: tung }) }); else thuong.push({ t: null, chu });
   }
-  if (dong.length > 1) return dong.map(x => ({ ...x, t: Math.max(0, x.t - lech) })).sort((a, b) => a.t - b.t);
+  if (dong.length > 1) return dong.map(x => ({ ...x, t: Math.max(0, x.t - lech), ...(x.tu && lech && { tu: x.tu.map(([t, c]) => [Math.max(0, t - lech), c]) }) })).sort((a, b) => a.t - b.t);
   while (thuong.length && !thuong[0].chu) thuong.shift(); while (thuong.length && !thuong[thuong.length - 1].chu) thuong.pop();
   return thuong;
 }

@@ -204,11 +204,12 @@ textarea.o { padding: 12px 14px; line-height: 1.5; resize: vertical; }
 #hopLoi .hang { justify-content: flex-start; gap: 10px; } #hopLoi .hang .cong-tac { margin-right: auto; } @media (max-width: 520px) { #hopLoi .hang .cong-tac { flex: 1 1 100%; } #hopLoi .hang .phu { padding-inline: 16px; } }
 #loiNguon:empty { display: none; }
 #loiHet:empty { display: none; }
-#loiHet { flex: 0 1 auto; min-height: 0; overflow-y: auto; list-style: none; font-size: 21px; line-height: 1.4; scrollbar-color: var(--vien) transparent; }
+#loiHet { flex: 0 1 auto; min-height: 0; overflow-y: auto; list-style: none; font-size: 21px; font-weight: 600; line-height: 1.4; scrollbar-color: var(--vien) transparent; }
 #loiHet li { padding: 5px 8px 5px 0; min-height: 1.4em; color: var(--chu-vua); }
 #loiHet button { width: 100%; padding: 0; text-align: left; background: none; }
 #loiHet button:hover { color: var(--chu); }
-#loiHet .nay { color: var(--chu); font-weight: 700; }
+#loiHet .nay { color: var(--chu); } #loiHet button { font: inherit; color: inherit; }
+:is(.loi b, #loiHet button, #loiHet li) i { font-style: normal; opacity: .42; transition: opacity .12s linear; } :is(.loi b, #loiHet button, #loiHet li) i.roi { opacity: 1; }
 #loiHet.khop li { padding: 3px 8px 3px 0; } #loiHet.khop button { padding: 6px 14px; border-radius: 18px; color: var(--chu); box-shadow: inset 0 0 0 1.5px var(--vien); } #loiHet.khop button:hover { background: var(--nen-bam); }
 
 /* ---- Ba dòng lời dưới hình ---- */
@@ -739,3 +740,13 @@ html[data-tieng=en]:not(.dich-xong) body { visibility: hidden; }
 @media (max-width: 359px) { .san:has(#loiBai:not(.an)) .hinh { height: min(100vw - 56px, 100dvh - 345px); } }
 /* Mục YouTube trên điện thoại có khung tìm bài nằm trên, nên đưa lời lên trước hình cho khỏi phải cuộn */
 @media (max-width: 940px) { [data-che=yt] .san:has(#loiBai:not(.an)) { grid-template-rows: auto; padding-top: 12px; } [data-che=yt] #loiBai { order: -1; } }
+/* Khung lời bên phải: nằm đúng chỗ của cột danh sách, cột thụt vào và ẩn đi (truot.js) */
+#hopLoi.ben { display: none; } html.nho #hopLoi.ben, [data-web] #hopLoi.ben { display: none !important; }
+@media (min-width: 941px) and (min-height: 621px) {
+  .mo-loi aside { visibility: hidden; } #hopLoi.ben[open] { display: block; position: absolute; z-index: 2; inset: 0 16px 0 auto; margin: 0; width: calc(var(--cot-r) - 16px); height: auto; max-height: none; padding: 18px 12px 16px 20px; border-radius: 26px; background: var(--kinh); box-shadow: var(--vs), var(--bk); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #hopLoi.ben form { height: 100%; max-height: none; gap: 10px; } #hopLoi.ben h2 { font-size: 19px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; max-height: 2.6em; align-self: center; }
+  #hopLoi.ben #loiHet { flex: 1 1 0; font-size: 23px; line-height: 1.32; -webkit-mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 34px), transparent); padding: 14px 0 30px; } #hopLoi.ben #loiHet li { padding: 7px 10px 7px 0; }
+  #hopLoi.ben .hang { gap: 8px; } #hopLoi.ben .hang .cong-tac { flex: 1 1 100%; } #hopLoi.ben .hang .phu { padding-inline: 15px; } #hopLoi.ben:not([open]) { display: none; }
+}
+/* Cửa sổ máy tính thấp: chỉ để câu đang hát, hai câu trước sau đã có trong khung lời */
+@media (min-width: 941px) and (min-height: 621px) and (max-height: 719px) { #loiBai span { display: none; } .san:has(#loiBai:not(.an)) .hinh { min-height: 0; } .san:has(#loiBai:not(.an)) .bay { gap: 6px; } }

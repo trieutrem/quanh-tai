@@ -151,5 +151,7 @@ const TIENG_ANH = {
   'Bài mở từ YouTube, Spotify thì Quanh tai tìm lời giúp. Trong ứng dụng Windows, phụ đề của video được dùng trước.': 'Quanh tai looks up lyrics for songs you open from YouTube or Spotify. In the Windows app, the video’s own captions come first.',
   'Lời lấy từ kho mở lrclib.net. Quanh tai gửi tên bài và ca sĩ sang đó để tìm, không gửi gì khác.': 'Lyrics come from the open library lrclib.net. Quanh tai sends it the song title and artist, nothing else.',
   'Lời lệch với nhạc thì mở lời, bấm Khớp lại rồi bấm vào câu đang hát.': 'If the lyrics are off, open them, press Sync again, then tap the line being sung.',
-  'bài YouTube, Spotify giờ có lời chạy theo nhạc': 'YouTube and Spotify songs now have lyrics that follow the music',
+  'lời sáng theo từng chữ đang hát, bấm vào lời thì mở khung bên phải': 'lyrics light up word by word, and tapping them opens a panel on the right',
+  'Đóng khung lời': 'Close lyrics',
+  'Bấm vào lời để mở cả bài. Trên máy tính, lời nằm ở khung bên phải. Trong ứng dụng Windows, video nào YouTube nghe ra chữ thì lời sáng đúng theo từng chữ đang hát.': 'Tap the lyrics to open the whole song. On a computer they sit in a panel on the right. In the Windows app, videos that YouTube can transcribe light up word by word as they are sung.',
 };

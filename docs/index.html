@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Quanh tai</title>
-<meta name="ban" content="2.13.1">
+<meta name="ban" content="2.14.0">
 <meta name="claude:search" content="Trình nghe nhạc 8D bằng tiếng Việt. Người nghe thêm file nhạc của mình, đeo tai nghe và nghe tiếng bay vòng quanh đầu. Màn hình tím mận vẽ một cái đầu đeo tai nghe nhìn từ trên xuống, chấm tròn là nơi tiếng đang phát và có thể kéo đi. Có thể cho giọng hát và nhạc nền bay riêng, trộn tiếng mưa, quán cà phê, quạt, ve kêu để ngủ hoặc học bài, tập hát (giảm giọng ca sĩ, đổi tông, lặp đoạn), nghe chung với bạn bè qua mã phòng, nghe YouTube trên điện thoại nhờ máy tính, chơi bịt mắt bắt muỗi. Còn gọi là 8D audio player, spatial audio, binaural music player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#43163f">
@@ -308,6 +308,7 @@
     </section>
     <section data-cai="may" aria-label="Máy tính này" hidden>
       <div class="nhom" id="riengApp">
+        <div class="dong"><span class="co-hoi"><label for="moSan">Mở sẵn bài kế</label><button class="hoi" data-hoi="san"></button></span><button type="button" id="moSan" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
         <div class="dong"><span class="co-hoi"><label for="phimNong">Phím tắt ở mọi nơi</label><button class="hoi" data-hoi="phim"></button></span><button type="button" id="phimNong" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button><p class="mo-ta" id="phimHong" role="status"></p></div>
         <div class="dong"><span class="co-hoi"><label for="moCung">Mở cùng Windows</label><button class="hoi" data-hoi="cung"></button></span><button type="button" id="moCung" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
       </div>
@@ -449,6 +450,7 @@
 <script src="nghe-chung.js"></script>
 <script src="ma-vuong.js"></script>
 <script src="spotify-ds.js"></script>
+<script src="mo-san.js"></script>
 <script src="nghe-thang.js"></script>
 <script src="nghe-youtube.js"></script>
 <script src="kinh.js"></script>

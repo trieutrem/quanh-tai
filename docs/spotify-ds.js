@@ -41,8 +41,8 @@ const biaSp = s => /^https:\/\/i\.scdn\.co\/image\/[0-9a-f]{40}$/.test(s || '') 
 
 // Bấm bài ngay trên trang Spotify: phát bài đó, hết bài thì sang bài kế trong danh sách đang hiện ở trang. Không cất gì vào Tất cả bài.
 function choSpotify(qt) {
-  const { app, cd, bao } = qt; let ds = [], i = -1, lan = 0; const nho = new Map();
-  if (!app?.khiChonSp) return { sang() {}, xem() {} };
+  const { app, cd, bao } = qt; let ds = [], i = -1, lan = 0, keTron = null; const nho = new Map();
+  if (!app?.khiChonSp) return { sang() {}, xem() {}, ke: () => null };
   const tim = b => { const k = b.ma || `${b.ten}|${b.caSi}`; if (!nho.has(k)) { if (nho.size > 300) nho.clear(); nho.set(k, app.timYt(`${b.ten} ${b.caSi.split(',')[0]}`.slice(0, 120)).then(kq => { if (!kq) nho.delete(k); return chonBan(kq || [], b); }).catch(() => { nho.delete(k); return null; })); } return nho.get(k); };
   const baiO = k => ds[k] && qt.dang?.tam === 'sp' && qt.dang.ma === ds[k].ma;
   async function phat(k, buoc = 0, thu = 0) {
@@ -58,11 +58,14 @@ function choSpotify(qt) {
     phat(t.i);
   });
   // Bài kế, bài trước. Hết danh sách thì dừng, trừ khi đang bật lặp lại.
-  function sang(d) {
-    if (ds.length < 2) return; let k = i + d; if (cd.tron && d > 0) do k = Math.floor(Math.random() * ds.length); while (k === i);
-    if (k >= ds.length || k < 0) { if (d > 0 && cd.lap === 'khong') return; k = (k + ds.length) % ds.length; } phat(k, d);
+  function chon(d) {                                       // -1: hết danh sách. Trộn bài thì chọn một lần rồi giữ, để còn mở sẵn được
+    if (ds.length < 2) return -1; let k = i + d;
+    if (cd.tron && d > 0) { if (keTron?.ds !== ds || keTron.i !== i) { do k = Math.floor(Math.random() * ds.length); while (k === i); keTron = { ds, i, k }; } return keTron.k; }
+    if (k >= ds.length || k < 0) { if (d > 0 && cd.lap === 'khong') return -1; k = (k + ds.length) % ds.length; } return k;
   }
+  function sang(d) { const k = chon(d); if (k >= 0) phat(k, d); }
+  const ke = async () => { const b = ds[chon(1)], y = b && await tim(b); return y ? { id: y.id, ten: b.ten, kenh: b.caSi || y.kenh } : null; };
   // Trang Spotify viền bài đang phát. Đổi sang bài ở chỗ khác thì bỏ viền.
   let maCu = ''; const xem = () => { const m = qt.dang?.tam === 'sp' ? qt.dang.ma : ''; if (m !== maCu) app.baoSp({ ma: maCu = m, viec: 'phat' }); };
-  return { sang, xem };
+  return { sang, xem, ke };
 }

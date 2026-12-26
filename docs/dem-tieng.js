@@ -16,6 +16,7 @@ function demTieng() {
       this.port.onmessage = ({ data }) => {
         if (data.thoi) { this.song = false; this.cong?.close(); return; }
         if (data.dich) { this.dich = this.tb = data.dich; return; }
+        if (data.xa) { this.doc = this.ghi; this.cho = true; return; }          // bỏ phần tiếng cũ còn đọng
         this.cong = data.cong; this.cong.onmessage = e => this.nap(e.data);
       };
     }

@@ -121,7 +121,7 @@ function ytMayTinh(qt) {
       const d = new DayNoi(dai, m.src, {
         mo() { cho.delete(m.src); if (day) { thoiHinh(); day.gui({ k: 'thay' }); const cu = day; cu.khi.mat = () => {}; setTimeout(() => cu.mat(), 300); tra(); } day = d; an = false; if (d.hinh) d.gui({ k: 'may', man: 2 }); guiBai(); ve(); },
         coHinh: true, tin: t => { if (d === day) lamTheo(t); }, khuc() {},
-        mat() { cho.delete(m.src); if (d === day) { thoiHinh(); day = null; tra(); ve(); } },
+        mat() { cho.delete(m.src); if (d === day) { thoiHinh(); day = null; qt.moSan.xin(null); tra(); ve(); } },
       }, false, qt.may.layLuong());
       cho.set(m.src, d);
     }
@@ -179,12 +179,13 @@ function ytMayTinh(qt) {
     if (t.k === 'man') return manTheo(t);
     if (t.k === 'sp') { const d = day, n = t.n, gui = x => { if (d === day) d.gui({ k: 'sp', n, ...x }); }; dungSp = t.dung ? n : dungSp; if (t.dung) return; return timSpotify(app, { link: String(t.link || '').slice(0, 300) }, { dung: () => d !== day || dungSp === n, hong: () => gui({ hong: 1 }), dau: (ten, tong) => gui({ ten, tong }), xem: i => gui({ xem: i }), bai: (b, i) => gui({ bai: b, i }), nhe: () => qt.mucNhe() > 1, xong: (duoc, tong) => gui({ xong: 1, duoc, tong }) }); }
     if (t.k === 'tim') { const n = t.n, ds = await app.timYt(String(t.chu || '').slice(0, 120)); day?.gui({ k: 'kq', n, ds }); }
+    else if (t.k === 'san') qt.moSan.xin(/^[\w-]{11}$/.test(t.id) ? { id: t.id, ten: String(t.ten || '').slice(0, 200), caSi: String(t.caSi || '').slice(0, 200) } : null);
     else if (t.k === 'cd') { daAp = soatCd(t.cd || {}); if (nghe) qt.apTieng(daAp); }
     else if (t.k === 'an') { an = !!t.co; if (muonHinh) an ? thoiHinh(true) : app.man({ viec: 'mo', ...muonHinh }); }   // điện thoại khóa màn hình thì thôi gửi hình, tiếng vẫn gửi
     else if (t.k === 'di') day?.mat();
     else if (t.k === 'phat') {
       if (qt.khach()) return day.gui({ k: 'loi', chu: T('Máy tính đang nghe chung trong một phòng khác. Rời phòng đó rồi thử lại.') });
-      qt.dungNhac(); qt.boTheo(); await qt.moMay(); nhan();
+      qt.moSan.xin(null); qt.dungNhac(); qt.boTheo(); await qt.moMay(); nhan();
       const theo = t.theo && { ten: String(t.theo.ten || '').slice(0, 200), caSi: String(t.theo.caSi || '').slice(0, 200) };
       app.phatYt({ id: String(t.id || ''), ds: String(t.ds || ''), theo });
     } else if (t.k === 'lam' && ['chay', 'dung', 'nexttrack', 'previoustrack'].includes(t.viec)) {
@@ -232,7 +233,7 @@ function ytMayTinh(qt) {
 
   return {
     guiLoi(t) { const c = `${t.id}|${t.n}|${t.le}|${t.ck}|${t.l.length}`; if (!day || !nghe) { loiCu = ''; return; } if (c !== loiCu) { loiCu = c; day.gui({ k: 'loi-bai', ...t }); } },      // điện thoại đang nghe thì xem được cùng lời với máy tính
-    phong, ngoai() {
+    bang, phong, ngoai() {
       const t = qt.webTin; if (t && !t.id && t.ten && t.caSi) {      // đang nghe Spotify hay trang khác trong cửa sổ web: bạn bè trong phòng nghe bản YouTube của đúng bài đó
         const khoa = `${t.ten}|${t.caSi}`; if (baiWeb.khoa !== khoa) { const n = baiWeb = { khoa, b: null }; app.timYt(`${t.ten} ${t.caSi}`.slice(0, 120)).then(ds => { n.b = chonBan(ds || [], { ten: t.ten, caSi: t.caSi, dai: t.dai || 0 }); }).catch(() => {}); }
         return baiWeb.b ? { loai: 'yt', id: baiWeb.b.id, ten: t.ten, caSi: t.caSi, chay: t.chay, luc: qt.lucBai(), dai: t.dai } : null;
@@ -461,6 +462,7 @@ function ytDienThoai(qt) {
     vao() { if (cd.ytNoi && !noi) ket(cd.ytNoi); ve(); }, roi() { muonMo = false; },
     phong, moYt, moThang, moLink: thang.duoc && (s => thang.moLink(s)), veThang: () => thang.ve(), may: () => noi?.mo ? 'noi' : cd.ytNoi ? 'ghep' : '',
     ngoai: () => thang.ngoai() || (xa?.id ? { loai: 'yt', id: xa.id, ten: /^(Đang mở bài|Bài trên YouTube)$/.test(xa.ten) ? '' : xa.ten, caSi: xa.caSi, anh: xa.anh || '', chay: xa.chay && !xa.dangMo, luc: luc(), dai: xa.dai } : null),
+    guiSan(b) { noi?.day?.gui({ k: 'san', ...b }); },
     ke(b) { if (thang.ke({ id: b.yt, ten: b.ten, kenh: b.caSi })) return true; if (!thang.xa() && xa) xa.cuaDs = true; return false; },
     docLink() {
       const q = new URLSearchParams(location.search), chia = [q.get('url'), q.get('text')].find(s => /https?:\/\//.test(s || ''));      // Android: bấm Chia sẻ ở YouTube, Spotify rồi chọn Quanh tai

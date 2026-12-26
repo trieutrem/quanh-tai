@@ -26,7 +26,7 @@ function cheCaiDat(qt) {
 
   const to = n => n < 1e6 ? `${Math.ceil(n / 1e3)} KB` : n < 1e9 ? `${thapPhan((n / 1e6).toFixed(n < 1e7 ? 1 : 0))} MB` : `${thapPhan((n / 1e9).toFixed(1))} GB`, nhac = () => qt.ds.filter(b => b !== BAI_MAU);
   function ve() {
-    $('caiTenToi').value = cd.ten; for (const [id, k] of [['hoaRoi', 'roi'], ['loiCai', 'loi'], ['timLoiCai', 'timLoi']]) $(id).setAttribute('aria-checked', cd[k]);
+    $('caiTenToi').value = cd.ten; for (const [id, k] of [['hoaRoi', 'roi'], ['loiCai', 'loi'], ['timLoiCai', 'timLoi'], ['moSan', 'moSan']]) $(id).setAttribute('aria-checked', cd[k]);
     const ds = nhac(), qua = qt.yt()?.bang?.kho().qua.length || 0, nang = ds.reduce((a, b) => a + (b.blob?.size || 0), 0);
     $('nhacSo').textContent = nang ? T`${ds.length} bài, ${to(nang)}` : T`${ds.length} bài`; $('xoaNhac').disabled = !ds.length; $('quaSo').textContent = T`${qua} bài`; $('xoaQua').disabled = !qua; qt.chinh().ve();
   }
@@ -46,6 +46,8 @@ function cheCaiDat(qt) {
   $('timLoiCai').onclick = () => { cd.timLoi = !cd.timLoi; luu(); ve(); qt.loi().doiBai(); };
   $('loiCai').onclick = () => { cd.loi = !cd.loi; luu(); ve(); qt.loi().doiBai(); };
   $('caiChinh').onclick = () => { h.close(); if (qt.dh.web || !['nhac', 'yt'].includes(qt.che)) qt.doiChe('nhac'); qt.truot.moCot(); $('moThem').click(); };
+
+  $('moSan').onclick = () => { cd.moSan = !cd.moSan; luu(); ve(); };
 
   // ---- Phím tắt ----
   const phim = ds => ds.map(([ten, ...cach]) => { const d = document.createElement('div'), t = document.createElement('span'), p = document.createElement('span'); d.className = 'dong'; t.className = 'ten'; t.textContent = ten; p.className = 'phim'; cach.forEach((c, i) => { if (i) p.append(T('hoặc')); for (const k of c) { const e = document.createElement('kbd'); e.textContent = k; p.append(e); } }); d.append(t, p); return d; });

@@ -25,7 +25,8 @@ function moMenu(nut, muc, ten = '') {
     if (e.key === 'Escape' || e.key === 'Tab') dong(); else if (d) ds[(i + d + ds.length) % ds.length]?.focus(); else return;
     e.preventDefault(); e.stopPropagation();
   };
-  noi.append(o); nut.setAttribute('aria-expanded', 'true'); moMenu.dong = dong; ve(muc);
+  noi.append(o); if (noi !== document.body && o.showPopover) { o.popover = 'manual'; o.showPopover(); }      // trong hộp kính mờ thì vị trí bị tính theo hộp và bị cắt mép, nên đưa lên lớp trên cùng
+  nut.setAttribute('aria-expanded', 'true'); moMenu.dong = dong; ve(muc);
   addEventListener('pointerdown', ngoai, true); addEventListener('scroll', ngoai, true); addEventListener('resize', dong);
 }
 

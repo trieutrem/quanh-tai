@@ -54,8 +54,8 @@ function cheAnhBai(qt) {
   function ve0() { hien = null; qt.thuc(); }
 
   // Gọi mỗi lần vẽ sân khấu. Trả về bán kính của ảnh, 0 là đang không có ảnh.
-  function ve({ cho, cx, cy, P, nho, p, trai, phai, luc, bat }) {
-    const h = co && cho; if (h !== hien) { hien = h; khung.hidden = nen.hidden = !h; san.classList.toggle('co-anh', h); ranh = false; } if (!h) return 0;
+  function ve({ cho, trenSan, cx, cy, P, nho, p, trai, phai, luc, bat }) {
+    const h = co && cho && (trenSan ? 2 : 1); if (h !== hien) { hien = h; khung.hidden = h !== 1; nen.hidden = !h; san.classList.toggle('co-anh', h); ranh = false; } if (!h || trenSan) return 0;      // trên sân khấu thì ảnh nằm ở màn LED (san-khau.js), ở đây chỉ còn phần màu loang
     const r = Math.round(P * (nho ? .76 : .6)); if (r !== R || khung.dataset.o !== `${cx} ${cy}`) { R = r; khung.dataset.o = `${cx} ${cy}`; khung.style.setProperty('--r', `${r}px`); khung.style.left = `${cx}px`; khung.style.top = `${cy}px`; }
     const muc = mucNhe(); if (muc === 2 || itChuyenDong.matches) { if (!ranh) { ranh = true; for (const o of [dia, sang, hao, nen, ...tai]) o.style.transform = ''; hao.style.opacity = ''; } anh.style.transform = 'translate(-50%, -50%)'; return r; }
     ranh = false; const m = Math.max(trai, phai); x += ((bat ? p.x : 0) - x) * hs(.14); z += ((bat ? p.z : 0) - z) * hs(.14); dap += (m - dap) * hs(m > dap ? .45 : .1); const d = Math.min(.6, dap);
@@ -68,5 +68,5 @@ function cheAnhBai(qt) {
     hao.style.transform = `translate(${(x * 5).toFixed(1)}%, ${(z * 5).toFixed(1)}%) scale(${(1 + d * .5).toFixed(3)})`; hao.style.opacity = Math.min(1, .55 + d * 1.1).toFixed(3);
     nen.style.transform = `translate(${(x * 2.2).toFixed(2)}%, ${(z * 2.2).toFixed(2)}%) scale(${(1.04 + d * .08).toFixed(3)})`; return r;
   }
-  return { dat, ve };
+  return { dat, ve, get anh() { return co ? anh : null; } };
 }

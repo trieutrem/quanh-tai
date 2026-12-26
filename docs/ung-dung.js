@@ -10,7 +10,7 @@
 
   // ================= Cài đặt nhớ lại giữa các lần mở =================
   const MAC_DINH = { kieu: 'tron', lop: 'cung', giay: 10, chieu: 1, rong: 60, vang: 30, bass: 0, phong: 'sankhau', eq: [0, 0, 0, 0, 0], tai: 'vua', nhip: false };
-  const cd = { ...MAC_DINH, giongHat: 20, karaCham: false, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'tiep', lapMoi: false, mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', giao: 'man', gon: [], tieng: 'vi', roi: true, timLoi: true, moSan: true };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
+  const cd = { ...MAC_DINH, giongHat: 20, karaCham: false, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'tiep', lapMoi: false, mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', giao: 'man', gon: [], tieng: 'vi', roi: true, timLoi: true, moSan: true, canh: 'san', nguoiHat: 'tu', choChon: false, choHat: true };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
   const cdGoc = structuredClone(cd);
   try {
     const cu = JSON.parse(localStorage.getItem('quanhtai.caidat') || '{}');
@@ -22,7 +22,7 @@
     if (!KIEU_TAI[cd.tai]) cd.tai = 'vua';
     if (!KIEU_BAY[cd.kieu]) cd.kieu = 'tron';
     if (!PHONG[cd.phong]) cd.phong = 'sankhau';
-    if (!LOP[cd.lop]) cd.lop = 'cung'; cd.tieng = TIENG;
+    if (!LOP[cd.lop]) cd.lop = 'cung'; if (!['san', 'dau'].includes(cd.canh)) cd.canh = 'san'; if (!['tu', 'nu', 'nam'].includes(cd.nguoiHat)) cd.nguoiHat = 'tu'; cd.tieng = TIENG;
   } catch { /* trình duyệt chặn lưu thì dùng mặc định */ }
   const luu = () => { try { localStorage.setItem('quanhtai.caidat', JSON.stringify(cd)); } catch { /* bỏ qua */ } doiTieng(); thuc(); };
   if (laIOS) { cd.volume = 1; document.documentElement.classList.add('ios'); }   // iPhone chỉ cho chỉnh to nhỏ bằng nút bên hông
@@ -148,7 +148,7 @@
 
   // tuDs: bấm phát từ danh sách nào. noi: nối vào bài đang phát trong mấy giây.
   async function phatBai(b, { ds: tuDs = dsPhat, noi = 0 } = {}) {
-    if (khach()) return b.yt ? CHE.chung.xinYt({ id: b.yt, ten: b.ten, kenh: b.caSi }) : bao(T('Đang nghe chung thì chủ phòng chọn bài. Rời phòng rồi mở nhạc của mình nhé.'));
+    if (khach()) return b.yt ? CHE.chung.xinYt({ id: b.yt, ten: b.ten, kenh: b.caSi }) : CHE.chung.xinFile(b);
     if (b.yt) return phatYt(b, tuDs);
     ghiPhat(b, tuDs); dsPhat = tuDs; if (hangDoi.includes(b)) hangDoi.splice(hangDoi.indexOf(b), 1);
     if (dang && dang !== b) lichSu.push(dang);
@@ -786,6 +786,8 @@
     const b = x < 0 ? TRAI : PHAI, t = Math.min(1, Math.abs(x) * 1.15);
     return `rgb(${GIUA.map((v, i) => Math.round(NEN[i] + (v + (b[i] - v) * t - NEN[i]) * dam)).join(' ')})`;
   };
+  // Màu tiếng cho sân khấu: chín nấc từ trái sang phải, để ảnh vẽ sẵn của từng màu dùng lại được
+  const mauHex = x => { const k = Math.round(Math.max(-1, Math.min(1, x)) * 4) / 4, b = k < 0 ? TRAI : PHAI, t = Math.min(1, Math.abs(k) * 1.15); return `#${GIUA.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('')}`; };
   const cvNen = $('veNen'), gNen = cvNen.getContext('2d'); let khoaNen = '', nenAnh = false;   // nenAnh: sau lưng đang là ảnh bài hát (anh-bai.js). Lớp dưới: vòng bay và chữ Trước, Sau, Trái, Phải, chỉ vẽ lại khi đổi
   const doKhung = () => {
     const r = hinh.getBoundingClientRect(), d = Math.min([2, 1.25, 1][mucNhe()], devicePixelRatio || 1);
@@ -954,11 +956,17 @@
     });
     if (ghiVet) vetT = gioVet;
 
-    g.clearRect(0, 0, W, H);
+    const trenSan = SAN.dung = cd.canh === 'san' && !CHE[che].ve && !VE.dang() && W >= 200 && H >= 180; if (hinh.classList.contains('co-san') !== trenSan) hinh.classList.toggle('co-san', trenSan);
+    if (!trenSan) g.clearRect(0, 0, W, H);
     cham.hidden = !cd.bat || !!CHE[che].ve || VE.dang();
-    const rAnh = ANH.ve({ cho: !CHE[che].ve, cx, cy, P, nho: W < 200, p: tieng[0].p, trai: mucT, phai: mucP, luc: gioVet, bat: cd.bat }); nenAnh = rAnh > 0;
-    veNen(CHE[che].ve ? 0 : VE.dang() ? 1 : 2);
+    const rAnh = ANH.ve({ cho: !CHE[che].ve, trenSan, cx, cy, P, nho: W < 200, p: tieng[0].p, trai: mucT, phai: mucP, luc: gioVet, bat: cd.bat }); nenAnh = rAnh > 0;
+    veNen(CHE[che].ve || trenSan ? 0 : VE.dang() ? 1 : 2);
     if (CHE[che].ve) return CHE[che].ve(t, { g, cx, cy, P });
+    let dung = null;
+    if (trenSan) {                          // san-khau.js
+      tieng.forEach((n, i) => { n.mau = mauHex(n.p.x); n.vet = vetTich[i]; }); vetTich.forEach(v => { let k = 0; while (k < v.length && gioVet - v[k].t > 1.6) k++; if (k) v.splice(0, k); });
+      dung = SAN.ve(g, { W, H, d: diem, dt, trai: mucT, phai: mucP, tieng, bat: cd.bat, kieu: `${cd.kieu} ${KIEU_BAY[cd.kieu].bang?.so}`, duong: () => Array.from({ length: 97 }, (_, i) => diemTrenDuongBay(cd.kieu, i / 96 * Math.PI * 2)) });
+    } else {
     const h = P * .36;
     g.globalAlpha = cd.bat ? 1 : .45;
     if (VE.dang()) VE.ve(g, { cx, cy, P }); else for (const v of vetTich) veVet(v, gioVet, nenAnh);
@@ -984,8 +992,9 @@
         g.fillStyle = Mau.chu; g.fillText(ten, TX, TY);
       }
     }
-    const p = tieng[0].p;
-    if (t - chamT > .1 || hinh.onpointermove) { chamT = t; cham.style.transform = `translate(${Math.round(cx + p.x * P)}px, ${Math.round(cy + p.z * P)}px)`; }   // vùng bấm rộng hơn chấm nhiều, đi sau một chút không sao
+    }
+    const p = tieng[0].p; dung ??= { x: cx + p.x * P, y: cy + p.z * P };
+    if (t - chamT > .1 || hinh.onpointermove) { chamT = t; cham.style.transform = `translate(${Math.round(dung.x)}px, ${Math.round(dung.y)}px)`; }   // vùng bấm rộng hơn chấm nhiều, đi sau một chút không sao
     if (t - docT > .5) {
       docT = t;
       cham.setAttribute('aria-valuenow', Math.round((Math.atan2(p.x, -p.z) * 180 / Math.PI + 360) % 360));
@@ -1039,7 +1048,7 @@
     const d = Math.hypot(x, z) || 1, k = d > 1 ? 1 / d : d < .3 ? .3 / d : 1;
     may?.datTay(x * k, z * k);
   };
-  const duaChuot = e => { const r = hinh.getBoundingClientRect(); dua((e.clientX - r.left - cx) / P, (e.clientY - r.top - cy) / P); };
+  const duaChuot = e => { const r = hinh.getBoundingClientRect(); if (SAN.dung) return dua(...SAN.nguoc(e.clientX - r.left, e.clientY - r.top)); dua((e.clientX - r.left - cx) / P, (e.clientY - r.top - cy) / P); };
   hinh.onpointerdown = e => {
     if (VE.dang()) return VE.bam(e);
     if (CHE[che].ve) return CHE[che].bam?.(e);
@@ -1112,12 +1121,12 @@
   const qt = {
     $, cd, cdGoc, luu, app, laIOS, xoaHet, chinh: () => CHINH, bao, gio, toDay, kho, moMay, choNghi, banRon, chen, nghe, thoiNghe, hat: () => CHE.hat, daiNghe: () => daiNghe(), phat, dungNhac, dungMayNay, ngungTab, apTieng, veLuc, thoiXa: () => CHE.yt.thoi(), nhoDan, napKhach, boDang, veTruc, henDungNen, veThanh, veDs: () => veDs(), baiKe, daiBai, hetHang, hangPhat: hang, datLap: v => datLap(v), sapHet() { const x = xa(), d = x ? x.dai : daiBai(); return d > 0 && d - (x ? CHE.yt.luc() : lucBai()) < 60; },
     theKhoa, cacThe: nen ? [truc, nen] : thes, BAI_MAU, hinh, veDau, veHuong, huong, mauBen, elip, itChuyenDong, khung: () => ({ cx, cy, P }), khach: () => khach(), imNen: co => CHE.nen.im(co),
-    thuc, hs, lucBai, datLuc, phatBai, boBai, doBai, theoNhip, datTo, giayBay, doiDuongVe, banDung, luuDang, doiMau, datMuc, mucNhe, boTheo() { if (dang?.yt) { clearTimeout(henYt); henYt = 0; dang = null; } }, hongYt: hongYtXa, nhoDai, keTiep, doiPhat, hen: () => HEN, nhacNen: () => CHE.nen, xuat: b => XUAT.moi(b), xuatLam: (...a) => XUAT.lam(...a), loi: () => LOI, danhSach: () => DS, chung: () => CHE.chung, yt: () => CHE.yt, veChe: k => { if (che !== k || qt.dh.web) doiChe(k); }, doiChe: k => doiChe(k), get che() { return che; }, boTab() { for (const r of $('che').querySelectorAll('input')) r.checked = false; }, dongThem: () => CHINH.dong(), duaDiem: e => { const r = hinh.getBoundingClientRect(); return { x: (e.clientX - r.left - cx) / P, z: (e.clientY - r.top - cy) / P }; },
+    thuc, hs, lucBai, datLuc, phatBai, boBai, doBai, theoNhip, datTo, giayBay, doiDuongVe, banDung, luuDang, doiMau, datMuc, mucNhe, boTheo() { if (dang?.yt) { clearTimeout(henYt); henYt = 0; dang = null; } }, hongYt: hongYtXa, nhoDai, keTiep, doiPhat, hen: () => HEN, nhacNen: () => CHE.nen, xuat: b => XUAT.moi(b), xuatLam: (...a) => XUAT.lam(...a), loi: () => LOI, anh: () => ANH, danhSach: () => DS, chung: () => CHE.chung, yt: () => CHE.yt, veChe: k => { if (che !== k || qt.dh.web) doiChe(k); }, doiChe: k => doiChe(k), get che() { return che; }, boTab() { for (const r of $('che').querySelectorAll('input')) r.checked = false; }, dongThem: () => CHINH.dong(), duaDiem: e => { const r = hinh.getBoundingClientRect(); return { x: (e.clientX - r.left - cx) / P, z: (e.clientY - r.top - cy) / P }; },
     get hangDoi() { return hangDoi; }, set hangDoi(v) { hangDoi = v; keChon = null; giuYt(); }, get xaDang() { return xa(); }, get cuaDs() { return cuaDs(); }, get webTin() { return tab ? webTin : null; }, get g() { return g; }, get truc() { return truc; }, set ds(v) { ds = v; },
     get ctx() { return ctx; }, get may() { return may; }, get dangMo() { return dangMo; }, get au() { return au; }, get dang() { return dang; }, get ds() { return ds; }, get tab() { return tab; }, get treChen() { return treChen; }, get dungXoay() { return dungXoay; }, coTab, layTab: () => layTab(),
   };
   let che = 'nhac';
-  const CHE = { nhac: { ten: T('Nghe nhạc') } }, HEN = cheHen(qt), DS = cheDanhSach(qt), LOI = cheLoi(qt), CHINH = cheChinhThem(qt), VE = cheTuVe(qt), XUAT = cheXuat(qt), ANH = cheAnhBai(qt); qt.dh = cheDieuHuong(qt);
+  const CHE = { nhac: { ten: T('Nghe nhạc') } }, HEN = cheHen(qt), DS = cheDanhSach(qt), LOI = cheLoi(qt), CHINH = cheChinhThem(qt), VE = cheTuVe(qt), XUAT = cheXuat(qt), ANH = cheAnhBai(qt), SAN = qt.san = cheSan(qt); qt.dh = cheDieuHuong(qt);
   const veDs = () => { DS.ve(); CHE.yt?.veDs?.(); qt.tiep?.ve(); };
   // Trang web: mục Nghe từ là một nút, bấm vào hiện bảng chọn. Ứng dụng: YouTube là một mục riêng, còn nút Nghe từ nằm trên đầu trang.
   $('che').innerHTML = [['nhac', T('Nghe nhạc')], ['yt', app ? 'YouTube' : T('Nghe từ')], ['chung', T('Nghe chung')], ['nen', T('Tiếng nền')], ['hat', T('Tập hát')], ['muoi', T('Bắt muỗi')]].map(([k, t]) => {

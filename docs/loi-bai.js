@@ -5,7 +5,7 @@
 */
 function cheLoi(qt) {
   const { $, cd, bao } = qt, het = $('hopLoi'), sua = $('hopSuaLoi'), TIM = cheTimLoi(qt), CHO = [...document.querySelectorAll('.loi')];
-  const NGUON = { video: T('Phụ đề của video'), kho: T('Lời từ LRCLIB'), may: T('YouTube tự nghe ra, có thể sai chữ'), dich: T('Phụ đề tiếng khác của video'), tay: T('Lời bạn tự gắn') };
+  const NGUON = { video: T('Phụ đề của video'), kho: T('Lời từ LRCLIB'), may: T('YouTube tự nghe ra, có thể sai chữ'), dich: T('Phụ đề tiếng khác của video'), tay: T('Lời bạn tự gắn'), phong: T('Lời từ chủ phòng') };
   const TRONG = []; let dong = [], bai = null, co = false, nay = -2, moCua = null, dongHet = [], ke = -2, khopLai = false, tam = null, chuNay = -1, chuKe = -1, tuCuon = -1e9, ben = false;
   // Bài đang phát: bài trong danh sách, hoặc bài mở thẳng từ YouTube, Spotify thì làm tạm một bài cùng khuôn
   function dangCo() {
@@ -16,13 +16,14 @@ function cheLoi(qt) {
     tam.dai = x.dai || tam.dai; return tam;
   }
   const viTri = (ds, t) => { let a = 0, b = ds.length; while (a < b) { const m = (a + b) >> 1; ds[m].t <= t ? a = m + 1 : b = m; } return a - 1; };
-  const cua = b => !b ? null : b.loi ? { l: b.loi, n: '', le: 0 } : TIM.cua(b);
+  const cuaPhong = b => qt.chung?.()?.loiPhong?.(b) || null;      // đang nghe chung thì lời của chủ phòng được dùng trước, để cả phòng thấy giống nhau
+  const cua = b => !b ? null : cuaPhong(b) || (b.loi ? { l: b.loi, n: '', le: 0 } : TIM.cua(b));
   const khoLoi = b => { const m = cua(b); return m ? docLoi(m.l).map(d => d.t === null ? d : { t: Math.max(0, d.t + (m.le || 0)), chu: d.chu, tu: d.tu?.map(([t, c]) => [Math.max(0, t + (m.le || 0)), c]) }) : []; };
 
   function doiBai() {
     bai = dangCo(); dong = khoLoi(bai); const m = cua(bai), chua = !!m?.ck; co = !!dong.length && dong[0].t !== null && !chua; nay = -2;
     for (const o of CHO) { o.classList.toggle('an', !cd.loi || !co && !chua); o.classList.toggle('chua', chua); if (chua) [...o.children].forEach((e, j) => { e.textContent = j === 1 ? T('Có lời. Bấm để khớp với nhạc') : ''; }); }
-    $('coLoi').hidden = !bai || bai === qt.BAI_MAU && !dong.length || co && cd.loi; khung(); if (het.open && moCua === bai) veHet();
+    $('coLoi').hidden = !bai || bai === qt.BAI_MAU && !dong.length || co && cd.loi; khung(); if (het.open && moCua === bai) veHet(); qt.chung?.()?.guiLoi?.();
   }
   // Câu có giờ từng chữ thì mỗi chữ nằm riêng, hát tới đâu sáng tới đó
   const veCau = (o, d) => { if (d?.tu?.length > 1) o.replaceChildren(...d.tu.flatMap(([, c], i) => { const e = document.createElement('i'); e.textContent = c; return i ? [' ', e] : [e]; })); else o.textContent = d?.chu || ''; o.classList.toggle('tung', d?.tu?.length > 1); };
@@ -64,7 +65,7 @@ function cheLoi(qt) {
     $('loiHet').classList.toggle('khop', khop);
     $('loiNguon').textContent = khop ? T('Bấm vào câu đang hát, lời sẽ chạy theo nhạc.') : TIM.dangTim(b) ? T('Đang tìm lời.') : dongHet.length ? NGUON[m?.n] || '' : T('Chưa thấy lời bài này. Bạn tìm lại hoặc tự dán lời vào.');
     $('loiHien').hidden = !coGio; $('loiHien').setAttribute('aria-checked', cd.loi); $('loiDoi').hidden = b === qt.BAI_MAU; $('loiDoi').textContent = dongHet.length ? T('Sửa lời') : T('Dán lời');
-    $('loiKhop').hidden = !tu || !coGio || khop || b !== bai; $('loiKhac').hidden = !tu || b === qt.BAI_MAU; $('loiKhac').textContent = dongHet.length ? T('Lời khác') : T('Tìm lời'); $('loiKhac').disabled = TIM.dangTim(b);
+    $('loiKhop').hidden = !tu || !coGio || khop || b !== bai; $('loiKhac').hidden = !tu || b === qt.BAI_MAU; $('loiKhac').textContent = dongHet.length ? T('Lời khác') : T('Tìm lời'); $('loiKhac').disabled = TIM.dangTim(b); if (cuaPhong(b)) $('loiDoi').hidden = $('loiKhop').hidden = $('loiKhac').hidden = true;
   }
   // Màn hình rộng thì lời mở thành khung bên phải, cột danh sách thụt vào nhường chỗ. Màn hình hẹp thì mở thành hộp như cũ.
   function moHet(b = bai) {
@@ -94,5 +95,5 @@ function cheLoi(qt) {
     const b = moCua, coSan = dongHet.length; khopLai = false; const kq = coSan ? await TIM.khac(b) : await TIM.tim(b, true); if (het.open && moCua === b) veHet();
     if (coSan ? !kq : !cua(b)) $('loiNguon').textContent = kq === 'hong' ? T('Chưa hỏi được kho lời. Kiểm tra mạng rồi thử lại.') : coSan ? T('Chỉ tìm được một bản lời này.') : T('Không tìm thấy lời bài này.');
   };
-  return { ban: () => ({ bai, dong: co ? dong : TRONG, chua: !!cua(bai)?.ck, co: !!dong.length, tim: !!bai && TIM.dangTim(bai) }), khung, doiBai, moHet, dongBen, gan, dat, dangCo, nhan: TIM.nhan, xoaKho: TIM.xoa };
+  return { chiaSe() { if (dangCo() !== bai) doiBai(); return cua(bai); }, ban: () => ({ bai, dong: co ? dong : TRONG, chua: !!cua(bai)?.ck, co: !!dong.length, tim: !!bai && TIM.dangTim(bai) }), khung, doiBai, moHet, dongBen, gan, dat, dangCo, nhan: TIM.nhan, xoaKho: TIM.xoa };
 }

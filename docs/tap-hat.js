@@ -5,22 +5,22 @@
 */
 function cheTapHat(qt) {
   const { $, cd, gio, toDay } = qt, cv = $('song'), g = cv.getContext('2d'), khung = $('khungSong');
-  let mo = false, kara = false, xa = null, baiK = null, nutTong = null, daNoi = 0, song = null, baiSong = null, W = 0, H = 0, nen = null, dongs = [], henLap;
+  let mo = false, kara = false, xa = null, san = null, baiK = null, nutTong = null, daNoi = 0, song = null, baiSong = null, W = 0, H = 0, nen = null, dongs = [], henLap;
   const tuTab = { tong: 0, tu: null, den: null };          // tông cho nhạc lấy từ YouTube hay tab khác
   const dangNghe = () => qt.tab || qt.xaDang ? 'tab' : qt.dang;
   const rieng = () => { if (qt.tab || qt.xaDang) return tuTab; const b = qt.dang; return b ? b.hat ??= { tong: 0, tu: null, den: null } : { tong: 0, tu: null, den: null }; };
   const luuBai = () => { if (qt.dang && qt.dang !== qt.BAI_MAU && qt.ds.includes(qt.dang)) qt.kho.ghi(qt.dang).catch(() => {}); };
 
   // ---- Giọng và tông ----
-  // Điện thoại đang nghe qua máy này thì theo điện thoại, không thì theo mục Tập hát hoặc màn karaoke ở đây
-  const muon = () => xa || (mo || kara ? { giong: cd.giongHat / 100, tong: rieng().tong } : { giong: 1, tong: 0 });
+  // Trong phòng nghe chung có người đang hát thì cả phòng theo người đó (san). Điện thoại đang nghe qua máy này thì theo điện thoại, không thì theo mục Tập hát hoặc màn karaoke ở đây
+  const muon = () => xa || san || (mo || kara ? { giong: cd.giongHat / 100, tong: rieng().tong } : { giong: 1, tong: 0 });
   async function apDung() {
     await (qt.dangMo || qt.moMay()); if (!qt.may) return;
     const m = muon(), t = m.tong; qt.may.datGiong?.(m.giong);
     if (t && !nutTong && qt.may.datGiong) try { nutTong = new AudioWorkletNode(qt.ctx, 'quanh-tai-tong', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' }); } catch { return; }
     if (!nutTong) return;
     // chỉ chen bộ đổi tông vào khi cần, và giữ tới lúc rời Tập hát để tiếng không bị khựng mỗi lần về tông gốc
-    const can = mo || kara || !!t; if (t && !daNoi) { daNoi = 1; qt.chen(nutTong, 5888 / 48000); } else if (!can && daNoi) { daNoi = 0; qt.chen(null); }
+    const can = mo || kara || !!san || !!t; if (t && !daNoi) { daNoi = 1; qt.chen(nutTong, 5888 / 48000); } else if (!can && daNoi) { daNoi = 0; qt.chen(null); }
     nutTong.port.postMessage(t);
   }
 
@@ -142,12 +142,13 @@ function cheTapHat(qt) {
 
   const THU = cheThuGiong(qt, { dang: () => mo, rieng, datDoan });
   return {
-    ten: T('Tập hát'), dang: () => mo || kara, khung: ve, xemBai, thu: THU.thu, doiMau() { nen = null; },
+    ten: T('Tập hát'), dang: () => mo || kara || !!san, khung: ve, xemBai, thu: THU.thu, doiMau() { nen = null; },
     vao() { mo = true; qt.veTruc(); docSong(); veBang(); apDung(); canhLap(); THU.ve(); },
     // Karaoke (karaoke.js) mượn phần bớt giọng và đổi tông. xa: điện thoại nối vào máy này đang muốn sao, null là không có.
     kara(co) { kara = co; if (co) { THU.roi(); baiK = dangNghe(); qt.veTruc(); } else if (!mo) qt.henDungNen(); veBang(); apDung(); canhLap(); },
     tong: () => muon().tong, doiTong, datGiong(v) { cd.giongHat = v; veBang(); apDung(); qt.luu(); }, muon,
     xa(m) { const moi = m && (m.giong < 1 || m.tong) ? { giong: m.giong, tong: m.tong } : null; if (JSON.stringify(moi) !== JSON.stringify(xa)) { xa = moi; apDung(); } },
+    phong(m) { if (JSON.stringify(m) === JSON.stringify(san)) return; san = m; if (m) qt.veTruc(); else if (!mo && !kara) qt.henDungNen(); apDung(); },
     roi() { THU.roi(); mo = false; clearTimeout(henLap); apDung(); qt.henDungNen(); },
   };
 }

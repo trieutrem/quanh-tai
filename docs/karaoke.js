@@ -3,12 +3,14 @@
   Karaoke: lời to cả màn hình, giọng ca sĩ nhỏ lại, chấm điểm theo từng câu.
   Hai câu nằm so le như đầu karaoke: câu đang hát chạy màu theo từng chữ, chỗ còn lại đã là câu kế để kịp đọc trước.
   Chấm điểm: nhạc và micro đi chung một bộ thu ba kênh nên khớp nhau từng mẫu, hết câu nào thì gửi câu đó cho thoChamTong (thu-giong.js). Tiếng thu không được giữ lại.
+  Phía trên là sân khấu vẽ bằng san-khau.js. Trong phòng nghe chung thì có hai vai: người hát (vai 'hat', tiếng micro đi theo tieng-phong.js) và khán giả (vai 'xem', chỉ xem, nghe, thả tim, nhắn tin).
   Bớt giọng, đổi tông nằm ở tap-hat.js. Điện thoại nghe thẳng YouTube thì trang không đụng được vào tiếng, nên chỉ có lời.
 */
 function cheKaraoke(qt) {
   const { $, cd, bao, gio, toDay, app, laIOS } = qt, hop = $('kara'), san = $('kSan'), O = [$('kA'), $('kB')], hat = qt.hat(), KHO = 'quanhtai.diem';
   let mo = false, cau = [], goc = null, bai = null, khoa = '', nay = -1, lechCu = null, vCu = 0, henNgu, toan = false, den = null, thu = null, xin = false, moc = null, xongKhoe = false, dangKet = false, giuCu = 0, giu = 0;      // giu: tới lúc nào thì bài mới tự chạy vẫn bị dừng lại để xem điểm
-  let kq = new Map(), cho = [], tho = null;
+  let kq = new Map(), cho = [], tho = null, vai = '', vSan = 0, henVe = 0;
+  const P = () => qt.chung(), toiHat = () => P().toiHat(), hatPhong = () => P().chinhHat({ g: cd.giongHat, t: hat.tong() });
   const chay = () => { const x = qt.xaDang, w = qt.webTin; return x ? !!x.chay && !x.cho && !x.dangMo : qt.tab ? !app || !!w?.chay : !qt.au.paused; };
   const thang = () => !!qt.xaDang?.thang, chinhDuoc = () => qt.xaDang ? !thang() : !!qt.may?.datGiong, chamDuoc = () => !qt.xaDang && !!navigator.mediaDevices?.getUserMedia;
   const khoaBai = b => b ? b.yt || `${b.ten}|${b.caSi || ''}` : '';
@@ -24,17 +26,17 @@ function cheKaraoke(qt) {
   }
   function nap() {
     const l = qt.loi().ban(), k = khoaBai(l.bai);
-    if (k !== khoa) { if (kq.size && khoa && $('kKq').hidden) { if (!qt.khach()) giu = performance.now() + 6000; ketQua(); $('kKqYeu').hidden = true; } else if (!$('kKq').hidden && chay() && performance.now() > giu) anKq(); if ($('kKq').hidden) xoaDiem(); khoa = k; }
+    if (k !== khoa) { if (kq.size && khoa && $('kKq').hidden) { giu = performance.now() + (P().sanHat ? 8000 : 6000); ketQua(); $('kKqYeu').hidden = true; } else if (!$('kKq').hidden && chay() && performance.now() > giu) anKq(); if ($('kKq').hidden) xoaDiem(); khoa = k; if (toiHat()) hatPhong(); }
     bai = l.bai; goc = l.dong; cau = xepCau(goc); nay = -2; moc = null; for (const o of O) { o.k = null; o.textContent = ''; }
-    $('kTen').textContent = bai?.ten || $('ten').textContent; $('kCa').textContent = bai?.caSi || '';
+    $('kTen').textContent = bai?.ten || $('ten').textContent; veVai();
     veBao(l); veNut();
   }
   function veBao(l) {
-    const chu = cau.length ? '' : l.chua ? T('Lời bài này chưa khớp giờ với nhạc. Mở lời, bấm vào câu đang hát là khớp.') : l.tim ? T('Đang tìm lời.') : l.co ? T('Lời bài này không ghi giờ nên không chạy theo nhạc được.') : T('Bài này chưa có lời. Bạn vẫn hát và chấm điểm được.');
-    $('kBaoChu').textContent = chu; $('kBao').hidden = !chu; $('kMoLoi').hidden = l.tim || !bai; $('kMoLoi').textContent = l.chua ? T('Khớp lời') : T('Mở lời bài hát');
+    const chu = cau.length ? '' : l.chua ? T('Lời bài này chưa khớp giờ với nhạc. Mở lời, bấm vào câu đang hát là khớp.') : l.tim ? T('Đang tìm lời.') : l.co ? T('Lời bài này không ghi giờ nên không chạy theo nhạc được.') : vai === 'xem' || !chamDuoc() ? T('Bài này chưa có lời.') : T('Bài này chưa có lời. Bạn vẫn hát và chấm điểm được.');
+    $('kBaoChu').textContent = chu; $('kBao').hidden = !chu; $('kMoLoi').hidden = l.tim || !bai || vai === 'xem'; $('kMoLoi').textContent = l.chua ? T('Khớp lời') : T('Mở lời bài hát');
   }
   function vua(o) {                                          // câu dài thì chữ nhỏ lại cho vừa hai dòng, màn hình đứng thì ba dòng
-    const cao = san.clientHeight * .4, dong = san.clientHeight > san.clientWidth ? 3.95 : 2.7; let c = parseFloat(getComputedStyle(san).fontSize); o.style.fontSize = '';
+    const cao = san.clientHeight * .3, dong = san.clientHeight > san.clientWidth ? 3.95 : 2.7; let c = parseFloat(getComputedStyle(san).fontSize); o.style.fontSize = '';
     for (let i = 0; i < 14 && (o.offsetHeight > cao || o.offsetHeight > c * dong || o.scrollWidth > o.clientWidth + 1) && c > 20; i++) { c *= .91; o.style.fontSize = `${c}px`; }
   }
   function datCau(o, k) {
@@ -63,24 +65,38 @@ function cheKaraoke(qt) {
   // ---- Mỗi khung hình ----
   function khung() {
     if (!mo) return; requestAnimationFrame(khung); const g = performance.now(); if (g - vCu < (qt.mucNhe() ? 45 : 12)) return; vCu = g;
+    if (g - vSan > [31, 44, 90][qt.itChuyenDong.matches ? 2 : qt.mucNhe()] && !hop.classList.contains('thap')) { vSan = g; qt.san.veTo($('kNen')); }
     const l = qt.loi().ban(); if (l.dong !== goc || khoaBai(l.bai) !== khoa) nap(); else if (!cau.length && g % 500 < 50) veBao(l);
     const t = qt.lucBai() + .1, c = chay(), lech = t - g / 1000, nhay = lechCu !== null && Math.abs(lech - lechCu) > 1.5; lechCu = !c ? null : lechCu === null || nhay ? lech : lechCu + (lech - lechCu) * .02;      // giờ của trang web mỗi giây mới báo một lần, có lúc đứng rồi nhảy bù, chưa phải là tua
     if (!c || nhay) { moc = null; if (nhay) { nay = -2; for (const o of O) o.k = null; } }
     if (c !== hop.classList.contains('chay')) { hop.classList.toggle('chay', c); veNut(); }
-    if (!$('kKq').hidden) { if (c && g < giu && g - giuCu > 700) { giuCu = g; qt.doiPhat(); } return; }
+    if (!$('kKq').hidden) { if (c && !qt.khach() && g < giu && g - giuCu > 700) { giuCu = g; qt.doiPhat(); } return; }
     if (cau.length) veLoi(t); else if (thu && c) { const k = `d${Math.floor(t / 6)}`; if (moc?.k !== k) { if (moc) xongCau(); moc = { k, tu: qt.ctx.currentTime }; } }
     const dai = qt.daiNghe(), p = dai ? Math.min(1, t / dai) : 0; $('kTien').style.transform = `scaleX(${p.toFixed(4)})`;
-    if (thu && c && kq.size && dai > 20 && dai - t < (qt.tab ? 1.7 : .9) && !dangKet && !qt.khach()) { dangKet = true; if (moc) xongCau(); qt.doiPhat(); setTimeout(ketQua, 900); }
+    if (thu && c && kq.size && dai > 20 && dai - t < (qt.tab ? 1.7 : .9) && !dangKet && (!qt.khach() || toiHat())) { dangKet = true; if (moc) xongCau(); if (qt.khach()) giu = performance.now() + 9000; else qt.doiPhat(); setTimeout(ketQua, 900); }
   }
-  const anh = () => {                                       // mượn phần màu loang đã tính sẵn của ảnh bài (anh-bai.js)
-    const c = $('kNen'), g = c.getContext('2d'), m = $('nenBai').lastElementChild; if (c.m === m) return; c.m = m; g.clearRect(0, 0, c.width, c.height); if (m?.width) g.drawImage(m, 0, 0, c.width, c.height);
-  };
+
+  // ---- Trong phòng nghe chung ----
+  function veVai() {
+    const s = P().sanHat, xem = vai === 'xem', trong = document.body.classList.contains('trong-phong') && document.body.dataset.phong !== undefined; hop.classList.toggle('xem', xem); hop.classList.toggle('co-phong', trong);
+    $('kCa').textContent = xem && s ? T`${s.ten} đang hát` : bai?.caSi || ''; $('kPhongO').hidden = !xem || !trong; $('kChatDs').hidden = !trong; veNut();
+  }
+  async function moPhong() {                                 // bắt đầu hát cho cả phòng nghe
+    if (!thu) await batCham(true); if (!thu || !mo) return veNut(); P().batDauHat({ g: cd.giongHat, t: hat.tong() }); noi(T('Cả phòng đang nghe bạn hát. Nên đeo tai nghe để tiếng nhạc không lọt vào micro.')); veNut();
+  }
+  // Điểm của người đang hát ở máy khác gửi sang
+  function nhanDiem(k, d, ten) {
+    if (!mo || vai !== 'xem') return; $('kDiem').hidden = d === null; $('kDiemSo').textContent = d ?? ''; if (k !== 'ket') return;
+    giu = performance.now() + 9000; const o = $('kKq'); o.hidden = false; hop.classList.add('ket'); $('kKqSo').textContent = d ?? ''; $('kKqLoi').textContent = d === null ? T`${ten} hát xong rồi. Vỗ tay nào!` : loiKhen(d); $('kKqChu').textContent = ten; $('kKqYeu').hidden = true; $('kKqNut').hidden = true; phao(d); clearTimeout(henVe); henVe = setTimeout(() => { if (vai !== 'xem') return; P().sanHat ? anKq() : dong(); }, 9000);
+  }
+  const hetSan = () => { if (!mo || vai !== 'xem') return; if (!$('kKq').hidden) return; bao(T('Người hát đã xuống sân khấu.')); dong(); };
+  const phao = d => { if (d !== null && d < 50) return; qt.san.no(5); if (d >= 75) setTimeout(() => mo && qt.san.no(5), 700); if (d >= 90) setTimeout(() => mo && qt.san.no(2), 1200); }, loiKhen = d => d >= 90 ? T('Hát như ca sĩ!') : d >= 75 ? T('Hát hay lắm') : d >= 50 ? T('Hát ổn đó') : T('Hát thêm vài lần nữa là lên điểm');
 
   // ---- Chấm điểm ----
   const treLoi = () => (qt.may instanceof MayDuPhong ? 0 : TRE_DUNG_SAN / 48000) + qt.treChen;
   const phien = kieu => { if (laIOS && navigator.audioSession) navigator.audioSession.type = kieu; };
-  async function batCham() {
-    if (thu || xin) return; if (!chamDuoc()) return noi(T('Chấm điểm cần phát nhạc ngay trên máy này.'));
+  async function batCham(phong) {
+    if (thu || xin) return; if (!phong && !chamDuoc()) return noi(T('Chấm điểm cần phát nhạc ngay trên máy này.'));
     xin = true; phien('play-and-record'); let luong;
     // Máy tính hay mở loa ngoài: nhờ trình duyệt lọc tiếng nhạc khỏi micro, kẻo nhạc cũng được chấm. Điện thoại mà bật lọc thì nhạc bị chuyển sang tiếng cuộc gọi.
     try { luong = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !matchMedia('(pointer: coarse)').matches, noiseSuppression: false, autoGainControl: false } }); await qt.moMay(); }
@@ -93,16 +109,16 @@ function cheKaraoke(qt) {
     const t = thu = { khuc: [], to: 0, bo() { nut.port.onmessage = null; nut.port.postMessage('thoi'); qt.thoiNghe(hai); for (const n of [hai, tach, gop, mic, nut, cam]) n.disconnect(); thoi(); qt.banRon.delete('kara'); if (!chay()) qt.choNghi(); } };
     luong.getTracks()[0].onended = () => { if (thu === t) { tatCham(); noi(T('Micro vừa bị ngắt.')); } };
     nut.port.onmessage = ({ data }) => {
-      t.khuc.push(data); while (t.khuc[0].t < data.t - 45) t.khuc.shift(); let m = 0; const v = data.d[2]; for (let i = 0; i < v.length; i += 2) if (Math.abs(v[i]) > m) m = Math.abs(v[i]);
+      if (toiHat()) P().khucHat(data.t, data.d[2]); t.khuc.push(data); while (t.khuc[0].t < data.t - 45) t.khuc.shift(); let m = 0; const v = data.d[2]; for (let i = 0; i < v.length; i += 2) if (Math.abs(v[i]) > m) m = Math.abs(v[i]);
       t.to = Math.max(m, t.to * .8); $('kMuc').style.transform = `scale(${(1 + Math.min(1, Math.sqrt(t.to)) * .4).toFixed(2)})`;
     };
-    cd.karaCham = true; qt.luu(); noi(''); veNut(); veDiem();
+    if (!phong) { cd.karaCham = true; qt.luu(); } noi(''); veNut(); veDiem();
   }
-  function tatCham() { if (!thu) return; const t = thu; thu = null; moc = null; t.bo(); $('kMuc').style.transform = ''; veNut(); veDiem(); }
+  function tatCham() { if (!thu) return; const t = thu; if (toiHat()) P().thoiHat(); thu = null; moc = null; t.bo(); $('kMuc').style.transform = ''; veNut(); veDiem(); }
   // Cắt n mẫu của một kênh, bắt đầu từ giây t0 của bộ âm thanh
   function cat(khuc, kenh, t0, n) { const o = new Float32Array(n); for (const { t, d } of khuc) { const v = Math.round((t - t0) * 48000), a = Math.max(0, -v), b = Math.min(2048, n - v); if (b > a) o.set(d[kenh].subarray(a, b), v + a); } return o; }
   function xongCau() {
-    const m = moc, t = thu; moc = null; if (!m || !t || !(m.tu >= 0)) return; const { ctx } = qt, a = m.tu - .1, n = Math.round((ctx.currentTime + .2 - a) * 48000), dai = ctx.currentTime - m.tu, tong = hat.tong(); if (dai < .7) return;
+    const m = moc, t = thu; moc = null; if (!m || !t || !(m.tu >= 0) || !chamDuoc()) return; const { ctx } = qt, a = m.tu - .1, n = Math.round((ctx.currentTime + .2 - a) * 48000), dai = ctx.currentTime - m.tu, tong = hat.tong(); if (dai < .7) return;
     // Nhạc tới tai người hát trễ hơn lúc thu, giọng họ vào micro lại trễ thêm chừng 30 ms
     const tre = treLoi() + (ctx.outputLatency || ctx.baseLatency || 0) + .03, lan = kq;
     setTimeout(() => {
@@ -120,15 +136,15 @@ function cheKaraoke(qt) {
   }
   const xoaDiem = () => { kq = new Map(); moc = null; veDiem(); };
   function veDiem(k) {
-    const d = tong(); $('kDiem').hidden = !thu; $('kDiemSo').textContent = d ? d.diem : '0'; if (k === undefined) { $('kKhen').textContent = ''; return; }
+    if (vai === 'xem') return; const d = tong(); if (d && k !== undefined && toiHat()) P().guiDiem('diem', d.diem); $('kDiem').hidden = !thu || !chamDuoc(); $('kDiemSo').textContent = d ? d.diem : '0'; if (k === undefined) { $('kKhen').textContent = ''; return; }
     const r = kq.get(k); if (!coHat(r)) return; const v = quy(r), e = $('kKhen'); e.textContent = v >= .85 ? T('Tuyệt!') : v >= .6 ? T('Hay lắm') : v >= .35 ? T('Được') : T('Lệch tông');
     e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0, transform: qt.itChuyenDong.matches ? 'none' : 'translateY(8px)' }, { opacity: 1, transform: 'none', offset: .12 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1900, fill: 'forwards' });
   }
   function ketQua() {
-    if (!mo || !$('kKq').hidden) return; const d = tong(), o = $('kKq'); o.hidden = false; hop.classList.add('ket'); hop.classList.remove('ranh'); $('kXem').hidden = true; xongKhoe = false;
+    if (!mo || vai === 'xem' || !$('kKq').hidden) return; const d = tong(), o = $('kKq'); $('kKqNut').hidden = false; $('kLai').hidden = $('kKe').hidden = qt.khach(); if (toiHat()) P().guiDiem('ket', d && d.giay >= 3 ? d.diem : null); if (d && d.giay >= 3) phao(d.diem); o.hidden = false; hop.classList.add('ket'); hop.classList.remove('ranh'); $('kXem').hidden = true; xongKhoe = false;
     if (!d || d.giay < 3) { $('kKqSo').textContent = ''; $('kKqLoi').textContent = T('Nghe chưa đủ giọng hát để chấm điểm.'); $('kKqChu').textContent = T('Hát to hơn hoặc để micro gần miệng rồi thử lại.'); $('kKqCau').replaceChildren(); $('kKqYeu').hidden = true; $('kLai').focus(); return; }
     let luu = {}; try { luu = JSON.parse(localStorage.getItem(KHO)) || {}; } catch { /* bỏ qua */ } const cu = luu[khoa] || 0; if (d.diem > cu) { delete luu[khoa]; luu[khoa] = d.diem; for (const k of Object.keys(luu).slice(0, -300)) delete luu[k]; try { localStorage.setItem(KHO, JSON.stringify(luu)); } catch { /* đầy chỗ */ } }
-    $('kKqSo').textContent = d.diem; $('kKqLoi').textContent = d.diem >= 90 ? T('Hát như ca sĩ!') : d.diem >= 75 ? T('Hát hay lắm') : d.diem >= 50 ? T('Hát ổn đó') : T('Hát thêm vài lần nữa là lên điểm');
+    $('kKqSo').textContent = d.diem; $('kKqLoi').textContent = loiKhen(d.diem);
     $('kKqChu').textContent = [cau.length ? T`Hát ${d.hat} trên ${d.het} câu.` : '', cu ? d.diem > cu ? T`Cao hơn lần trước ${d.diem - cu} điểm.` : T`Cao nhất của bạn là ${cu} điểm.` : ''].filter(Boolean).join(' ');
     const yeu = [...kq].filter(([k, r]) => cau[k] && coHat(r) && quy(r) < .5).sort((a, b) => quy(a[1]) - quy(b[1])).slice(0, 3).sort((a, b) => a[0] - b[0]);
     $('kKqYeu').hidden = !yeu.length || qt.khach(); $('kKqCau').replaceChildren(...yeu.map(([k]) => { const n = document.createElement('button'); n.type = 'button'; n.className = 'phu'; n.textContent = cau[k].tu.map(x => x[2]).join(' '); n.onclick = () => { anKq(); tua(Math.max(0, cau[k].t - 3)); }; return n; }));
@@ -141,11 +157,12 @@ function cheKaraoke(qt) {
   let henNoi; function noi(chu) { clearTimeout(henNoi); $('kNoi').textContent = chu; if (chu) henNoi = setTimeout(() => { $('kNoi').textContent = ''; }, 6000); }
   function veNut() {
     const c = chay(), dc = chinhDuoc(), t = hat.tong(), nhan = c ? T('Tạm dừng') : T('Phát'); $('kPhat').innerHTML = `<svg aria-hidden="true"><use href="#i-${c ? 'dung' : 'phat'}"/></svg>`; $('kPhat').title = nhan; $('kPhat').setAttribute('aria-label', nhan); $('kPhat').disabled = $('kDau').disabled = qt.khach();
-    $('kCham').hidden = !chamDuoc(); $('kCham').setAttribute('aria-pressed', !!thu); $('kChamChu').textContent = thu ? T('Đang chấm điểm') : T('Chấm điểm');
-    $('kChinh').hidden = !dc; $('kThang').hidden = !thang(); $('kGiong').value = cd.giongHat; toDay($('kGiong')); $('kGiongO').textContent = cd.giongHat ? cd.giongHat === 100 ? T('như bản gốc') : `${cd.giongHat}%` : T('tắt');
+    const s = P().sanHat, th = toiHat(), xem = vai === 'xem'; $('kPhat').parentElement.hidden = xem; $('kCham').hidden = xem || th || !chamDuoc(); $('kCham').setAttribute('aria-pressed', !!thu); $('kChamChu').textContent = thu ? T('Đang chấm điểm') : T('Chấm điểm');
+    $('kPhong').hidden = xem || !hop.classList.contains('co-phong') || !!s && !th; $('kPhong').setAttribute('aria-pressed', th); $('kPhongChu').textContent = th ? T('Cả phòng đang nghe') : T('Hát cho cả phòng'); $('kChinh').hidden = xem || !dc; $('kThang').hidden = xem || !thang(); $('kGiong').value = cd.giongHat; toDay($('kGiong')); $('kGiongO').textContent = cd.giongHat ? cd.giongHat === 100 ? T('như bản gốc') : `${cd.giongHat}%` : T('tắt');
     $('kTong').textContent = t ? `${t > 0 ? '+' : '−'}${Math.abs(t)}` : T('Gốc'); $('kHa').disabled = t <= -7; $('kNang').disabled = t >= 7;
   }
-  $('kGiong').oninput = () => { hat.datGiong(+$('kGiong').value); veNut(); }; $('kHa').onclick = () => { hat.doiTong(-1); veNut(); }; $('kNang').onclick = () => { hat.doiTong(1); veNut(); };
+  const chinhXong = () => { veNut(); if (toiHat()) hatPhong(); };
+  $('kGiong').oninput = () => { hat.datGiong(+$('kGiong').value); chinhXong(); }; $('kHa').onclick = () => { hat.doiTong(-1); chinhXong(); }; $('kNang').onclick = () => { hat.doiTong(1); chinhXong(); }; $('kPhong').onclick = () => { if (toiHat()) { P().thoiHat(); if (!chamDuoc() || !cd.karaCham) tatCham(); veVai(); } else moPhong(); };
   $('kPhat').onclick = () => { giu = 0; qt.doiPhat(); setTimeout(veNut, 60); }; $('kCham').onclick = () => { if (thu) { tatCham(); cd.karaCham = false; qt.luu(); } else batCham(); };
   $('kDau').onclick = $('kLai').onclick = () => { anKq(); xoaDiem(); tua(0); }; $('kKe').onclick = () => { anKq(); xoaDiem(); qt.keTiep(false); }; $('kXem').onclick = () => { if (chay() && !qt.khach()) qt.doiPhat(); ketQua(); };
   $('kDong').onclick = () => dong(); $('kMoLoi').onclick = () => { dong(); qt.loi().moHet(); };
@@ -159,24 +176,25 @@ function cheKaraoke(qt) {
   // Nghe thẳng thì khung hình của YouTube, Spotify phải nằm nguyên trên màn hình, karaoke chỉ lấy phần còn lại
   function datKhung() {
     const f = thang() ? $('thang').querySelector('iframe') : null, r = f?.getBoundingClientRect(); let tren = 0, duoi = 0; if (r?.height > 40) r.top + r.height / 2 < innerHeight / 2 ? tren = r.bottom : duoi = innerHeight - r.top;
-    hop.style.top = `${Math.round(tren)}px`; hop.style.height = tren || duoi ? `${Math.round(innerHeight - tren - duoi)}px` : ''; hop.classList.toggle('ke', !!(tren || duoi));
+    hop.style.top = `${Math.round(tren)}px`; hop.style.height = tren || duoi ? `${Math.round(innerHeight - tren - duoi)}px` : ''; hop.classList.toggle('ke', !!(tren || duoi)); hop.classList.toggle('thap', hop.clientHeight < (tren || duoi ? 370 : 280));
   }
   let khoaMan = null, henAnh; const thucMan = () => { if (mo && !document.hidden) navigator.wakeLock?.request('screen').then(k => { if (mo) khoaMan = k; else k.release(); }).catch(() => {}); }; document.addEventListener('visibilitychange', thucMan);
-  async function moRa() {
-    if (mo) return; if (!qt.loi().dangCo()) return bao(T('Phát một bài trước đã, rồi bấm Hát karaoke.')); mo = true; qt.loi().dongBen(false); $('hopLoi').close();
-    if (!thang() && !laIOS && document.fullscreenEnabled && !document.fullscreenElement && !document.documentElement.classList.contains('nho')) {
+  // o.hat: vào là hát cho cả phòng luôn. o.xem: ngồi dưới xem. o.tu: tự hiện ra, không phải do bấm nút nên đừng chiếm cả màn hình.
+  async function moRa(o = {}) {
+    if (o.xem && !P().sanHat) return; if (mo) { if (o.xem && vai !== 'xem') { tatCham(); vai = 'xem'; hat.kara(false); } if (o.xem) { clearTimeout(henVe); anKq(); xoaDiem(); $('kDiem').hidden = true; veVai(); } else if (o.hat && !toiHat()) moPhong(); return; } if (!qt.loi().dangCo()) return bao(T('Phát một bài trước đã, rồi bấm Hát karaoke.')); mo = true; vai = o.xem ? 'xem' : ''; qt.loi().dongBen(false); $('hopLoi').close();
+    if (!o.tu && !thang() && !laIOS && document.fullscreenEnabled && !document.fullscreenElement && !document.documentElement.classList.contains('nho')) {
       // Toàn màn hình phải lên trước rồi mới mở hộp, lên sau thì cả trang đè lên hộp. Máy chậm lên muộn thì đóng mở hộp lại cho nằm trên cùng.
       const yc = document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (!mo) return document.exitFullscreen(); toan = true; if (hop.open) { hop.close(); hop.showModal(); } }).catch(() => {}); await Promise.race([yc, new Promise(f => setTimeout(f, 900))]); if (!mo) return;
     }
     khoa = ''; goc = null; anKq(); xoaDiem(); den = null; thang() ? hop.show() : hop.showModal(); datKhung();      // nghe thẳng thì để không khóa phần dưới, khung phát vẫn bấm được
-    hat.kara(true); nap(); anh(); henAnh = setInterval(() => { anh(); if (thang() || hop.classList.contains('ke')) datKhung(); }, 1000); $('kPhat').focus({ preventScroll: true }); thucNut(); thucMan(); lechCu = null; khung();
-    if (!chay() && !qt.khach()) { qt.doiPhat(); setTimeout(veNut, 100); } if (cd.karaCham && chamDuoc()) batCham();
+    hop.style.setProperty('--day', qt.san.day()); if (!o.xem) hat.kara(true); nap(); henAnh = setInterval(() => { if (thang() || hop.classList.contains('ke')) datKhung(); }, 1000); $('kPhat').focus({ preventScroll: true }); thucNut(); thucMan(); lechCu = null; khung();
+    if (!chay() && !qt.khach()) { qt.doiPhat(); setTimeout(veNut, 100); } if (o.xem) return; if (o.hat) moPhong(); else if (cd.karaCham && chamDuoc()) batCham();
   }
   hop.addEventListener('close', () => { if (!hop.open) dong(); });                // Esc. Còn lại thì gọi thẳng, vì cửa sổ đang ẩn thì sự kiện này tới muộn.
   function dong() {
-    if (!mo) return; mo = false; if (hop.open) hop.close(); clearInterval(henAnh); clearTimeout(henNgu); tatCham(); tho?.terminate(); tho = null; cho = []; kq = new Map(); hat.kara(false); khoaMan?.release().catch(() => {}); khoaMan = null; if (toan && document.fullscreenElement) document.exitFullscreen().catch(() => {}); toan = false; qt.thuc();
+    if (!mo) return; mo = false; if (hop.open) hop.close(); clearInterval(henAnh); clearTimeout(henNgu); clearTimeout(henVe); if (toiHat()) P().thoiHat(); tatCham(); vai = ''; tho?.terminate(); tho = null; cho = []; kq = new Map(); hat.kara(false); khoaMan?.release().catch(() => {}); khoaMan = null; if (toan && document.fullscreenElement) document.exitFullscreen().catch(() => {}); toan = false; qt.thuc();
   }
   document.addEventListener('fullscreenchange', () => { if (mo && toan && !document.fullscreenElement) { toan = false; dong(); } });      // Esc đã thoát toàn màn hình thì thoát luôn karaoke, khỏi bấm hai lần
-  for (const n of document.querySelectorAll('.mo-kara')) n.onclick = moRa;
-  return { mo: moRa, get dang() { return mo; }, thu: { get kq() { return kq; }, get thu() { return thu; }, get moc() { return moc; }, tong, ketQua, get cau() { return cau; } } };
+  for (const n of document.querySelectorAll('.mo-kara')) n.onclick = () => moRa(P().sanHat && !toiHat() ? { xem: true } : {});
+  return { mo: moRa, dong, hetSan, nhanDiem, veVai: () => mo && veVai(), get dang() { return mo; }, thu: { get kq() { return kq; }, get vai() { return vai; }, get thu() { return thu; }, get moc() { return moc; }, tong, ketQua, get cau() { return cau; } } };
 }

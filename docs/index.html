@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Quanh tai</title>
-<meta name="ban" content="2.14.0">
+<meta name="ban" content="2.15.0">
 <meta name="claude:search" content="Trình nghe nhạc 8D bằng tiếng Việt. Người nghe thêm file nhạc của mình, đeo tai nghe và nghe tiếng bay vòng quanh đầu. Màn hình tím mận vẽ một cái đầu đeo tai nghe nhìn từ trên xuống, chấm tròn là nơi tiếng đang phát và có thể kéo đi. Có thể cho giọng hát và nhạc nền bay riêng, trộn tiếng mưa, quán cà phê, quạt, ve kêu để ngủ hoặc học bài, tập hát (giảm giọng ca sĩ, đổi tông, lặp đoạn), nghe chung với bạn bè qua mã phòng, nghe YouTube trên điện thoại nhờ máy tính, chơi bịt mắt bắt muỗi. Còn gọi là 8D audio player, spatial audio, binaural music player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#43163f">
@@ -30,6 +30,7 @@
   <symbol id="i-sau" viewBox="0 0 24 24"><path d="M5 5.2v13.6a.9.9 0 0 0 1.4.75L16 13v5.5h3v-13h-3V11L6.4 4.45A.9.9 0 0 0 5 5.2z"/></symbol>
   <symbol id="i-truoc" viewBox="0 0 24 24"><path d="M19 5.2v13.6a.9.9 0 0 1-1.4.75L8 13v5.5H5v-13h3V11l9.6-6.55A.9.9 0 0 1 19 5.2z"/></symbol>
   <symbol id="i-tron" viewBox="0 0 24 24"><path d="M3 7h3.2c1.4 0 2.6.7 3.4 1.9l4 6.2c.8 1.2 2 1.9 3.4 1.9h4M3 17h3.2c1.4 0 2.6-.7 3.4-1.9l.6-1M13 9.600l.6-.7C14.400 7.700 15.600 7 17 7h4M18.500 4.300 21.200 7l-2.700 2.700M18.500 14.300l2.700 2.700-2.700 2.700" class="net"/></symbol>
+  <symbol id="i-tiep" viewBox="0 0 24 24"><path d="M12 12c-2-2.700-3.500-4.200-5.500-4.200a4.200 4.200 0 0 0 0 8.400c2 0 3.500-1.500 5.500-4.200s3.500-4.200 5.500-4.200a4.200 4.200 0 0 1 0 8.400c-2 0-3.500-1.500-5.500-4.200Z" class="net"/></symbol>
   <symbol id="i-lap" viewBox="0 0 24 24"><path d="M4 12V10a4 4 0 0 1 4-4h11M16.300 3.300 19 6l-2.700 2.700M20 12v2a4 4 0 0 1-4 4H5M7.700 15.300 5 18l2.700 2.700" class="net"/></symbol>
   <symbol id="i-bo" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11m0-11-11 11" class="net"/></symbol>
   <symbol id="i-nhieu" viewBox="0 0 24 24"><circle cx="12" cy="5.500" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="12" cy="18.500" r="1.900"/></symbol>
@@ -113,6 +114,7 @@
       <div id="spTT" class="hang" hidden><span id="spChu" role="status"></span><button id="spDung" class="chu">Dừng</button></div>
       <div id="timKhung" hidden><input id="timBai" class="o" type="search" placeholder="Tìm bài, tìm ca sĩ" aria-label="Tìm bài, tìm ca sĩ" autocomplete="off"></div>
       <ol id="ds"></ol>
+      <div id="tiep" hidden><div class="co-hoi"><h3>Phát tiếp</h3><button class="hoi" data-hoi="tiep"></button></div><ol id="tiepDs"></ol></div>
       <div class="trong-hang"><p class="trong" id="trong">Kéo file nhạc thả vào đây.</p><button class="hoi" data-hoi="them"></button></div>
     </section>
 
@@ -246,7 +248,7 @@
     <button id="truoc" class="tron-nut" aria-label="Bài trước" title="Bài trước"><svg><use href="#i-truoc"/></svg></button>
     <button id="phat" class="tron-nut to" aria-label="Phát" title="Phát"><svg><use href="#i-phat"/></svg></button>
     <button id="sau" class="tron-nut" aria-label="Bài sau" title="Bài sau"><svg><use href="#i-sau"/></svg></button>
-    <button id="lap" class="tron-nut" aria-label="Lặp lại: cả danh sách" title="Lặp lại: cả danh sách"><svg><use href="#i-lap"/></svg><i id="lap1" hidden>1</i></button>
+    <button id="lap" class="tron-nut" aria-label="Hết danh sách thì phát tiếp bài cùng kiểu" title="Hết danh sách thì phát tiếp bài cùng kiểu"><svg><use id="lapHinh" href="#i-tiep"/></svg><i id="lap1" hidden>1</i></button>
     <button id="henGio" class="tron-nut" aria-haspopup="menu" aria-label="Hẹn giờ tắt" title="Hẹn giờ tắt"><svg><use href="#i-hen"/></svg><i id="henSo"></i></button>
     <button id="coLoi" class="tron-nut" aria-label="Xem lời bài hát" title="Xem lời bài hát" hidden><svg><use href="#i-loi"/></svg></button>
     <button id="thuNho" class="tron-nut" aria-label="Thu thành cửa sổ nhỏ" title="Thu thành cửa sổ nhỏ" hidden><svg><use href="#i-nho"/></svg></button>
@@ -450,6 +452,7 @@
 <script src="nghe-chung.js"></script>
 <script src="ma-vuong.js"></script>
 <script src="spotify-ds.js"></script>
+<script src="phat-tiep.js"></script>
 <script src="mo-san.js"></script>
 <script src="nghe-thang.js"></script>
 <script src="nghe-youtube.js"></script>

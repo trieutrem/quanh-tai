@@ -61,11 +61,11 @@ function choSpotify(qt) {
   function chon(d) {                                       // -1: hết danh sách. Trộn bài thì chọn một lần rồi giữ, để còn mở sẵn được
     if (ds.length < 2) return -1; let k = i + d;
     if (cd.tron && d > 0) { if (keTron?.ds !== ds || keTron.i !== i) { do k = Math.floor(Math.random() * ds.length); while (k === i); keTron = { ds, i, k }; } return keTron.k; }
-    if (k >= ds.length || k < 0) { if (d > 0 && cd.lap === 'khong') return -1; k = (k + ds.length) % ds.length; } return k;
+    if (k >= ds.length || k < 0) { if (d > 0 && (cd.lap === 'khong' || cd.lap === 'tiep')) return -1; k = (k + ds.length) % ds.length; } return k;
   }
   function sang(d) { const k = chon(d); if (k >= 0) phat(k, d); }
   const ke = async () => { const b = ds[chon(1)], y = b && await tim(b); return y ? { id: y.id, ten: b.ten, kenh: b.caSi || y.kenh } : null; };
   // Trang Spotify viền bài đang phát. Đổi sang bài ở chỗ khác thì bỏ viền.
   let maCu = ''; const xem = () => { const m = qt.dang?.tam === 'sp' ? qt.dang.ma : ''; if (m !== maCu) app.baoSp({ ma: maCu = m, viec: 'phat' }); };
-  return { sang, xem, ke };
+  return { sang, xem, ke, chon, dau: () => phat(0, 1) };
 }

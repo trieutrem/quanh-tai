@@ -78,7 +78,8 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   }
   function sang(d) {
     let i = hang.findIndex(b => b.id === x?.id) + d; while (hang[i] && (hongBai.has(hang[i].id) || nho.ten[hang[i].id] === 0)) i += d;
-    if (hang[i]) phat(hang[i], hang, false, true); else if (d < 0) tua(0); else bao(T('Hết danh sách rồi.'));
+    if (hang[i]) return phat(hang[i], hang, false, true); if (d < 0) return tua(0); const n = x;
+    (n && !n.phong && qt.tiep.bat() ? qt.tiep.tu(n, () => x === n) : Promise.resolve(false)).then(co => co || x !== n || bao(T('Hết danh sách rồi.')));
   }
   // h: phát theo danh sách nào ở đây. cuaDs: theo danh sách phát của mình, ung-dung.js lo bài kế.
   // o.phong: chủ phòng đang phát bài này. o.luc: vào ngay giây đó.
@@ -101,6 +102,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   setInterval(() => {
     if (!x) { if (nh?.chay && che === 'nho') qt.veLuc(); return; } if (x.dangMo || !pl) return; const dai = pl.getDuration?.() || 0, moi = !x.dai !== !dai;
     x.luc = pl.getCurrentTime?.() || 0; x.dai = dai; x.moc = performance.now(); moi ? qt.veThanh() : che === 'nho' && qt.veLuc();
+    if (x.chay && !x.cuaDs && !x.phong && dai && dai - x.luc < 60 && hang.at(-1)?.id === x.id && qt.tiep.bat()) qt.tiep.nap(qt.tiep.gia(x));      // sắp hết bài cuối: lấy sẵn bài cùng kiểu
     if (x.chay && x.luc > 3 && dai && x.daNho !== x.id) { x.daNho = x.id; bang.nhoQua(x); if (x.cuaDs) qt.nhoDai(x.id, dai); if (muc === 'qua') veDs(); }
   }, 500);
 
@@ -113,6 +115,19 @@ function ngheThang(qt, { bang, sangMay, doi }) {
     for (let i = 0; i < 2; i++) { await new Promise(ok => { const h = setTimeout(ok, 5000); choCue = k => { clearTimeout(h); hong ||= k === 'hong'; ok(); }; p.cuePlaylist({ list: ma, listType: 'playlist' }); }); choCue = null; if (x || hong) return null; }
     await nghi(60); const d = p.getPlaylist?.(); return Array.isArray(d) && d.length ? d.filter(hopLe) : null;
   }).catch(() => null);
+  // Dãy bài YouTube ghép cho bài id, đọc bằng một khung riêng để không động vào bài đang phát. Dãy này lẫn bài khác tiếng nên đưa bài cùng thứ chữ lên trước.
+  const chuViet = s => /[\u3131-\u318e\uac00-\ud7a3]/.test(s) ? 'han' : /[\u3040-\u30ff]/.test(s) ? 'nhat' : /[\u4e00-\u9fff]/.test(s) ? 'trung' : /[\u0e00-\u0e7f]/.test(s) ? 'thai' : /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(s.normalize('NFC')) ? 'viet' : '';
+  async function giong(id) {
+    if (!await layPl()) return null; const o = document.createElement('div'); o.className = 'khung-doc'; o.setAttribute('aria-hidden', 'true'); o.append(document.createElement('div')); document.body.append(o); let p, ids = [];
+    try {
+      let xong = null; p = await new Promise((ok, hong) => { const p = new YT.Player(o.firstChild, { width: 200, height: 200, playerVars: { playsinline: 1, origin: location.origin }, events: { onReady: () => ok(p), onStateChange: e => e.data === 5 && xong?.(), onError: () => xong?.() } }); setTimeout(hong, 12000, new Error('cham')); });
+      for (let i = 0; i < 2; i++) { await new Promise(ok => { xong = ok; setTimeout(ok, 5000); p.cuePlaylist({ list: `RD${id}`, listType: 'playlist' }); }); await nghi(500); }
+      ids = (p.getPlaylist?.() || []).filter(i => hopLe(i) && i !== id && !nho.chan.includes(i)).slice(0, 30);
+    } catch { return null; } finally { try { p?.destroy(); } catch { /* khung chưa kịp mở */ } o.remove(); }
+    const ten = i => nho.ten[i] ? nho.ten[i] : nho.ten[i] === 0 ? null : fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${i}`)}`, { signal: AbortSignal.timeout?.(8000) }).then(r => r.ok ? r.json() : null).then(j => j && (nho.ten[i] = [String(j.title), String(j.author_name || '')])).catch(() => null);
+    const [goc, ...cac] = await Promise.all([id, ...ids].map(ten)), k = chuViet((goc || [x?.ten || '']).join(' ')); luu();
+    const ds = ids.map((i, n) => cac[n] && { id: i, ten: cac[n][0], kenh: cac[n][1], dai: '' }).filter(Boolean), cung = b => chuViet(`${b.ten} ${b.kenh}`) === k; return [...ds.filter(cung), ...ds.filter(b => !cung(b))].slice(0, 20);
+  }
   // Trang có khóa thì hỏi thẳng YouTube: ra ngay cả tên bài, và bỏ được những bài mà chủ không cho phát ở trang khác
   async function docApi(ma) {
     if (!(await layKhoa()).khoa) return null;
@@ -409,7 +424,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   });
 
   return {
-    duoc, mo, phat, thoi() { dungNhung(); thoi(); }, lam, tua, moLink, veDs, ve, luc, xa: cua, dangMo: () => !!che, toMan: () => che === 'to', nho: (b, l) => sangMay.tiep(b, l), quaMay: () => !!x && (x.chay || x.dangMo) && !document.hidden && sangMay.tiep(x, luc()), dong() { if (che) $('thTat').click(); }, datVolume(v) { pl?.setVolume?.(Math.round(v * 100)); },
+    duoc, mo, giong, phat, thoi() { dungNhung(); thoi(); }, lam, tua, moLink, veDs, ve, luc, xa: cua, dangMo: () => !!che, toMan: () => che === 'to', nho: (b, l) => sangMay.tiep(b, l), quaMay: () => !!x && (x.chay || x.dangMo) && !document.hidden && sangMay.tiep(x, luc()), dong() { if (che) $('thTat').click(); }, datVolume(v) { pl?.setVolume?.(Math.round(v * 100)); },
     // Đang nghe bài gì, để chủ phòng nghe chung báo cho bạn bè
     ngoai: () => x ? { loai: 'yt', id: x.id, ten: CHUA(x.ten) ? '' : x.ten, caSi: x.caSi, anh: x.anh || '', chay: x.chay && !x.dangMo, luc: luc(), dai: x.dai } : nh?.bai ? { loai: nh.loai, id: nh.bai.uri, link: nh.bai.link, ten: nh.bai.ten, caSi: nh.bai.caSi, anh: nh.bai.anh, chay: nh.chay && !nh.dangMo, luc: luc(), dai: nh.dai } : null,
     theoPhong(m, l) { m.loai === 'yt' ? phat({ id: m.id, ten: m.ten, kenh: m.caSi, anh: m.anh }, null, false, false, { phong: true, luc: l }) : moNhung({ uri: m.id, link: m.link, ten: m.ten || NHA[m.loai].ten, loai: m.caSi || NHA[m.loai].ten, anh: m.anh }, { phong: true }); },

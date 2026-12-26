@@ -132,6 +132,8 @@ aside > section { background: var(--nen-sau); border-radius: 22px; }
 .ds-dau .nhieu { margin-left: -8px; }
 #timKhung { display: flex; margin: 10px 0 0 -4px; }
 #ds { list-style: none; margin: 8px 0 0 -12px; }
+#tiep { margin-top: 14px; } #tiepDs b { -webkit-line-clamp: 1; } #tiepDs img { height: 44px; } #tiep h3 { font-size: 15px; } #tiep ol { margin: 6px 0 0 -12px; }
+.khung-doc { position: fixed; left: -9999px; top: 0; width: 200px; height: 200px; visibility: hidden; }
 #ds li { position: relative; display: flex; align-items: center; border-radius: 10px; content-visibility: auto; contain-intrinsic-size: auto 52px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #ds li.keo { z-index: 1; content-visibility: visible; background: var(--nen-bam); box-shadow: 0 6px 18px rgb(var(--bong) / .5); cursor: grabbing; }
 #ds li:hover { background: var(--nen-re); }
@@ -244,9 +246,9 @@ textarea.o { padding: 12px 14px; line-height: 1.5; resize: vertical; }
 .khoi { display: flex; flex-direction: column; gap: 14px; }
 .khoi > :is(.chinh, .phu, .chu) { align-self: flex-start; }
 .ma { font-size: 30px; font-weight: 700; letter-spacing: .05em; line-height: 1.2; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
-:is(#ytDs, #thDs) { list-style: none; margin: 0 -8px; }
+:is(#ytDs, #thDs, #tiepDs) { list-style: none; margin: 0 -8px; }
 .trong-app [data-che=yt] .bang[data-cho=yt] { flex: 1 1 0; } .trong-app #ytDs { flex: 1 1 0; min-height: 220px; overflow-y: auto; scrollbar-color: var(--ray) transparent; }
-:is(#ytDs, #thDs) .nhieu { width: 36px; }
+:is(#ytDs, #thDs, #tiepDs) .nhieu { width: 36px; }
 #ytMay { flex: none; margin-top: auto; border-top: 1px solid var(--nen-noi); padding-top: 6px; }
 :is(#ytMay, #chungRieng) summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 600; list-style: none; border-radius: 8px; }
 :is(#ytMay, #chungRieng) summary::before { content: ""; width: 8px; height: 8px; margin: 0 3px; border: solid var(--chu-mo); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
@@ -256,16 +258,16 @@ textarea.o { padding: 12px 14px; line-height: 1.5; resize: vertical; }
 #ytMay .khoi { padding: 4px 0 2px; }
 #ytVuong { width: min(208px, 100%); border-radius: 18px; background: #fff; color: #1b0a19; overflow: hidden; } #ytVuong svg { display: block; width: 100%; height: auto; fill: currentColor; } .bang:has(#ytXa:not([hidden])) > .dau .hoi { display: none; }
 #nhe { background-color: var(--nen); }
-:is(#ytDs, #thDs):empty { display: none; }
-:is(#ytDs, #thDs) li { display: flex; align-items: center; border-radius: 10px; content-visibility: auto; contain-intrinsic-size: auto 62px; }
+:is(#ytDs, #thDs, #tiepDs):empty { display: none; }
+:is(#ytDs, #thDs, #tiepDs) li { display: flex; align-items: center; border-radius: 10px; content-visibility: auto; contain-intrinsic-size: auto 62px; }
 .yeu[aria-pressed=true] { color: var(--chu); --day: currentColor; }
-:is(#ytDs, #thDs) .mo { flex: 1; display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; width: 100%; padding: 7px 0 7px 8px; text-align: left; background: none; border-radius: 10px; }
-:is(#ytDs, #thDs) li:hover { background: var(--nen-re); }
-:is(#ytDs, #thDs) .dang { background: var(--nen-noi); }
-:is(#ytDs, #thDs) img { grid-row: 1 / span 2; width: 84px; height: 48px; object-fit: cover; border-radius: 6px; background: var(--nen); }
-:is(#ytDs, #thDs) b { grid-column: 2 / -1; align-self: end; font-weight: 500; line-height: 1.42; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-:is(#ytDs, #thDs) small { font-size: 14px; color: var(--chu-mo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(#ytDs, #thDs) time { font-size: 14px; color: var(--chu-mo); font-variant-numeric: tabular-nums; }
+:is(#ytDs, #thDs, #tiepDs) .mo { flex: 1; display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; width: 100%; padding: 7px 0 7px 8px; text-align: left; background: none; border-radius: 10px; }
+:is(#ytDs, #thDs, #tiepDs) li:hover { background: var(--nen-re); }
+:is(#ytDs, #thDs, #tiepDs) .dang { background: var(--nen-noi); }
+:is(#ytDs, #thDs, #tiepDs) img { grid-row: 1 / span 2; width: 84px; height: 48px; object-fit: cover; border-radius: 6px; background: var(--nen); }
+:is(#ytDs, #thDs, #tiepDs) b { grid-column: 2 / -1; align-self: end; font-weight: 500; line-height: 1.42; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+:is(#ytDs, #thDs, #tiepDs) small { font-size: 14px; color: var(--chu-mo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(#ytDs, #thDs, #tiepDs) time { font-size: 14px; color: var(--chu-mo); font-variant-numeric: tabular-nums; }
 .bang a { color: inherit; font-weight: 600; text-underline-offset: 4px; }
 #mucThuKhung { height: 8px; border-radius: 4px; background: var(--nen); overflow: hidden; }
 #mucThu { display: block; height: 100%; background: var(--nut); transform: scaleX(0); transform-origin: left; }

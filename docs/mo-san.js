@@ -10,7 +10,9 @@ function choMoSan(qt) {
   const gui = b => { const k = b ? b.id : ''; if (k === daGui) return; daGui = k; app ? app.sanKe(b && { ...b, giu: !it() }) : qt.yt().guiSan(b); };
   const cua = b => b?.yt ? { id: b.yt, ten: /^(Bài trên YouTube|-? ?YouTube)?$/.test(b.ten) ? '' : b.ten, caSi: b.caSi || '' } : /^[\w-]{11}$/.test(b?.id) ? { id: b.id, ten: b.ten, caSi: b.kenh || '' } : null;
   async function ke() {                                    // bài sẽ phát sau bài này, chỉ lấy bài YouTube
-    const d = qt.dang, x = qt.xaDang;
+    const d = qt.dang, x = qt.xaDang, t = qt.tiep;
+    if (t.toiLuot()) { await t.nap(d); return cua(t.ke(d)); }
+    if (x?.tuThich && t.bat() && t.cuoiThich(x.goc)) { const b = t.gia({ ...x, id: x.goc }); await t.nap(b); return cua(t.ke(b)); }
     if (x) return x.cuaDs ? cua(qt.baiKe()) : x.tuThich ? cua(qt.yt().bang.ke(x.goc, 1)) : null;
     if (!d) return qt.tab ? xin : null;                      // điện thoại đang nghe nhờ máy này, bài kế do điện thoại báo
     if (d.yt && qt.hangDoi.length === 0) { if (d.tam === 'sp') return cua(await qt.sp.ke()); if (d.tam === 'thich') return cua(qt.yt().bang.ke(d.yt, 1)); if (d.tam) return null; }

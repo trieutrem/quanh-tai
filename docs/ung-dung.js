@@ -10,11 +10,13 @@
 
   // ================= Cài đặt nhớ lại giữa các lần mở =================
   const MAC_DINH = { kieu: 'tron', lop: 'cung', giay: 10, chieu: 1, rong: 60, vang: 30, bass: 0, phong: 'sankhau', eq: [0, 0, 0, 0, 0], tai: 'vua', nhip: false };
-  const cd = { ...MAC_DINH, giongHat: 20, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'het', mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', giao: 'man', gon: [], tieng: 'vi', roi: true, timLoi: true, moSan: true };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
+  const cd = { ...MAC_DINH, giongHat: 20, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'tiep', lapMoi: false, mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', giao: 'man', gon: [], tieng: 'vi', roi: true, timLoi: true, moSan: true };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
   const cdGoc = structuredClone(cd);
   try {
     const cu = JSON.parse(localStorage.getItem('quanhtai.caidat') || '{}');
     for (const k in cd) if (typeof cu[k] === typeof cd[k]) cd[k] = cu[k];
+    if (!cd.lapMoi) { cd.lapMoi = true; if (cd.lap === 'het') cd.lap = 'tiep'; }      // trước 2.15 lặp cả danh sách là mặc định
+    if (!['tiep', 'het', 'mot', 'khong'].includes(cd.lap)) cd.lap = 'tiep';
     napDuongVe(cd);
     if (!Array.isArray(cd.eq) || cd.eq.length !== 5 || !cd.eq.every(v => Math.abs(v) <= 12)) cd.eq = MAC_DINH.eq;
     if (!KIEU_TAI[cd.tai]) cd.tai = 'vua';
@@ -147,7 +149,7 @@
   async function phatBai(b, { ds: tuDs = dsPhat, noi = 0 } = {}) {
     if (khach()) return b.yt ? CHE.chung.xinYt({ id: b.yt, ten: b.ten, kenh: b.caSi }) : bao(T('Đang nghe chung thì chủ phòng chọn bài. Rời phòng rồi mở nhạc của mình nhé.'));
     if (b.yt) return phatYt(b, tuDs);
-    dsPhat = tuDs; if (hangDoi.includes(b)) hangDoi.splice(hangDoi.indexOf(b), 1);
+    ghiPhat(b, tuDs); dsPhat = tuDs; if (hangDoi.includes(b)) hangDoi.splice(hangDoi.indexOf(b), 1);
     if (dang && dang !== b) lichSu.push(dang);
     CHE.yt.thoi();
     if (tab) ngungTab(hang().some(x => x.yt));             // lát nữa còn bài YouTube thì giữ cửa sổ web, khỏi phải mở lại từ đầu
@@ -180,7 +182,7 @@
   const cuaDs = () => xa() ? !!xa().cuaDs : tab ? !!dang?.yt && !/^(kq|thich|sp)$/.test(dang.tam) : true;   // đang nghe theo danh sách của mình
   async function phatYt(b, tuDs) {
     if (!CHE.yt.san()) { doiChe('yt'); return bao(T('Bài này nằm trên YouTube. Nối với máy tính rồi nghe nhé.')); }
-    if (!b.tam) dsPhat = tuDs;
+    ghiPhat(b, tuDs); if (!b.tam) dsPhat = tuDs;
     if (hangDoi.includes(b)) hangDoi.splice(hangDoi.indexOf(b), 1);
     if (dang && dang !== b) lichSu.push(dang);
     thaFile(); dang = b; keChon = null;
@@ -254,6 +256,7 @@
     if (xa() && !cuaDs()) return CHE.yt.lam('nexttrack');
     if (tuDong && HEN.hetBai()) { if (xa()) CHE.yt.lam('dung'); return HEN.xong(); }
     if (tuDong && cd.lap === 'mot' && !(tab && !webTin?.het)) { datLuc(0); return xa() ? CHE.yt.lam('chay') : tab ? app.lamWeb('chay') : phat(); }
+    if (TIEP.toiLuot()) return TIEP.sang();
     if (dang?.tam === 'sp' && !hangDoi.length) return SP.sang(1);
     if (dang?.tam === 'thich' && !hangDoi.length) return CHE.yt.sang(1);
     if (dang?.tam === 'kq') return;
@@ -264,14 +267,16 @@
     if (xa()) CHE.yt.lam('dung'); choNghi();
   }
   // Hết bài thì phát gì, null là dừng ở đây
-  function tiepTheo() { const b = baiKe(); if (dang?.yt && !dang.xin && !ds.includes(dang) && !hangDoi.length) return null; return !b || (!cd.tron && cd.lap === 'khong' && !hangDoi.length && hang().indexOf(b) === 0) ? null : b; }
+  function tiepTheo() { if (TIEP.toiLuot()) return null; const b = baiKe(); if (dang?.yt && !dang.xin && !ds.includes(dang) && !hangDoi.length) return null; return !b || (!cd.tron && cd.lap === 'khong' && !hangDoi.length && hang().indexOf(b) === 0) ? null : b; }
   // Bài sẽ phát sau bài này. Trộn bài thì chọn một lần rồi giữ, để còn dựng sẵn được.
-  let keChon = null;
+  let keChon = null; const daPhat = new Set();             // daPhat: bật trộn bài thì phải qua hết các bài mới tính là hết danh sách
+  function ghiPhat(b, tuDs) { if (tuDs !== dsPhat || b.tam === 'tiep') daPhat.clear(); if (!b.tam) daPhat.add(b); }
+  const hetHang = () => { const h = hang().filter(b => b !== BAI_MAU); return cd.tron ? h.includes(dang) && h.every(b => b === dang || daPhat.has(b)) : !!h.length && h.at(-1) === dang; };
   function baiKe() {
     if (hangDoi.length) return hangDoi[0];
     const h = hang(); if (!cd.tron || h.length < 2) return h[(h.indexOf(dang?.xin ? lichSu.findLast(b => h.includes(b)) : dang) + 1) % h.length];
     if (!h.includes(keChon) || keChon === dang) {
-      const gan = lichSu.slice(-Math.floor(h.length / 2)), con = h.filter(b => b !== dang && !gan.includes(b));
+      const gan = lichSu.slice(-Math.floor(h.length / 2)), chua = cd.lap === 'tiep' ? h.filter(b => b !== dang && b !== BAI_MAU && !daPhat.has(b)) : [], con = chua.length ? chua : h.filter(b => b !== dang && !gan.includes(b));
       keChon = con[Math.floor(Math.random() * con.length)] || h.find(b => b !== dang);
     }
     return keChon;
@@ -284,6 +289,7 @@
     if (lucBai() > 3) return datLuc(0);
     if (dang.tam === 'sp') return SP.sang(-1);
     if (dang.tam === 'thich') return CHE.yt.sang(-1);
+    if (dang.tam === 'tiep' && (TIEP.lui() || !lichSu.some(b => ds.includes(b)))) return;
     let b; const h = hang();
     while ((b = lichSu.pop()) && !ds.includes(b));
     if (!b) b = h[(h.indexOf(dang) - 1 + h.length) % h.length];
@@ -547,7 +553,7 @@
   const chinhTo = d => { const v = $('volume'); v.value = Math.min(1, Math.max(0, +v.value + d)); v.dispatchEvent(new Event('input')); };
   app?.khiLam(viec => viec === 'to' || viec === 'nho' ? chinhTo(viec === 'to' ? .05 : -.05) : viec === 'previoustrack' ? lui() : viec !== 'phat' ? keTiep(false) : au.paused && !tab && !dang?.yt && CHE.nen.dangBat().length ? CHE.nen.tatHet() : doiPhat());   // bấm từ biểu tượng cạnh đồng hồ
   // Cập nhật: tải về máy, báo phần trăm, hỏi rồi cài, tất cả ngay ở dòng này
-  const MOI_CO = T('bài kế được mở sẵn nên chuyển bài gần như có tiếng ngay');
+  const MOI_CO = T('hết danh sách thì tự phát tiếp bài cùng kiểu, muốn lặp lại danh sách thì bấm nút Lặp lại');
   let banTin = {}, boQua = '';
   function veMoi(t) {
     banTin = t; const { tt, ban, pt } = t, an = tt === 'nghi' || boQua === `${tt} ${ban}`;
@@ -665,15 +671,16 @@
   function giuYt() { if (!app || !tab || dang || !webTin?.id || !hangDoi.length) return; dang = { id: `tam-${webTin.id}`, yt: webTin.id, ten: webTin.ten, caSi: webTin.caSi, dai: webTin.dai, tam: 'cho' }; app.phatYt({ id: webTin.id, theo: { ten: webTin.ten, caSi: webTin.caSi }, giu: true }); veThanh(); }
   $('themVao').onclick = themDang; $('luuBai').onclick = luuDang;
 
+  const chuLap = () => { if (cd.lap === 'tiep') return T('Hết danh sách thì phát tiếp bài cùng kiểu'); const t = { het: T('cả danh sách'), mot: T('một bài') }[cd.lap] || T('tắt'); return T`Lặp lại: ${t}`; };
   const veTronLap = () => {
     $('tron').setAttribute('aria-pressed', cd.tron);
-    const t = { het: T('cả danh sách'), mot: T('một bài'), khong: T('tắt') }[cd.lap] || T('tắt');
-    $('lap').setAttribute('aria-label', T`Lặp lại: ${t}`); $('lap').title = T`Lặp lại: ${t}`;
+    const t = chuLap(); $('lap').setAttribute('aria-label', t); $('lap').title = t; $('lapHinh').setAttribute('href', cd.lap === 'tiep' ? '#i-tiep' : '#i-lap');
     $('lap').classList.toggle('co', cd.lap !== 'khong');
     $('lap1').hidden = cd.lap !== 'mot';
   };
   $('tron').onclick = () => { cd.tron = !cd.tron; veTronLap(); luu(); };
-  $('lap').onclick = () => { cd.lap = { het: 'mot', mot: 'khong', khong: 'het' }[cd.lap] || 'het'; veTronLap(); luu(); };
+  function datLap(v) { cd.lap = v; veTronLap(); luu(); TIEP.ve(); }
+  $('lap').onclick = () => { datLap({ tiep: 'het', het: 'mot', mot: 'khong', khong: 'tiep' }[cd.lap] || 'tiep'); bao(chuLap()); };
 
   $('bat').onclick = () => { cd.bat = !cd.bat; may?.datBat(cd.bat); veBat(); luu(); };
   const veBat = () => $('bat').setAttribute('aria-checked', cd.bat);
@@ -1101,7 +1108,7 @@
   // Mỗi chế độ ở một file riêng, dùng chung bộ âm thanh, cái đầu và thanh phát qua qt.
   // ve: tự vẽ hình quanh đầu. khung: chạy mỗi khung hình. vao, roi: lúc mở và lúc rời.
   const qt = {
-    $, cd, cdGoc, luu, app, laIOS, xoaHet, chinh: () => CHINH, bao, gio, toDay, kho, moMay, choNghi, banRon, chen, phat, dungNhac, dungMayNay, ngungTab, apTieng, veLuc, thoiXa: () => CHE.yt.thoi(), nhoDan, napKhach, boDang, veTruc, henDungNen, veThanh, veDs: () => veDs(), baiKe, daiBai,
+    $, cd, cdGoc, luu, app, laIOS, xoaHet, chinh: () => CHINH, bao, gio, toDay, kho, moMay, choNghi, banRon, chen, phat, dungNhac, dungMayNay, ngungTab, apTieng, veLuc, thoiXa: () => CHE.yt.thoi(), nhoDan, napKhach, boDang, veTruc, henDungNen, veThanh, veDs: () => veDs(), baiKe, daiBai, hetHang, hangPhat: hang, datLap: v => datLap(v), sapHet() { const x = xa(), d = x ? x.dai : daiBai(); return d > 0 && d - (x ? CHE.yt.luc() : lucBai()) < 60; },
     theKhoa, cacThe: nen ? [truc, nen] : thes, BAI_MAU, hinh, veDau, veHuong, huong, mauBen, elip, itChuyenDong, khung: () => ({ cx, cy, P }), khach: () => khach(), imNen: co => CHE.nen.im(co),
     thuc, hs, lucBai, datLuc, phatBai, boBai, doBai, theoNhip, datTo, giayBay, doiDuongVe, banDung, luuDang, doiMau, datMuc, mucNhe, boTheo() { if (dang?.yt) { clearTimeout(henYt); henYt = 0; dang = null; } }, hongYt: hongYtXa, nhoDai, keTiep, doiPhat, hen: () => HEN, nhacNen: () => CHE.nen, xuat: b => XUAT.moi(b), xuatLam: (...a) => XUAT.lam(...a), loi: () => LOI, danhSach: () => DS, chung: () => CHE.chung, yt: () => CHE.yt, veChe: k => { if (che !== k || qt.dh.web) doiChe(k); }, doiChe: k => doiChe(k), get che() { return che; }, boTab() { for (const r of $('che').querySelectorAll('input')) r.checked = false; }, dongThem: () => CHINH.dong(), duaDiem: e => { const r = hinh.getBoundingClientRect(); return { x: (e.clientX - r.left - cx) / P, z: (e.clientY - r.top - cy) / P }; },
     get hangDoi() { return hangDoi; }, set hangDoi(v) { hangDoi = v; keChon = null; giuYt(); }, get xaDang() { return xa(); }, get cuaDs() { return cuaDs(); }, get webTin() { return tab ? webTin : null; }, get g() { return g; }, get truc() { return truc; }, set ds(v) { ds = v; },
@@ -1109,14 +1116,14 @@
   };
   let che = 'nhac';
   const CHE = { nhac: { ten: T('Nghe nhạc') } }, HEN = cheHen(qt), DS = cheDanhSach(qt), LOI = cheLoi(qt), CHINH = cheChinhThem(qt), VE = cheTuVe(qt), XUAT = cheXuat(qt), ANH = cheAnhBai(qt); qt.dh = cheDieuHuong(qt);
-  const veDs = () => { DS.ve(); CHE.yt?.veDs?.(); };
+  const veDs = () => { DS.ve(); CHE.yt?.veDs?.(); qt.tiep?.ve(); };
   // Trang web: mục Nghe từ là một nút, bấm vào hiện bảng chọn. Ứng dụng: YouTube là một mục riêng, còn nút Nghe từ nằm trên đầu trang.
   $('che').innerHTML = [['nhac', T('Nghe nhạc')], ['yt', app ? 'YouTube' : T('Nghe từ')], ['chung', T('Nghe chung')], ['nen', T('Tiếng nền')], ['hat', T('Tập hát')], ['muoi', T('Bắt muỗi')]].map(([k, t]) => {
     const trong = `<span><svg aria-hidden="true"><use href="#c-${k}"/></svg>${t}</span>`; return !app && k === 'yt' ? `<button type="button" id="che-yt" aria-haspopup="dialog">${trong}</button>` : `<label><input type="radio" name="che" id="che-${k}" value="${k}">${trong}</label>`;
   }).join('');
   qt.pip = app ? null : cuaSoNho(qt); qt.nguon = cheNguon(qt); qt.giao = cheGiao(qt);
   qt.kinh = cheKinh(qt); qt.caiDat = cheCaiDat(qt);
-  Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) }); qt.truot = cheTruot(qt); const SP = qt.sp = choSpotify(qt); qt.moSan = choMoSan(qt);
+  Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) }); qt.truot = cheTruot(qt); const SP = qt.sp = choSpotify(qt), TIEP = qt.tiep = choPhatTiep(qt); qt.moSan = choMoSan(qt);
   function doiChe(k) {
     qt.dh.dongWeb(); qt.dh.ghi(k); const cu = che;
     if (k !== che) CHE[che].roi?.();

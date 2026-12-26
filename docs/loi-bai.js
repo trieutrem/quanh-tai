@@ -6,7 +6,7 @@
 function cheLoi(qt) {
   const { $, cd, bao } = qt, het = $('hopLoi'), sua = $('hopSuaLoi'), TIM = cheTimLoi(qt), CHO = [...document.querySelectorAll('.loi')];
   const NGUON = { video: T('Phụ đề của video'), kho: T('Lời từ LRCLIB'), may: T('YouTube tự nghe ra, có thể sai chữ'), dich: T('Phụ đề tiếng khác của video'), tay: T('Lời bạn tự gắn') };
-  let dong = [], bai = null, co = false, nay = -2, moCua = null, dongHet = [], ke = -2, khopLai = false, tam = null, chuNay = -1, chuKe = -1, tuCuon = -1e9, ben = false;
+  const TRONG = []; let dong = [], bai = null, co = false, nay = -2, moCua = null, dongHet = [], ke = -2, khopLai = false, tam = null, chuNay = -1, chuKe = -1, tuCuon = -1e9, ben = false;
   // Bài đang phát: bài trong danh sách, hoặc bài mở thẳng từ YouTube, Spotify thì làm tạm một bài cùng khuôn
   function dangCo() {
     if (qt.dang?.yt || !qt.tab && !qt.xaDang) return qt.dang;
@@ -94,5 +94,5 @@ function cheLoi(qt) {
     const b = moCua, coSan = dongHet.length; khopLai = false; const kq = coSan ? await TIM.khac(b) : await TIM.tim(b, true); if (het.open && moCua === b) veHet();
     if (coSan ? !kq : !cua(b)) $('loiNguon').textContent = kq === 'hong' ? T('Chưa hỏi được kho lời. Kiểm tra mạng rồi thử lại.') : coSan ? T('Chỉ tìm được một bản lời này.') : T('Không tìm thấy lời bài này.');
   };
-  return { khung, doiBai, moHet, dongBen, gan, dat, dangCo, nhan: TIM.nhan, xoaKho: TIM.xoa };
+  return { ban: () => ({ bai, dong: co ? dong : TRONG, chua: !!cua(bai)?.ck, co: !!dong.length, tim: !!bai && TIM.dangTim(bai) }), khung, doiBai, moHet, dongBen, gan, dat, dangCo, nhan: TIM.nhan, xoaKho: TIM.xoa };
 }

@@ -10,7 +10,7 @@
 
   // ================= Cài đặt nhớ lại giữa các lần mở =================
   const MAC_DINH = { kieu: 'tron', lop: 'cung', giay: 10, chieu: 1, rong: 60, vang: 30, bass: 0, phong: 'sankhau', eq: [0, 0, 0, 0, 0], tai: 'vua', nhip: false };
-  const cd = { ...MAC_DINH, giongHat: 20, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'tiep', lapMoi: false, mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', giao: 'man', gon: [], tieng: 'vi', roi: true, timLoi: true, moSan: true };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
+  const cd = { ...MAC_DINH, giongHat: 20, karaCham: false, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'tiep', lapMoi: false, mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', giao: 'man', gon: [], tieng: 'vi', roi: true, timLoi: true, moSan: true };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
   const cdGoc = structuredClone(cd);
   try {
     const cu = JSON.parse(localStorage.getItem('quanhtai.caidat') || '{}');
@@ -73,9 +73,10 @@
   }
   // Chen thêm một bộ xử lý trước bộ 8D (đổi tông khi tập hát), nut = null là bỏ ra
   function chen(nut, tre = 0) {
-    cua.disconnect(); treChen = nut ? tre : 0;
-    nut ? cua.connect(nut).connect(may.input) : cua.connect(may.input);
+    cua.disconnect(); treChen = nut ? tre : 0; if (nut) nut.disconnect();
+    nut ? cua.connect(nut).connect(may.input) : cua.connect(may.input); for (const n of ngheKe) cua.connect(n);
   }
+  const ngheKe = new Set(), nghe = nut => { ngheKe.add(nut); cua.connect(nut); }, thoiNghe = nut => { if (ngheKe.delete(nut)) cua.disconnect(nut); };   // nghe ké nhạc trước khi vào bộ 8D (karaoke.js chấm điểm)
   const canNghe = () => (au === truc && !au.paused) || (!!tab && (!app || !!webTin?.chay)) || banRon.size > 0;
   function noiLai() {
     if (ctx.state === 'running' || !canNghe()) return;
@@ -553,7 +554,7 @@
   const chinhTo = d => { const v = $('volume'); v.value = Math.min(1, Math.max(0, +v.value + d)); v.dispatchEvent(new Event('input')); };
   app?.khiLam(viec => viec === 'to' || viec === 'nho' ? chinhTo(viec === 'to' ? .05 : -.05) : viec === 'previoustrack' ? lui() : viec !== 'phat' ? keTiep(false) : au.paused && !tab && !dang?.yt && CHE.nen.dangBat().length ? CHE.nen.tatHet() : doiPhat());   // bấm từ biểu tượng cạnh đồng hồ
   // Cập nhật: tải về máy, báo phần trăm, hỏi rồi cài, tất cả ngay ở dòng này
-  const MOI_CO = T('hết danh sách thì tự phát tiếp bài cùng kiểu, muốn lặp lại danh sách thì bấm nút Lặp lại');
+  const MOI_CO = T('có karaoke: lời to cả màn hình, bớt giọng ca sĩ, chấm điểm. Mở mục Tập hát hoặc mở lời rồi bấm Hát karaoke');
   let banTin = {}, boQua = '';
   function veMoi(t) {
     banTin = t; const { tt, ban, pt } = t, an = tt === 'nghi' || boQua === `${tt} ${ban}`;
@@ -619,7 +620,7 @@
   }
 
   // Nối bài được khi máy này tự quyết bài sau: không ở trong phòng, không tập hát, không lặp một bài
-  const duocNoi = () => cd.noi > 0 && thes.length > 1 && !CHE.chung.xem() && che !== 'hat' && cd.lap !== 'mot' && !HEN.hetBai();
+  const duocNoi = () => cd.noi > 0 && thes.length > 1 && !CHE.chung.xem() && !CHE.hat.dang() && cd.lap !== 'mot' && !HEN.hetBai();
   let nhoLuc = 0;
   for (const a of nen ? [truc, nen] : thes) {
     const khi = lam => () => { if (a === au && !(IM && a.src === IM)) lam(); };
@@ -754,6 +755,7 @@
     for (const [k, dat] of [['kieu', 'datKieu'], ['lop', 'datLop'], ['phong', 'datPhong'], ['giay', 'datGiay'], ['chieu', 'datChieu'], ['rong', 'datRong'], ['bass', 'datBass'], ['bat', 'datBat'], ['eq', 'datEq'], ['tai', 'datTai']]) if (m[k] !== undefined && (!c || String(m[k]) !== String(cu[k]) || k === 'kieu')) may[dat](m[k]);
     if (!c || m.vang !== cu.vang) may.datVang(m.vang / 100);
     if (!!m.dung !== !!cu.dung || !c) may.datDung(m.dung);
+    CHE.hat?.xa(c);
     if (m.tay) may.datTay(m.tay[0], m.tay[1]); else if (!m.dung && may.tay) may.thaTay();
   }
 
@@ -1024,7 +1026,7 @@
   const dangDong = () => performance.now() < veToi || ctx?.state === 'running' || !!may?.tuFile || !!xa()?.chay && !xa().thang || !au.paused;
   function thuc(ms = 400) { veToi = Math.max(veToi, performance.now() + ms); if (!xinVe && !khuat) { clearTimeout(henVe); xinVe = requestAnimationFrame(lap); } }
   function lap() {
-    xinVe = 0; if (khuat) return;
+    xinVe = 0; if (khuat || qt.kara?.dang) return;      // karaoke phủ kín màn hình thì khỏi vẽ cái đầu bên dưới
     const luc = performance.now(); ve(); CHE[che].khung?.(); LOI.khung(); qt.giao?.hoa(); canhMay(luc, performance.now() - luc);
     if (!dangDong()) { canh.cho = 0; return; }
     if (hinh.onpointermove || VE.dang() || che === 'muoi') { canh.cho = 0; xinVe = requestAnimationFrame(lap); } else henVe = setTimeout(() => { xinVe = requestAnimationFrame(lap); }, canh.cho = Math.max([20, 45, 62][mucNhe()], document.hasFocus() ? 0 : 55));
@@ -1108,7 +1110,7 @@
   // Mỗi chế độ ở một file riêng, dùng chung bộ âm thanh, cái đầu và thanh phát qua qt.
   // ve: tự vẽ hình quanh đầu. khung: chạy mỗi khung hình. vao, roi: lúc mở và lúc rời.
   const qt = {
-    $, cd, cdGoc, luu, app, laIOS, xoaHet, chinh: () => CHINH, bao, gio, toDay, kho, moMay, choNghi, banRon, chen, phat, dungNhac, dungMayNay, ngungTab, apTieng, veLuc, thoiXa: () => CHE.yt.thoi(), nhoDan, napKhach, boDang, veTruc, henDungNen, veThanh, veDs: () => veDs(), baiKe, daiBai, hetHang, hangPhat: hang, datLap: v => datLap(v), sapHet() { const x = xa(), d = x ? x.dai : daiBai(); return d > 0 && d - (x ? CHE.yt.luc() : lucBai()) < 60; },
+    $, cd, cdGoc, luu, app, laIOS, xoaHet, chinh: () => CHINH, bao, gio, toDay, kho, moMay, choNghi, banRon, chen, nghe, thoiNghe, hat: () => CHE.hat, daiNghe: () => daiNghe(), phat, dungNhac, dungMayNay, ngungTab, apTieng, veLuc, thoiXa: () => CHE.yt.thoi(), nhoDan, napKhach, boDang, veTruc, henDungNen, veThanh, veDs: () => veDs(), baiKe, daiBai, hetHang, hangPhat: hang, datLap: v => datLap(v), sapHet() { const x = xa(), d = x ? x.dai : daiBai(); return d > 0 && d - (x ? CHE.yt.luc() : lucBai()) < 60; },
     theKhoa, cacThe: nen ? [truc, nen] : thes, BAI_MAU, hinh, veDau, veHuong, huong, mauBen, elip, itChuyenDong, khung: () => ({ cx, cy, P }), khach: () => khach(), imNen: co => CHE.nen.im(co),
     thuc, hs, lucBai, datLuc, phatBai, boBai, doBai, theoNhip, datTo, giayBay, doiDuongVe, banDung, luuDang, doiMau, datMuc, mucNhe, boTheo() { if (dang?.yt) { clearTimeout(henYt); henYt = 0; dang = null; } }, hongYt: hongYtXa, nhoDai, keTiep, doiPhat, hen: () => HEN, nhacNen: () => CHE.nen, xuat: b => XUAT.moi(b), xuatLam: (...a) => XUAT.lam(...a), loi: () => LOI, danhSach: () => DS, chung: () => CHE.chung, yt: () => CHE.yt, veChe: k => { if (che !== k || qt.dh.web) doiChe(k); }, doiChe: k => doiChe(k), get che() { return che; }, boTab() { for (const r of $('che').querySelectorAll('input')) r.checked = false; }, dongThem: () => CHINH.dong(), duaDiem: e => { const r = hinh.getBoundingClientRect(); return { x: (e.clientX - r.left - cx) / P, z: (e.clientY - r.top - cy) / P }; },
     get hangDoi() { return hangDoi; }, set hangDoi(v) { hangDoi = v; keChon = null; giuYt(); }, get xaDang() { return xa(); }, get cuaDs() { return cuaDs(); }, get webTin() { return tab ? webTin : null; }, get g() { return g; }, get truc() { return truc; }, set ds(v) { ds = v; },
@@ -1123,7 +1125,7 @@
   }).join('');
   qt.pip = app ? null : cuaSoNho(qt); qt.nguon = cheNguon(qt); qt.giao = cheGiao(qt);
   qt.kinh = cheKinh(qt); qt.caiDat = cheCaiDat(qt);
-  Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) }); qt.truot = cheTruot(qt); const SP = qt.sp = choSpotify(qt), TIEP = qt.tiep = choPhatTiep(qt); qt.moSan = choMoSan(qt);
+  Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) }); qt.truot = cheTruot(qt); const SP = qt.sp = choSpotify(qt), TIEP = qt.tiep = choPhatTiep(qt); qt.moSan = choMoSan(qt); qt.kara = cheKaraoke(qt);
   function doiChe(k) {
     qt.dh.dongWeb(); qt.dh.ghi(k); const cu = che;
     if (k !== che) CHE[che].roi?.();

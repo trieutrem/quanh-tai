@@ -742,14 +742,15 @@ function loiAmThanh() {
   }
   registerProcessor('quanh-tai-tong', Tong);
 
-  // ---- Thu tiếng từ micro (thu-giong.js), mỗi khúc 2048 mẫu kèm giờ bắt đầu ----
+  // ---- Thu tiếng từ micro (thu-giong.js), mỗi khúc 2048 mẫu kèm giờ bắt đầu. Karaoke thu ba kênh: nhạc trái, nhạc phải, micro ----
   class Thu extends AudioWorkletProcessor {
-    constructor() { super(); this.d = new Float32Array(2048); this.n = 0; }
-    process([[a]]) {
+    constructor(o) { super(); this.k = o?.processorOptions?.kenh || 1; this.moi(); this.chay = true; this.port.onmessage = () => { this.chay = false; }; }
+    moi() { this.d = Array.from({ length: this.k }, () => new Float32Array(2048)); this.n = 0; }
+    process([a]) {
       if (!this.n) this.t = currentTime;
-      if (a) this.d.set(a, this.n); else this.d.fill(0, this.n, this.n + KHOI);
-      this.n += KHOI; if (this.n === 2048) { this.port.postMessage({ t: this.t, d: this.d }); this.d = new Float32Array(2048); this.n = 0; }
-      return true;
+      for (let c = 0; c < this.k; c++) if (a[c]) this.d[c].set(a[c], this.n);
+      this.n += KHOI; if (this.n === 2048) { this.port.postMessage({ t: this.t, d: this.k > 1 ? this.d : this.d[0] }); this.moi(); }
+      return this.chay;
     }
   }
   registerProcessor('quanh-tai-thu', Thu);

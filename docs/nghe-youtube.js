@@ -145,7 +145,7 @@ function ytMayTinh(qt) {
   const soatCd = c => ({
     kieu: duongDT(c.duong) ? 'veDT' : trong(KIEU_BAY, c.kieu, 'tron'), lop: trong(LOP, c.lop, 'cung'), phong: trong(PHONG, c.phong, 'sankhau'), giay: so(c.giay, 3, 24, 10), chieu: c.chieu === -1 ? -1 : 1,
     rong: so(c.rong, 0, 120, 60), vang: so(c.vang, 0, 100, 30), bass: so(c.bass, -6, 9, 0), bat: c.bat !== false, dung: !!c.dung,
-    eq: Array.isArray(c.eq) && c.eq.length === 5 ? c.eq.map(v => so(v, -12, 12, 0)) : [0, 0, 0, 0, 0], tai: trong(KIEU_TAI, c.tai, 'vua'), tay: Array.isArray(c.tay) ? [so(c.tay[0], -1, 1, 0), so(c.tay[1], -1, 1, -1)] : null,
+    eq: Array.isArray(c.eq) && c.eq.length === 5 ? c.eq.map(v => so(v, -12, 12, 0)) : [0, 0, 0, 0, 0], tai: trong(KIEU_TAI, c.tai, 'vua'), giong: so(c.giong, 0, 1, 1), tong: Math.round(so(c.tong, -7, 7, 0)), tay: Array.isArray(c.tay) ? [so(c.tay[0], -1, 1, 0), so(c.tay[1], -1, 1, -1)] : null,
   });
 
   let dungSp = 0;                                          // điện thoại đã bấm dừng lượt lấy danh sách Spotify nào
@@ -420,7 +420,7 @@ function ytDienThoai(qt) {
   // Chỉnh 8D ở điện thoại thì máy tính làm theo
   function guiCd() {
     if (!noi?.mo) return;
-    const t = qt.may?.tay, { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq, tai } = cd, v = cd.duongVe.find(d => d.id === kieu), c = { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq, tai, duong: v && { x: v.x, z: v.z }, dung: qt.dungXoay, tay: t ? [+t.x.toFixed(3), +t.z.toFixed(3)] : null }, chu = JSON.stringify(c);
+    const t = qt.may?.tay, { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq, tai } = cd, v = cd.duongVe.find(d => d.id === kieu), c = { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq, tai, ...qt.hat().muon(), duong: v && { x: v.x, z: v.z }, dung: qt.dungXoay, tay: t ? [+t.x.toFixed(3), +t.z.toFixed(3)] : null }, chu = JSON.stringify(c);
     if (chu !== cdCu) { cdCu = chu; noi.day.gui({ k: 'cd', cd: c }); }
   }
   setInterval(guiCd, 60);

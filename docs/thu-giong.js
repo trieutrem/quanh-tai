@@ -9,7 +9,11 @@
 // Hát cao hay thấp hơn đúng một quãng tám vẫn tính là đúng, vì nam hát bài nữ là chuyện thường.
 function thoChamTong({ FFT }) {
   const SR = 16000, N = 4096, B = 1024, NB = 120;            // 120 ô mỗi quãng tám, mỗi ô 10 cent
-  onmessage = ({ data: { L, R, V, tong } }) => {
+  // Bớt từ 48 xuống 16 kHz (karaoke gửi thẳng tiếng vừa thu): lọc phần trên 7 kHz rồi lấy một trong ba mẫu
+  const LOC = Float64Array.from({ length: 49 }, (_, i) => { const x = i - 24, h = .42 + .5 * Math.cos(Math.PI * x / 24.5) + .08 * Math.cos(2 * Math.PI * x / 24.5); return h * (x ? Math.sin(2 * Math.PI * 7 / 48 * x) / (Math.PI * x) : 14 / 48); });
+  const giam = x => { const o = new Float32Array(Math.floor(x.length / 3)); for (let i = 0; i < o.length; i++) { let s = 0; for (let k = 0; k < 49; k++) s += LOC[k] * (x[i * 3 + k - 24] || 0); o[i] = s; } return o; };
+  onmessage = ({ data: { L, R, V, tong, k3 } }) => {
+    if (k3) [L, R, V] = [L, R, V].map(giam);
     const fft = new FFT(N), re = new Float64Array(N), im = new Float64Array(N), cua = Float64Array.from({ length: N }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / N)), so = Math.floor((V.length - N) / B);
     if (so < 4) return postMessage(null);
     const day = Array.from({ length: NB }, (_, p) => { const ds = []; for (let f = 65.406 * 2 ** (p / NB); f < 1000; f *= 2) if (f > 95) for (let h = 1, w = 1; h < 5; h++, w *= .7) ds.push([f * h * N / SR, w]); return ds; });
@@ -34,19 +38,27 @@ function thoChamTong({ FFT }) {
       for (let k = T0; k <= T1; k++) if (d[k] < .18 && d[k] <= d[k + 1]) { tau = k; break; }
       if (tau > 0) { const a = d[tau - 1], b = d[tau], c = d[tau + 1], x = a + c - 2 * b; cao[t] = SR / (tau + (x > 0 ? (a - c) / (2 * x) : 0)); }
     }
-    const xep = [...manh].sort((a, b) => a - b), nguong = Math.max(.0025, xep[Math.floor(so * .95)] * .1), toMax = Math.max(...to), diem = new Float32Array(so).fill(-1); let co = 0, dung = 0;
+    const xep = [...manh].sort((a, b) => a - b), nguong = Math.max(.0025, xep[Math.floor(so * .95)] * .1), toMax = Math.max(...to), diem = new Float32Array(so).fill(-1); let co = 0, dung = 0, bua = 0;
+    // bua: hát bừa một nốt bất kỳ thì trúng được bao nhiêu phần. Bài phối dày, nhiều nốt cùng vang thì số này cao, karaoke.js trừ đi rồi mới ra điểm.
+    const qua = new Uint8Array(so * NB); for (let u = 0; u < so; u++) { let b = 0; for (let q = 0; q < NB; q++) b = Math.max(b, pho[u * NB + q]); if (b) for (let p = 0; p < NB; p++) if (pho[u * NB + p] / b > .72) for (let q = -4; q <= 4; q++) qua[u * NB + (p + q + NB) % NB] = 1; }
+    const lot = t => { let n = 0; for (let p = 0; p < NB; p++) for (let u = Math.max(0, t - 2); u <= Math.min(so - 1, t + 2); u++) if (qua[u * NB + p]) { n++; break; } return n / NB; };
     for (let t = 0; t < so; t++) {
       if (cao[t] < 0 || manh[t] < nguong || to[t] < toMax * 1e-5) continue;
       if (t && t < so - 1 && Math.min(Math.abs(Math.log2(cao[t] / (cao[t - 1] > 0 ? cao[t - 1] : 1e9))), Math.abs(Math.log2(cao[t] / (cao[t + 1] > 0 ? cao[t + 1] : 1e9)))) > .08) continue;   // đang lướt nhanh giữa hai nốt thì bỏ qua
       const p = Math.round(((Math.log2(cao[t] / 65.406) - tong / 12) % 1 + 1) % 1 * NB) % NB; let v = 0, dinh = 0;
       for (let u = Math.max(0, t - 2); u <= Math.min(so - 1, t + 2); u++) { let a = 0, b = 0; for (let q = -4; q <= 4; q++) a = Math.max(a, pho[u * NB + (p + q + NB) % NB]); for (let q = 0; q < NB; q++) b = Math.max(b, pho[u * NB + q]); if (b && a / b > v / (dinh || 1)) { v = a; dinh = b; } }
-      const r = dinh ? v / dinh : 0; diem[t] = r; co++; if (r > .72) dung++;
+      const r = dinh ? v / dinh : 0; diem[t] = r; co++; bua += lot(t); if (r > .72) dung++;
     }
     // những đoạn bốn giây hay lạc nhất
     const D = Math.round(4 * SR / B), xau = [];
     for (let a = 0; a < so; a += D) { let n = 0, s = 0; for (let t = a; t < Math.min(so, a + D); t++) if (diem[t] >= 0) { n++; if (diem[t] > .72) s++; } if (n > D * .3 && s / n < .55) xau.push({ tu: a * B / SR, den: Math.min(so, a + D) * B / SR, dung: s / n }); }
-    postMessage({ dung: co ? dung / co : 0, giay: co * B / SR, xau: xau.sort((a, b) => a.dung - b.dung).slice(0, 3).sort((a, b) => a.tu - b.tu) });
+    postMessage({ dung: co ? dung / co : 0, bua: co ? bua / co : 0, giay: co * B / SR, xau: xau.sort((a, b) => a.dung - b.dung).slice(0, 3).sort((a, b) => a.tu - b.tu) });
   };
+}
+
+function moThoCham() {
+  const ma = `var sampleRate=48000;class AudioWorkletProcessor{constructor(){this.port={postMessage(){}}}}function registerProcessor(){}(${thoChamTong})((${loiAmThanh})())`, u = URL.createObjectURL(new Blob([ma], { type: 'text/javascript' })), w = new Worker(u);
+  setTimeout(() => URL.revokeObjectURL(u), 10000); return w;
 }
 
 function cheThuGiong(qt, hat) {
@@ -70,7 +82,7 @@ function cheThuGiong(qt, hat) {
     const { ctx, truc } = qt, { tu, den } = hat.rieng(), vao = ctx.createMediaStreamSource(luong), cam = ctx.createGain(); let nut;
     try { nut = new AudioWorkletNode(ctx, 'quanh-tai-thu', { channelCount: 1, channelCountMode: 'explicit' }); } catch { tat(); return bao(T('Trình duyệt này không thu âm được. Thử trong ứng dụng Quanh tai hoặc Chrome.')); }
     cam.gain.value = 0; vao.connect(nut).connect(cam).connect(ctx.destination);
-    const t = thu = { b, tu: den !== null ? tu : 0, den: den !== null ? den : b.dai - .1, khuc: [], moc: [], t0: null, to: 0, tong: hat.rieng().tong, bo() { nut.port.onmessage = null; vao.disconnect(); nut.disconnect(); cam.disconnect(); tat(); } };
+    const t = thu = { b, tu: den !== null ? tu : 0, den: den !== null ? den : b.dai - .1, khuc: [], moc: [], t0: null, to: 0, tong: hat.rieng().tong, bo() { nut.port.onmessage = null; nut.port.postMessage('thoi'); vao.disconnect(); nut.disconnect(); cam.disconnect(); tat(); } };
     truc.pause(); qt.datLuc(t.tu); qt.banRon.add('thu');
     nut.port.onmessage = ({ data }) => {                    // mỗi khúc 43 ms, kèm giờ của bộ âm thanh lúc bắt đầu khúc
       if (thu !== t || !t.chay) return; t.t0 ??= data.t; t.khuc.push(data.d);
@@ -103,8 +115,8 @@ function cheThuGiong(qt, hat) {
   async function cham(r) {
     const n = r.V.length, dau = Math.round(Math.max(0, r.tu) * 48000), [L, R] = await (await NguonNhac.mo(r.bai.blob, 0)).lay(dau, n), x = new OfflineAudioContext(3, Math.ceil(n / 3), 16000), b = x.createBuffer(3, n, 48000), s = x.createBufferSource();
     [L, R, r.V].forEach((d, i) => b.copyToChannel(d, i)); s.buffer = b; x.destination.channelInterpretation = 'discrete'; s.connect(x.destination); s.start(); const y = await x.startRendering(), [l, p, v] = [0, 1, 2].map(i => y.getChannelData(i).slice());
-    const ma = `var sampleRate=48000;class AudioWorkletProcessor{constructor(){this.port={postMessage(){}}}}function registerProcessor(){}(${thoChamTong})((${loiAmThanh})())`, u = URL.createObjectURL(new Blob([ma], { type: 'text/javascript' })), w = new Worker(u);
-    try { r.diem = await new Promise((ok, loi) => { w.onmessage = e => ok(e.data); w.onerror = e => loi(new Error(e.message)); w.postMessage({ L: l, R: p, V: v, tong: r.tong }, [l.buffer, p.buffer, v.buffer]); }); } finally { w.terminate(); URL.revokeObjectURL(u); }
+    const w = moThoCham();
+    try { r.diem = await new Promise((ok, loi) => { w.onmessage = e => ok(e.data); w.onerror = e => loi(new Error(e.message)); w.postMessage({ L: l, R: p, V: v, tong: r.tong }, [l.buffer, p.buffer, v.buffer]); }); } finally { w.terminate(); }
     ve();
   }
 

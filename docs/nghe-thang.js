@@ -429,6 +429,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
     timBai: async chu => (await layKhoa()).khoa || coTk() ? timKhoa(chu) : null,
     ngoai: () => x ? { loai: 'yt', id: x.id, ten: CHUA(x.ten) ? '' : x.ten, caSi: x.caSi, anh: x.anh || '', chay: x.chay && !x.dangMo, luc: luc(), dai: x.dai } : nh?.bai ? { loai: nh.loai, id: nh.bai.uri, link: nh.bai.link, ten: nh.bai.ten, caSi: nh.bai.caSi, anh: nh.bai.anh, chay: nh.chay && !nh.dangMo, luc: luc(), dai: nh.dai } : null,
     theoPhong(m, l) { m.loai === 'yt' ? phat({ id: m.id, ten: m.ten, kenh: m.caSi, anh: m.anh }, null, false, false, { phong: true, luc: l }) : moNhung({ uri: m.id, link: m.link, ten: m.ten || NHA[m.loai].ten, loai: m.caSi || NHA[m.loai].ten, anh: m.anh }, { phong: true }); },
+    giuPhong() { if (x) x.phong = false; if (nh) nh.phong = false; ve(); return !!(x || nh); },      // từ khách thành chủ phòng: bài đang mở thành bài của mình
     viPhong: () => x?.phong || nh?.phong ? { dangMo: cua().dangMo, chay: cua().chay, luc: luc(), dai: cua().dai, nguong: x ? .8 : 1.2 } : null,
     ke(b) { if (!x || x.cuaDs) return false; const i = hang.findIndex(c => c.id === x.id); hang = [...hang.slice(0, i + 1), b, ...hang.slice(i + 1)]; return true; },      // chủ phòng nhận lời xin: xếp ngay sau bài này
   };

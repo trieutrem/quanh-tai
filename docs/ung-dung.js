@@ -10,13 +10,14 @@
 
   // ================= Cài đặt nhớ lại giữa các lần mở =================
   const MAC_DINH = { kieu: 'tron', lop: 'cung', giay: 10, chieu: 1, rong: 60, vang: 30, bass: 0, phong: 'sankhau', eq: [0, 0, 0, 0, 0], tai: 'vua', nhip: false };
-  const cd = { ...MAC_DINH, giongHat: 20, karaCham: false, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'tiep', lapMoi: false, mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', giao: 'man', gon: [], tieng: 'vi', roi: true, timLoi: true, moSan: true, canh: 'san', nguoiHat: 'tu', choChon: false, choHat: true, hieuGiong: 'khong', sanKhau: 'san', maQuen: '', phongQuen: [], nhanVat: [] };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
+  const cd = { ...MAC_DINH, giongHat: 20, karaCham: false, volume: .85, bat: true, deu: true, noi: 0, duongVe: [], loi: true, ten: '', choXin: true, tron: false, lap: 'tiep', lapMoi: false, mau: true, nhe: 'tu', mucTu: -1, ytBat: false, ytMa: '', ytThe: '', ytNoi: '', giao: 'man', gon: [], tieng: 'vi', roi: true, timLoi: true, moSan: true, canh: 'san', nguoiHat: 'tu', choChon: false, giuNoi: false, phimNoi: { ma: 'KeyV', chu: 'V' }, choHat: true, hieuGiong: 'khong', sanKhau: 'san', maQuen: '', phongQuen: [], nhanVat: [] };   // yt: ghép điện thoại với máy tính, xem nghe-youtube.js
   const cdGoc = structuredClone(cd);
   try {
     const cu = JSON.parse(localStorage.getItem('quanhtai.caidat') || '{}');
     for (const k in cd) if (typeof cu[k] === typeof cd[k]) cd[k] = cu[k];
     if (!cd.lapMoi) { cd.lapMoi = true; if (cd.lap === 'het') cd.lap = 'tiep'; }      // trước 2.15 lặp cả danh sách là mặc định
     if (!['tiep', 'het', 'mot', 'khong'].includes(cd.lap)) cd.lap = 'tiep';
+    if (typeof cd.phimNoi?.ma !== 'string' || typeof cd.phimNoi.chu !== 'string') cd.phimNoi = cdGoc.phimNoi;
     napDuongVe(cd);
     if (!Array.isArray(cd.eq) || cd.eq.length !== 5 || !cd.eq.every(v => Math.abs(v) <= 12)) cd.eq = MAC_DINH.eq;
     if (!KIEU_TAI[cd.tai]) cd.tai = 'vua';

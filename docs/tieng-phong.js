@@ -35,8 +35,8 @@ const TiengPhong = (() => {
 
 // K: gui(khúc) gửi đi, khiMic(co) lúc bật hay tắt micro, treHat(giây) khi tiếng hát tới muộn quá không kịp phát
 function choTiengPhong(qt, K) {
-  const { cd, bao, laIOS } = qt, KHUC = 2048 / 48000, GOC = [-38, 38, -72, 72, -18, 18, -105, 105, 0]; let ra = null, vang = null, mic = null, dangXin = false, hat = null, nho = 0, henNho = 0, ruc = 0; let nghiCa = null, loa = null, henLoa = 0; const nguoi = new Map(), noi = new Map(), mocN = [];
-  const phien = k => { if (laIOS && navigator.audioSession) navigator.audioSession.type = k; }, giua = ds => [...ds].sort((a, b) => a - b)[ds.length >> 1], coCo = () => cd.volume ** 1.2 * 1.25;
+  const { cd, bao, laIOS } = qt, KHUC = 2048 / 48000, GOC = [-38, 38, -72, 72, -18, 18, -105, 105, 0]; let ra = null, vang = null, mic = null, dangXin = false, hat = null, nho = 0, henNho = 0, ruc = 0; let nghiCa = null, loa = null, henLoa = 0; const nguoi = new Map(), noi = new Map(), mocN = [], to = new Map();      // to: chỉnh to nhỏ riêng từng người, 1 là bình thường
+  const phien = k => { if (laIOS && navigator.audioSession) navigator.audioSession.type = k; }, giua = ds => [...ds].sort((a, b) => a - b)[ds.length >> 1], coCo = so => cd.volume ** 1.2 * 1.25 * (to.get(so) ?? 1);
 
   // ---- Giây của bài đang ra tới loa trên máy này, tính theo đồng hồ của bộ âm thanh ----
   const treTrong = () => { const x = qt.xaDang; if (x?.thang) return 0; return (qt.may instanceof MayDuPhong ? 0 : TRE_DUNG_SAN / 48000) + (qt.au === qt.truc || qt.tab ? qt.treChen : 0) + (qt.tab ? (qt.mucNhe() === 2 ? .26 : .13) + .04 : 0); };
@@ -57,7 +57,7 @@ function choTiengPhong(qt, K) {
   // Người hát: phát trong bộ âm thanh của nhạc, vì phải khớp giờ với nhạc
   function cua(so) {
     let n = nguoi.get(so); if (n) return n; dungRa(); const { ctx } = qt; n = { stt: null, ke: 0, m: {}, muc: 0, luc: 0, tre: 0, dem: 0 };
-    n.thang = ctx.createGain(); n.thang.gain.value = coCo() * 1.1; n.thang.connect(ra); if (vang) n.thang.connect(vang); nguoi.set(so, n); return n;
+    n.thang = ctx.createGain(); n.thang.gain.value = coCo(so) * 1.1; n.thang.connect(ra); if (vang) n.thang.connect(vang); nguoi.set(so, n); return n;
   }
   // Người nói: có loa riêng, đệm mỏng, không phải đợi phần đệm dày của nhạc. Phải dựng trong một cú bấm (tạo phòng, vào phòng, bật micro) thì trình duyệt mới cho kêu.
   function dungLoa() {
@@ -106,7 +106,7 @@ function choTiengPhong(qt, K) {
   }
   // Tiếng hát đã khớp với nhạc thì tắt tiếng đi thẳng của người đó, kẻo nghe hai lần. Hết hát, hoặc nhạc dừng để nói chuyện, thì tự mở lại.
   function toNoi(so) {
-    const k = noi.get(so); if (!k) return; const n = nguoi.get(so), con = (n?.den || 0) - performance.now(), v = K.cam(so) || con > 0 ? 0 : coCo(); if (k.dich !== v) { k.dich = v; const t = k.to.context.currentTime; k.to.gain.cancelScheduledValues(t); k.to.gain.setTargetAtTime(v, t, .02); }
+    const k = noi.get(so); if (!k) return; const n = nguoi.get(so), con = (n?.den || 0) - performance.now(), v = K.cam(so) || con > 0 ? 0 : coCo(so); if (k.dich !== v) { k.dich = v; const t = k.to.context.currentTime; k.to.gain.cancelScheduledValues(t); k.to.gain.setTargetAtTime(v, t, .02); }
     if (con > 0 && !n.hen) n.hen = setTimeout(() => { n.hen = 0; toNoi(so); }, con + 5);
   }
   // Tiếng nói gửi từng khúc: chỉ còn dùng lúc đường nhanh chưa nối xong hoặc bên kia là bản cũ
@@ -130,7 +130,7 @@ function choTiengPhong(qt, K) {
   }
   // Có người nói thì nhạc nhỏ lại một chút, nói xong thì to lại
   function giam() { const v = cd.volume; if (!nho && !qt.banRon.has('tat')) { qt.may?.volume?.gain.setTargetAtTime((v * .62) ** 2, qt.ctx.currentTime, .08); if (qt.xaDang?.thang) qt.yt().datVolume(v * .62); } clearTimeout(nho); nho = setTimeout(() => { nho = 0; if (!qt.banRon.has('tat')) { qt.may?.volume?.gain.setTargetAtTime(v === cd.volume ? v * v : cd.volume ** 2, qt.ctx.currentTime, .3); if (qt.xaDang?.thang) qt.yt().datVolume(cd.volume); } }, 1400); }
-  qt.$('volume').addEventListener('input', () => { for (const n of nguoi.values()) n.thang.gain.value = coCo() * 1.1; for (const i of noi.keys()) toNoi(i); });
+  qt.$('volume').addEventListener('input', () => { for (const [so, n] of nguoi) n.thang.gain.value = coCo(so) * 1.1; for (const i of noi.keys()) toNoi(i); });
 
   // ---- Nói ----
   // Tự nhận ra lúc nào đang nói: to hơn hẳn tiếng ồn trong phòng. Gửi kèm hai khúc ngay trước đó để không mất chữ đầu.
@@ -140,12 +140,12 @@ function choTiengPhong(qt, K) {
     catch (e) { phien('playback'); bao(e.name === 'NotFoundError' ? T('Không thấy micro nào. Cắm micro hoặc tai nghe có micro rồi thử lại.') : T('Chưa được phép dùng micro. Cho phép trong cài đặt của máy rồi thử lại.')); return false; }
     finally { dangXin = false; }
     const ctx = loaNay.c, tat = () => luong.getTracks().forEach(t => t.stop()); if (!K.con()) { tat(); phien('playback'); return false; } const vao = ctx.createMediaStreamSource(luong), cam = new GainNode(ctx, { gain: 0 }); let nut; try { nut = new AudioWorkletNode(ctx, 'thu-noi', { channelCount: 1, channelCountMode: 'explicit' }); } catch { tat(); phien('playback'); bao(T('Trình duyệt này không thu âm được. Thử trong ứng dụng Quanh tai hoặc Chrome.')); return false; }
-    vao.connect(nut).connect(cam).connect(ctx.destination); const s = {}, m = mic = { muc: 0, stt: Math.random() * 60000 | 0, bo() { nut.port.onmessage = null; nut.port.postMessage('thoi'); for (const n of [vao, nut, cam]) n.disconnect(); tat(); phien('playback'); } }; let on = .004, con = 0; const cho = [];
+    vao.connect(nut).connect(cam).connect(ctx.destination); const s = {}, m = mic = { duong: luong.getAudioTracks()[0], muc: 0, stt: Math.random() * 60000 | 0, bo() { nut.port.onmessage = null; nut.port.postMessage('thoi'); for (const n of [vao, nut, cam]) n.disconnect(); tat(); phien('playback'); } }; let on = .004, con = 0; const cho = [];
     nut.port.onmessage = ({ data: d }) => {
       let e = 0; for (let i = 0; i < 2048; i += 2) e += d[i] * d[i]; const r = Math.sqrt(e / 1024); on += (r - on) * (r < on ? .2 : .004); const noi = r > Math.max(.006, on * 2.6); if (noi) con = 14; else if (con) con--; m.stt++; const to = Math.min(1, r * 6);
       m.muc = con ? to : 0; m.luc = performance.now(); if (NN.phuHet()) { cho.length = 0; return; } if (con) { while (cho.length) K.gui(cho.shift()); K.gui(TiengPhong.nen(d, s, 1, m.stt, NaN, to)); } else { cho.push(TiengPhong.nen(d, s, 1, m.stt, NaN, to)); if (cho.length > 2) cho.shift(); }
     };
-    luong.getTracks()[0].onended = () => { if (mic === m) { tatMic(); bao(T('Micro vừa bị ngắt.')); } }; NN.datMic(luong.getAudioTracks()[0]); K.khiMic(true); soat(); return true;
+    luong.getTracks()[0].onended = () => { if (mic === m) { tatMic(); bao(T('Micro vừa bị ngắt.')); } }; giuNoi = false; datTieng(); NN.datMic(m.duong); K.khiMic(true); soat(); return true;
   }
   function tatMic() { if (!mic) return; const m = mic; mic = null; NN.datMic(null); m.bo(); K.khiMic(false); soat(); }
 
@@ -154,11 +154,15 @@ function choTiengPhong(qt, K) {
   function khucHat(t, { v, to, tre }) {
     if (!hat) return; const m = moc(); hat.muc = to; hat.luc = performance.now(); hat.stt++; if (m === null) { if (!NN.phuHet() && hat.muc > .06) K.gui(TiengPhong.nen(v, hat.s, 1, hat.stt, NaN, hat.muc)); return; } const { ctx } = qt; K.gui(TiengPhong.nen(v, hat.s, 2, hat.stt, t - .03 - tre - (m + (ctx.outputLatency || ctx.baseLatency || 0)), hat.muc));
   }
+  // ---- Giữ phím để nói ----
+  // Micro vẫn mở nhưng tắt tiếng, giữ phím thì mới có tiếng đi. Nhả phím thì đợi thêm một chút cho khỏi cụt chữ cuối.
+  let giuNoi = false, henNha = 0; const datTieng = () => { const t = mic?.duong; if (t) t.enabled = !cd.giuNoi || giuNoi; };
+  function giu(co) { clearTimeout(henNha); if (co) { giuNoi = true; datTieng(); K.doiGiu(); } else henNha = setTimeout(() => { giuNoi = false; datTieng(); K.doiGiu(); }, 180); }
   const tuoi = (o, ms = 220) => o && performance.now() - o.luc < ms ? o.muc : 0;
   return {
-    nhan, batMic, tatMic, soat, chuanBi: () => { thucLoa(); }, nhanDuong: NN.nhan, phu: NN.phu, khucHat, canMoc, thuHat(f) { nghiCa = f; }, get mic() { return !!mic; }, get dangXin() { return dangXin; },
+    nhan, batMic, tatMic, soat, chuanBi: () => { thucLoa(); }, nhanDuong: NN.nhan, phu: NN.phu, lamLai: NN.lamLai, tre: NN.tre, giu, datTieng, get dangGiu() { return giuNoi; }, toCua: so => to.get(so) ?? 1, datTo(so, v) { to.set(so, v); const n = nguoi.get(so); if (n) n.thang.gain.value = coCo(so) * 1.1; toNoi(so); }, khucHat, canMoc, thuHat(f) { nghiCa = f; }, get mic() { return !!mic; }, get dangXin() { return dangXin; },
     // Lúc hát thì tiếng micro cũng đi đường nhanh: bạn song ca nghe nhau liền, và lúc nhạc chưa chạy cả phòng vẫn nghe mình nói
     batHat(co, duong) { hat = co ? { s: {}, stt: Math.random() * 60000 | 0, muc: 0, luc: 0 } : null; NN.datMic(hat && duong || null); soat(); }, muc: so => Math.max(tuoi(nguoi.get(so)), tuoi(noi.get(so))), mucToi: () => hat ? tuoi(hat) : tuoi(mic),
-    boNguoi(so) { const n = nguoi.get(so), k = noi.get(so); if (n) { nguoi.delete(so); n.thang.disconnect(); } if (k) { noi.delete(so); thaoLuong(k); k.to.disconnect(); k.phia.disconnect(); } }, dong() { tatMic(); hat = null; canMoc(false); NN.dong(); for (const so of [...nguoi.keys(), ...noi.keys()]) this.boNguoi(so); clearTimeout(henLoa); henLoa = 0; loa?.c.close().catch(() => {}); loa = null; }, thu: { moc, treTrong, nguoi, noi, get ra() { return ra; }, get raNoi() { return loa?.ra; }, nhanh: NN.thu, NN },
+    boNguoi(so) { const n = nguoi.get(so), k = noi.get(so); if (n) { nguoi.delete(so); n.thang.disconnect(); } if (k) { noi.delete(so); thaoLuong(k); k.to.disconnect(); k.phia.disconnect(); } }, dong() { tatMic(); to.clear(); hat = null; canMoc(false); NN.dong(); for (const so of [...nguoi.keys(), ...noi.keys()]) this.boNguoi(so); clearTimeout(henLoa); henLoa = 0; loa?.c.close().catch(() => {}); loa = null; }, thu: { moc, treTrong, nguoi, noi, get ra() { return ra; }, get raNoi() { return loa?.ra; }, nhanh: NN.thu, NN },
   };
 }

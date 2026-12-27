@@ -223,7 +223,7 @@ function ytMayTinh(qt) {
       n.id = b.id; app.phatYt({ id: b.id, theo: { ten: b.ten || '', caSi: b.caSi || '' } });
     },
     xem() { if (!tp) return null; const t = qt.webTin, co = !!t && t.id === tp.id; return { khoa: tp.khoa, hong: tp.hong, dangMo: !tp.hong && !(co && t.luc > 0), chay: co && t.chay, luc: co ? qt.lucBai() : 0, dai: co ? t.dai : 0, nguong: 1 }; },
-    lam: v => app.lamWeb(v), tua: s => app.tuaWeb(s), dong() { if (tp) { tp = null; qt.ngungTab(); } },
+    lam: v => app.lamWeb(v), tua: s => app.tuaWeb(s), dong() { if (tp) { tp = null; qt.ngungTab(); } }, giu() { const co = !!tp?.id; tp = null; return co; },      // vừa thành chủ phòng: cửa sổ web cứ phát tiếp, từ giờ là bài của mình
   };
   $('spMo').onclick = () => { if (!qt.khach()) return app.moSpotify(); qt.bao(T('Bạn đang nghe chung. Rời phòng rồi mới mở nhạc của mình được.')); };
   app.khiSpotify(t => qt.danhSach().themSpotify(t));
@@ -438,7 +438,7 @@ function ytDienThoai(qt) {
   const phong = {
     mo(m, l) { tp = { khoa: m.loai + m.id, may: m.loai === 'yt' && !!noi?.mo }; tp.may ? phat({ id: m.id, ten: m.ten, kenh: m.caSi, anh: m.anh }, false, false, { phong: true, luc: l }) : thang.duoc && thang.theoPhong(m, l); },
     xem() { if (!tp) return null; const v = tp.may ? xa?.phong && { dangMo: xa.dangMo, chay: xa.chay, luc: luc(), dai: xa.dai, nguong: 2 } : thang.viPhong(); return v ? { khoa: tp.khoa, ...v } : null; },
-    lam: v => tp?.may ? lam(v) : thang.lam(v), tua: s => tp?.may ? tua(s) : thang.tua(s), dong() { if (!tp) return; tp = null; thang.thoi(); thoi(); },
+    lam: v => tp?.may ? lam(v) : thang.lam(v), tua: s => tp?.may ? tua(s) : thang.tua(s), dong() { if (!tp) return; tp = null; thang.thoi(); thoi(); }, giu() { const may = tp?.may; tp = null; if (!may) return thang.giuPhong(); if (xa) xa.phong = false; return !!xa; },
   };
   // Bấm YouTube hay Spotify trong bảng Nghe từ là mở được ngay, không bắt chờ hay bắt nối máy tính trước (2.9.1 từng bắt nối trước, người dùng tưởng nút hỏng).
   // Đang nối sẵn thì mở trang YouTube của máy tính. Đã ghép mà chưa nối thì vẫn mở ngay ở đây, vừa tìm máy tính ở phía sau, thấy thì bài sau nghe 8D.

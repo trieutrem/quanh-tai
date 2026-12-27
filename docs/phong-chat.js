@@ -69,7 +69,7 @@ function choTroChuyen(qt, K) {
     nhanTim(m, ai) { const t = tim1(maSach(m)); if (t) { t.ai = soSach(ai); veMot(t); } },
     // Người vào sau nhận các tin gần đây
     cu: () => tin.filter(t => !t.he).slice(-30).map(t => ({ i: t.i, ten: t.ten, t: t.chu, l: Date.now() - t.luc, m: t.m, ...t.td ? { tl: t.tl, td: t.td } : {}, ...t.ai?.length ? { ai: t.ai } : {} })),
-    nap(ds) { const cu = (Array.isArray(ds) ? ds : []).slice(-30).map(t => ({ i: +t?.i || 0, ten: gon(t?.ten).slice(0, 24), chu: gon(t?.t), luc: Date.now() - Math.max(0, Math.min(864e5, +t?.l || 0)), m: maSach(t?.m), tl: maSach(t?.tl), td: tdSach(t?.td), ai: soSach(t?.ai) })).filter(t => t.chu); tin = [...cu, ...tin].slice(-GIU); veLai(); },
+    nap(ds) { const cu = (Array.isArray(ds) ? ds : []).slice(-30).map(t => ({ i: +t?.i || 0, ten: gon(t?.ten).slice(0, 24), chu: gon(t?.t), luc: Date.now() - Math.max(0, Math.min(864e5, +t?.l || 0)), m: maSach(t?.m), tl: maSach(t?.tl), td: tdSach(t?.td), ai: soSach(t?.ai) })).filter(t => t.chu && !(t.m && tim1(t.m))); tin = [...cu, ...tin].sort((a, b) => a.luc - b.luc).slice(-GIU); veLai(); },
     xem() { if (dangXem() && chua) { chua = 0; } veChua(); cuon(true); }, xoa() { tin = []; chua = 0; henNoi.forEach(clearTimeout); henNoi = []; $('kChatDs').replaceChildren(); datTra(null); veLai(); }, get so() { return tin.length; }, get ds() { return tin; },
   };
 }

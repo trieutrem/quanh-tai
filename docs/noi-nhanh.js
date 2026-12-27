@@ -45,14 +45,20 @@ function noiNhanh(K) {
   }
   // Ai mới vào, ai vừa đi, đường nào hỏng tới lúc thử lại
   function soat() {
-    const ds = K.nguoi().filter(n => !n.toi && n.nhanh), co = new Set(ds.map(n => n.i)); for (const i of [...day.keys()]) if (!co.has(i)) { dong(i); hong.delete(i); }
-    if (mic && K.toi() >= 0) for (const n of ds) if (!day.has(n.i) && !(performance.now() < hong.get(n.i)?.toi)) goi(n.i);
+    const ds = K.nguoi().filter(n => !n.toi && n.nhanh), co = new Set(ds.map(n => n.i)); if (K.toi() >= 0) for (const i of [...day.keys()]) if (!co.has(i)) { dong(i); hong.delete(i); }      // đang vào lại phòng thì chưa biết ai còn ai đi, cứ giữ
+    if (mic && K.toi() >= 0) for (const n of ds) if (!n.vang && !day.has(n.i) && !(performance.now() < hong.get(n.i)?.toi)) goi(n.i);
     clearInterval(hen); hen = mic ? setInterval(soat, 2000) : 0;
   }
   const phu = i => { const x = day.get(i); return !!mic && x?.pc.connectionState === 'connected' && x.gui?.track === mic; };
   return {
-    nhan, soat, phu, datMic(t) { mic = t; for (const x of day.values()) x.gui?.replaceTrack(t).catch(() => {}); soat(); },
-    phuHet: () => K.nguoi().every(n => n.toi || phu(n.i)),
+    nhan, soat, phu,
+    // Người kia (hoặc mình) vừa rớt mạng rồi vào lại: đường nào đứt thì bỏ, nối đường mới luôn, khỏi đợi trình duyệt tự nhận ra
+    lamLai(i) { for (const [k, x] of [...day]) if ((i === undefined || k === i) && x.pc.connectionState !== 'connected') dong(k); i === undefined ? hong.clear() : hong.delete(i); soat(); },
+    // Tiếng của người này đang trễ chừng bao nhiêu giây: nửa vòng đường mạng cộng phần máy này để dành. Chưa nối thì null.
+    async tre(i) {
+      const x = day.get(i); if (x?.pc.connectionState !== 'connected') return null; let vong = null, dem = 0; for (const s of (await x.pc.getStats()).values()) { if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime !== undefined) vong = s.currentRoundTripTime; if (s.type === 'inbound-rtp' && s.jitterBufferEmittedCount) { const [a, b] = x.dem || [0, 0]; x.dem = [s.jitterBufferDelay, s.jitterBufferEmittedCount]; if (s.jitterBufferEmittedCount > b) dem = (s.jitterBufferDelay - a) / (s.jitterBufferEmittedCount - b); } } return vong === null ? null : vong / 2 + dem;
+    }, datMic(t) { mic = t; for (const x of day.values()) x.gui?.replaceTrack(t).catch(() => {}); soat(); },
+    phuHet: () => K.nguoi().every(n => n.toi || n.vang || phu(n.i)),
     // Tiếng của người này có đang tới bằng đường nhanh không
     dangToi(i) { const x = day.get(i); if (!x?.thu || x.pc.connectionState !== 'connected') return false; const r = x.thu.getSynchronizationSources?.()[0]?.rtpTimestamp, nay = performance.now(); if (r !== undefined && r !== x.rtp) { x.rtp = r; x.luc = nay; } return nay - x.luc < 1200; },
     dong() { mic = null; clearInterval(hen); hen = 0; for (const i of [...day.keys()]) dong(i); hong.clear(); }, thu: () => [...day].map(([i, x]) => [i, x.pc.connectionState, !!x.gui?.track]), day,

@@ -237,7 +237,7 @@ const TIENG_ANH = {
   'Nhắn cho cả phòng': 'Message the room',
   'Gửi': 'Send',
   'Đeo tai nghe đúng bên trái, phải. Nút ở góc trên khung nhạc đổi qua lại giữa sân khấu có người hát và cái đầu đeo tai nghe.': 'Wear your headphones the right way round. The button in the top corner of the picture switches between the stage with a singer and the head with headphones.',
-  'Tin nhắn, tiếng nói và tiếng hát cũng đi thẳng giữa các máy, đóng phòng là hết. Micro chỉ mở khi bạn bấm. Muốn bạn bè tự mở bài của họ thì bật trong phần Bài hát, hoặc cho phép từng người ở danh sách người.': 'Messages, voice and singing also go straight between devices and are gone once the room closes. The mic turns on only when you press it. To let friends put on their own songs, turn it on under Songs, or allow each person in the people list.',
+  'Tin nhắn, tiếng nói và tiếng hát cũng đi thẳng giữa các máy, đóng phòng là hết. Micro chỉ mở khi bạn bấm. Ai mở micro thì máy người đó nối thẳng tới từng máy trong phòng cho kịp tiếng, nên các máy đó cũng biết địa chỉ mạng của nhau. Muốn bạn bè tự mở bài của họ thì bật trong phần Bài hát, hoặc cho phép từng người ở danh sách người.': 'Messages, voice and singing also go straight between devices and are gone once the room closes. The mic turns on only when you press it. To let friends put on their own songs, turn it on under Songs, or allow each person in the people list.',
   'Hát cho cả phòng thì nên đeo tai nghe. Máy bạn chạy nhạc sớm hơn mọi người một chút, để tiếng hát tới nơi vẫn đúng nhịp.': 'Wear headphones when you sing for the room. Your device plays the music slightly ahead of everyone else so your voice still arrives on the beat.',
 
   // ---- Phòng chung bản 2.18: song ca, thi hát, trò chơi, nhân vật ----
@@ -255,7 +255,7 @@ const TIENG_ANH = {
   'Bận thì bấm Nhường lượt.': 'If you’re busy, press Pass my turn.',
   'Hàng chờ lên hát': 'Singing queue',
   'Ghi tên kèm bài muốn hát. Tới lượt, máy hiện lời mời trong 30 giây, nhận lời thì bài tự mở và bạn lên sân khấu.': 'Sign up with the song you want to sing. When it’s your turn you get an invitation for 30 seconds. Accept it and the song starts with you on stage.',
-  'Muốn song ca thì lên hát rồi bấm Rủ song ca. Câu hai màu, mỗi người một câu. Hai người nghe tiếng nhau không kịp vì mạng trễ, còn cả phòng thì nghe khớp nhạc.': 'For a duet, go on stage and press Invite to duet. Lines come in two colors, one for each singer. The two of you hear each other late because of network delay, but the room hears both in time with the music.',
+  'Muốn song ca thì lên hát rồi bấm Rủ song ca. Câu hai màu, mỗi người một câu. Hai người nghe nhau trễ một chút vì đường mạng, còn cả phòng thì nghe khớp nhạc.': 'For a duet, go on stage and press Invite to duet. Lines come in two colors, one for each singer. The two of you hear each other a moment late because of the network, but the room hears both in time with the music.',
   'Trong cuộc thi, mỗi người lấy lần hát cao điểm nhất.': 'In a contest, each person’s best score counts.',
   'Trò chơi': 'Games',
   'Đoán tên bài: nghe 12 giây nhạc, ai gõ đúng tên trước thì được một điểm. Nhạc lấy từ các file trong danh sách của người mở trò.': 'Guess the song: listen to 12 seconds of music, and the first to type the right title gets a point. The music comes from the files in the list of whoever starts the game.',
@@ -397,6 +397,7 @@ const TIENG_ANH = {
   'Hát cùng': 'Join in',
   '{0} xin hát cùng bạn.': '{0} asks to sing with you.',
   'Cho lên': 'Let them join',
+  'Từ chối': 'Decline',
   'Bạn hát bài nào?': 'What will you sing?',
   'Chọn một bài cho cả phòng': 'Pick a song for the room',
   'Chọn bài cho cả phòng': 'Pick songs for the room',

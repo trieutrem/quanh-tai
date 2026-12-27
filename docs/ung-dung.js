@@ -1108,8 +1108,9 @@
   });
 
   let henBao;
-  function bao(chu, nut, lam, lau) {
-    clearTimeout(henBao);
+  // khong: việc làm khi từ chối. Màn hình hát phủ kín trang nên lúc đó phải báo ngay trên sân khấu mới thấy.
+  function bao(chu, nut, lam, lau, khong) {
+    clearTimeout(henBao); if (qt.kara?.dang) nut ? qt.kara.hoi(chu, nut, lam, lau || 8000, khong) : qt.kara.noi(chu);
     $('baoChu').textContent = chu;
     $('baoNut').hidden = !nut; $('baoNut').textContent = nut || '';
     $('baoNut').onclick = () => { $('bao').hidden = true; lam?.(); };

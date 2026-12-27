@@ -16,7 +16,7 @@
 
   Từ bản 30: viec (khách bấm một việc trong phong-vui.js), vui (chủ phòng báo trạng thái một phần), rieng (báo riêng một người), qua (quà ném lên sân khấu), timTin (thả tim một tin nhắn), san có thêm i2, ten2 khi song ca.
 */
-const BAN_PHONG = 30;
+const BAN_PHONG = 31;
 const TRANG_WEB = 'https://trieutrem.github.io/quanh-tai/';
 // Tên file bộ cài giữ nguyên qua các bản, nên địa chỉ này lúc nào cũng tải về bản mới nhất
 const TAI_APP = 'https://github.com/trieutrem/quanh-tai/releases/latest/download/Quanh-tai-cai-dat.exe';
@@ -149,7 +149,8 @@ function cheNgheChung(qt) {
     guiChat: (chu, n, tl) => phong.chu ? guiMoi({ k: 'chat', i: 0, ten: cd.ten, t: chu, m: `0.${n}`, ...tl && CHAT.trich(tl) ? { tl, td: CHAT.trich(tl) } : {} }) : phong.day?.gui({ k: 'chat', t: chu, n, tl }),
     guiTim: (m, co, ai) => phong.chu ? gui30({ k: 'timTin', m, ai: ai || [] }) : phong.day?.gui({ k: 'timTin', m, c: co ? 1 : 0 }) }), TOI_CHAT = {}, TOI_TIM = {};
   const TP = choTiengPhong(qt, {
-    con: () => !!phong, dangHat: () => laHat(phong?.sanHat, soToi()), gui(b) { const p = phong; if (!p) return; if (!p.chu) return p.day?.guiHat(b); for (const k of cacKhach()) if (k.b29) k.day.guiHat(b); }, khiMic(co) { phong?.chu ? baoNguoi() : phong?.day?.gui({ k: 'mic', m: co ? 1 : 0 }); vePhong(); },
+    con: () => !!phong, dangHat: () => laHat(phong?.sanHat, soToi()), gui(b) { const p = phong; if (!p) return; if (!p.chu) return p.day?.guiHat(b); const noi = new Uint8Array(b)[0] === 1; for (const k of cacKhach()) if (k.b29 && !(noi && TP.phu(k.so))) k.day.guiHat(b); },
+    toi: () => soToi(), nguoi: () => cacNguoi(), cam: i => !!cacNguoi().find(n => n.i === i)?.cam, dangLen: i => laHat(phong?.sanHat, i), guiNoi(i, n) { const p = phong; if (!p) return; p.chu ? khachSo(i)?.day.gui({ k: 'noi', i: 0, n }) : p.day?.gui({ k: 'noi', i, n }); }, khiMic(co) { phong?.chu ? baoNguoi() : phong?.day?.gui({ k: 'mic', m: co ? 1 : 0 }); vePhong(); },
     // Tiếng hát tới muộn quá: máy khách thì cho nhạc của mình lùi lại, máy chủ phòng thì nhờ người hát đi trước thêm chút nữa
     treHat(t) { const p = phong, s = p?.sanHat; if (!s || performance.now() - p.sanTu < 6000) return; p.sanTu = performance.now(); if (laHat(s, soToi())) return; const d = Math.min(1.5, t + .15); if (p.chu) { if (!laHat(s, 0)) { s.D = Math.min(5, s.D + d); baoSan(); } } else { p.bu29 = Math.min(4, (p.bu29 || 0) + d); p.nghi = p.nghiN = 0; p.nhayNgay = true; } },
   });
@@ -180,9 +181,9 @@ function cheNgheChung(qt) {
     cd.ten = $('tenToi').value = t; qt.luu(); baoToi();
   }
   const baoToi = () => { phong?.chu ? baoNguoi() : phong?.day?.gui({ k: 'ten', ten: cd.ten, b: BAN_PHONG, nv: nvToi() }); veNguoi(); };
-  const cacNguoi = () => { const p = phong; return !p ? [] : p.chu ? [{ i: 0, ten: cd.ten, chu: true, toi: true, mic: TP.mic, nv: nvToi() }, ...cacKhach().map(k => ({ i: k.so, k, ten: k.ten || KHONG_TEN, cu: k.hoi && !k.b30, cu29: k.hoi && !k.b29, mic: k.mic, cam: k.cam, quyen: quyenCua(k), nv: k.nv }))] : p.nguoi || []; };
+  const cacNguoi = () => { const p = phong; return !p ? [] : p.chu ? [{ i: 0, ten: cd.ten, chu: true, toi: true, mic: TP.mic, nv: nvToi() }, ...cacKhach().map(k => ({ i: k.so, k, ten: k.ten || KHONG_TEN, cu: k.hoi && !k.b30, cu29: k.hoi && !k.b29, nhanh: k.b31, mic: k.mic, cam: k.cam, quyen: quyenCua(k), nv: k.nv }))] : p.nguoi || []; };
   const nvToi = () => NHAN_VAT.sach(cd.nhanVat, cd.ten), quyenCua = k => V.quyen(k.so) ?? k.quyen ?? cd.choChon, soToi = () => { const p = phong; return !p ? -1 : p.chu ? 0 : p.nguoi?.find(n => n.toi)?.i ?? -1; }, mauCua = i => MAU[Math.max(0, i) % MAU.length];
-  function baoNguoi() { const ds = cacNguoi().map(n => ({ t: n.ten, i: n.i, ...n.chu ? { c: 1 } : {}, ...n.cu ? { cu: 1 } : {}, ...n.mic ? { m: 1 } : {}, ...n.quyen ? { q: 1 } : {}, ...n.nv ? { v: n.nv } : {} })); cacKhach().forEach((k, i) => k.day.gui({ k: 'nguoi', ds, toi: i + 1, b: BAN_PHONG, ...cd.maQuen === phong.ma ? { g: 1 } : {} })); veNguoi(); vePhong(); }
+  function baoNguoi() { const ds = cacNguoi().map(n => ({ t: n.ten, i: n.i, ...n.chu ? { c: 1 } : {}, ...n.cu ? { cu: 1 } : {}, ...n.mic ? { m: 1 } : {}, ...n.quyen ? { q: 1 } : {}, ...n.nhanh || n.chu ? { h: 1 } : {}, ...n.cam ? { x: 1 } : {}, ...n.nv ? { v: n.nv } : {} })); cacKhach().forEach((k, i) => k.day.gui({ k: 'nguoi', ds, toi: i + 1, b: BAN_PHONG, ...cd.maQuen === phong.ma ? { g: 1 } : {} })); TP.soat(); veNguoi(); vePhong(); }
   const MAU = ['#f2a5c9', '#f3c677', '#a8d59b', '#cdb0f4', '#f1ae8c', '#93d6c6', '#e7dc8a', '#dba0a0', '#b9c4ee'];
   const hinhNguoi = (n, i) => { const o = document.createElement('span'); o.className = 'mat'; o.setAttribute('aria-hidden', 'true'); o.style.setProperty('--mau', mauCua(n.i ?? i)); o.dataset.so = n.i ?? i; if (n.nv) o.append(NHAN_VAT.mat(n.nv)); else o.textContent = [...n.ten][0]?.toUpperCase() || '?'; return o; };
   function veNguoi() {
@@ -199,7 +200,7 @@ function cheNgheChung(qt) {
   // ================= Chủ phòng =================
   async function tao(laQuen) {
     if (phong || !coTen()) return;
-    const quen = laQuen === true && MA.doc(cd.maQuen) === cd.maQuen; giuNen.mo(); const p = phong = { chu: true, ma: quen ? cd.maQuen : MA.moi(), ds: new Map(), xin: [], chu_: T('Đang mở phòng') }; ve();
+    const quen = laQuen === true && MA.doc(cd.maQuen) === cd.maQuen; giuNen.mo(); TP.chuanBi(); const p = phong = { chu: true, ma: quen ? cd.maQuen : MA.moi(), ds: new Map(), xin: [], chu_: T('Đang mở phòng') }; ve();
     p.dai = new TongDai(`quanh-tai-${p.ma}`, m => {
       if (m.type === 'OFFER') {
         if (p.ds.size >= TOI_DA) return p.dai.gui('ANSWER', m.src, { sdp: { type: 'answer', sdp: 'day' }, type: 'data', connectionId: m.payload.connectionId });
@@ -289,7 +290,7 @@ function cheNgheChung(qt) {
   function doiDs() { if (!cacKhach().length) return; clearTimeout(henDs); henDs = setTimeout(() => { const ds = dsGui(), c = JSON.stringify(ds); if (c === dsCu) return; dsCu = c; for (const k of cacKhach()) k.day.gui({ k: 'ds', ds }); }, 600); }
   const dongNhanh = (k, n, giay) => { const nay = performance.now(); k.luot = (k.luot || []).filter(t => nay - t < giay * 1000); if (k.luot.length >= n) return true; k.luot.push(nay); return false; };   // một người bấm liên tục thì bỏ bớt
   function nhanXin(k, t) {
-    if (t.k === 'ten') { const moi = !k.ten; k.ten = chuNgan(t.ten, DAI_TEN); k.moi = t.b >= 28; k.b29 = t.b >= 29; k.b30 = t.b >= 30; if (k.b30) k.nv = NHAN_VAT.sach(t.nv, k.ten); k.hoi = true; veXin(); baoNguoi(); veTin(); if (!moi) return; if (k.b29) { k.day.gui({ k: 'chats', ds: CHAT.cu() }); if (p29().loi) k.day.gui(p29().loi); if (phong.sanHat) k.day.gui({ k: 'san', s: phong.sanHat }); if (k.b30) V.guiHet(k); } if (k.ten) { qt.bao(T`${k.ten} vừa vào phòng.`); CHAT.he(T`${k.ten} vừa vào phòng.`); } }
+    if (t.k === 'ten') { const moi = !k.ten; k.ten = chuNgan(t.ten, DAI_TEN); k.moi = t.b >= 28; k.b29 = t.b >= 29; k.b30 = t.b >= 30; k.b31 = t.b >= 31; if (k.b30) k.nv = NHAN_VAT.sach(t.nv, k.ten); k.hoi = true; veXin(); baoNguoi(); veTin(); if (!moi) return; if (k.b29) { k.day.gui({ k: 'chats', ds: CHAT.cu() }); if (p29().loi) k.day.gui(p29().loi); if (phong.sanHat) k.day.gui({ k: 'san', s: phong.sanHat }); if (k.b30) V.guiHet(k); } if (k.ten) { qt.bao(T`${k.ten} vừa vào phòng.`); CHAT.he(T`${k.ten} vừa vào phòng.`); } }
     else if (t.k === 'cx' && CX[t.i] && !dongNhanh(k, 12, 4)) { for (const x of cacKhach()) if (x !== k) x.day.gui({ k: 'cx', i: t.i }); bay(t.i); demCung(k.so); }
     else if (k.b29 && nhanMoi(k, t)) return;
     else if (t.k === 'xin' && (cd.choXin || quyenCua(k))) {
@@ -322,12 +323,15 @@ function cheNgheChung(qt) {
   function chonLuon(k, b, chu) { if (V.djChon(k, b, chu)) return; qt.phatBai(b); const ten = tenKhach(k), bai = gonTen(chu); CHAT.he(T`${ten} mở bài ${bai}.`); qt.bao(T`${ten} mở bài ${bai}.`); guiMoi({ k: 'mo', ten, bai }); }
   const FILE_TO = 90e6;
   function fileSach(t) { const f = { id: String(t.id ?? '').slice(0, 80), ten: chuNgan(t.ten, 120) || T('Một bài'), caSi: chuNgan(t.caSi, 80), dai: Math.max(0, Math.min(36000, +t.dai || 0)), co: +t.co || 0, kieu: /^(audio|video)\/[\w.+-]{1,40}$/.test(t.kieu || '') ? t.kieu : 'audio/mpeg', loi: typeof t.loi === 'string' ? t.loi.slice(0, 6e4) : '' }; return f.id && f.co > 0 && f.co <= FILE_TO ? f : null; }
+  const noiSach = n => { if (typeof n?.m !== 'string' || n.m.length > 20) return null; const { m } = n; for (const q of ['o', 'a']) if (typeof n[q] === 'string' && n[q].length < 12000) return { m, [q]: n[q] }; const c = n.c; return typeof c?.candidate === 'string' && c.candidate.length < 600 ? { m, c: { candidate: c.candidate, sdpMid: c.sdpMid == null ? null : String(c.sdpMid).slice(0, 20), sdpMLineIndex: Number.isInteger(c.sdpMLineIndex) ? c.sdpMLineIndex : null } } : null; };
   function nhanMoi(k, t) {                                   // các tin từ bản 29, trả về true là đã xử lý
     const p = phong;
     if (t.k === 'chat') { const chu = CHAT.gon(t.t); if (chu && !dongNhanh(k.chat ??= {}, 8, 8)) { const ten = tenKhach(k); if (V.nghe(k.so, ten, chu)) return true; const m = k.b30 && Number.isInteger(t.n) && t.n > 0 && t.n < 1e9 ? `${k.so}.${t.n}` : CHAT.maMoi(), td = CHAT.trich(t.tl), them = { m, ...td ? { tl: t.tl, td } : {} }; if (CHAT.coTin(m)) return true; guiMoi({ k: 'chat', i: k.so, ten, t: chu, ...them }, k); CHAT.them(k.so, ten, chu, them); } }
     else if (t.k === 'timTin') { if (!dongNhanh(k.tim ??= {}, 12, 5)) { const ai = CHAT.datTim(t.m, k.so, !!t.c); if (ai) gui30({ k: 'timTin', m: t.m, ai }); } }
     else if (t.k === 'viec') { if (k.b30 && !dongNhanh(k.viec ??= {}, 20, 6)) V.xuLy(k.so, t); }
     else if (t.k === 'qua') { if (k.b30) nhanQua(k.so, t); }
+    // Hai máy hẹn nhau mở đường nói nhanh: chủ phòng chỉ chuyển lời
+    else if (t.k === 'noi') { const n = noiSach(t.n); if (!n || k.cam || dongNhanh(k.noi ??= {}, 500, 10)) return true; if (t.i === 0) TP.nhanDuong(k.so, n); else { const x = khachSo(t.i); if (x?.b31 && x !== k) x.day.gui({ k: 'noi', i: k.so, n }); } }
     else if (t.k === 'mic') { if (t.m && k.cam) k.day.gui({ k: 'tatMic' }); k.mic = !!t.m && !k.cam; baoNguoi(); }
     else if (t.k === 'xinFile') {
       const f = fileSach(t); if (!f) return true;
@@ -351,7 +355,7 @@ function cheNgheChung(qt) {
   // ================= Lên sân khấu hát cho cả phòng =================
   // Người hát nghe nhạc sớm hơn mọi người D giây, nên tiếng hát kịp tới các máy khác trước khi nhạc ở đó chạy tới câu ấy. Đồng hồ của phòng là máy chủ phòng, nên chủ phòng hát thì mọi người lùi lại D giây.
   const demHat = () => phong?.ngoai ? 2.2 : .8, diemSach = d => Math.max(0, Math.min(100, Math.round(+d) || 0)), chinhCua = t => ({ g: Math.max(0, Math.min(100, Math.round(+t.g) || 0)), t: Math.max(-7, Math.min(7, Math.round(+t.t) || 0)) });
-  // Song ca thì cả hai cùng nghe sớm như nhau, nên hát khớp với nhạc chứ không nghe được nhau; khán giả nghe cả hai khớp.
+  // Song ca thì cả hai cùng nghe sớm như nhau, nên hát theo nhạc, nghe nhau thì trễ một chút theo đường mạng; khán giả nghe cả hai khớp.
   const lechSan = p => { const s = p.sanHat, chu = laHat(s, 0); return !s ? 0 : laHat(s, soToi()) ? chu ? 0 : s.D : (chu ? -s.D : 0) - (p.bu29 || 0); };
   const baoSan = () => { guiMoi({ k: 'san', s: phong.sanHat }); };
   function datSan(s) { const p = phong; p.sanHat = s; p.diemCa = {}; clearTimeout(p.henKet); if (s) CHAT.he(T`${s.ten} lên sân khấu hát.`); else p.ca = null; baoSan(); apSan(); baoNguoi(); V.doiSan(); }
@@ -376,14 +380,14 @@ function cheNgheChung(qt) {
   const d2 = D => { const v = Object.values(D).filter(x => x !== null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; }, khachSo = i => cacKhach().find(k => k.so === i);
   let sanCu = null;
   function apSan() {
-    const p = phong, s = p?.sanHat || null, moi = s && s.i !== sanCu, toi = laHat(s, soToi()); sanCu = s ? s.i : null; TP.canMoc(!!s || !!p?.toiHat); qt.hat().phong(s && s.i !== soToi() ? { giong: s.g / 100, tong: s.t } : null); if (p) { p.nghi = p.nghiN = p.chinh = 0; p.nhayNgay = true; if (moi) { p.bu29 = 0; p.sanTu = performance.now(); } }
+    const p = phong, s = p?.sanHat || null, moi = s && s.i !== sanCu, toi = laHat(s, soToi()); sanCu = s ? s.i : null; TP.canMoc(!!s || !!p?.toiHat); qt.hat().phong(s && s.i !== soToi() ? { giong: s.g / 100, tong: s.t } : null); if (p) { p.nghi = p.nghiN = p.chinh = 0; p.nhayNgay = true; if (moi) { p.bu29 = 0; p.sanTu = performance.now(); } } TP.soat();
     if (moi && !toi) { if (qt.kara.dang || qt.che === 'chung' && !document.hidden && !document.querySelector('dialog:modal')) qt.kara.mo({ xem: true, tu: true }); else qt.bao(T`${tenSan(s)} đang hát cho cả phòng nghe.`, T('Vào xem'), () => qt.kara.mo({ xem: true }), 15000); }
     if (!s) qt.kara?.hetSan(); vePhong(); veNguoi(); qt.thuc();
   }
   function lenHat() {
     const p = phong; if (!p) return qt.kara.mo(); if (!p.chu && !p.b29) return qt.bao(T('Chủ phòng đang dùng bản cũ, cập nhật rồi mới hát chung được.')); if (p.sanHat && !laHat(p.sanHat, soToi()) && !(p.duocCa > performance.now())) return qt.bao(T`${tenSan(p.sanHat)} đang hát. Hết bài rồi tới bạn nhé.`); qt.kara.mo({ hat: true });
   }
-  const batDauHat = m => { const p = phong; if (!p || p.toiHat) return; p.toiHat = true; p.micCu = TP.mic; TP.tatMic(); TP.batHat(true); TP.canMoc(true); if (!p.chu) return p.day.gui({ k: 'len', ...m }); if (!lenSan(0, cd.ten, m)) { p.toiHat = false; TP.batHat(false); qt.kara.dong(); } };
+  const batDauHat = (m, duong) => { const p = phong; if (!p || p.toiHat) return; p.toiHat = true; p.micCu = TP.mic; TP.tatMic(); TP.batHat(true, duong); TP.canMoc(true); if (!p.chu) return p.day.gui({ k: 'len', ...m }); if (!lenSan(0, cd.ten, m)) { p.toiHat = false; TP.batHat(false); qt.kara.dong(); } };
   function thoiHat() { const p = phong; if (!p?.toiHat) return; p.toiHat = false; TP.batHat(false); p.duocCa = 0; p.chu ? xuongSan(0) : p.day.gui({ k: 'xuong' }); if (p.micCu) TP.batMic(); vePhong(); }
   const chinhHat = m => { const p = phong; if (!p?.toiHat) return; if (p.sanHat?.i2 === soToi()) return; if (p.chu) { if (p.sanHat?.i === 0) { Object.assign(p.sanHat, chinhCua(m)); baoSan(); } } else p.day.gui({ k: 'chinhHat', ...m }); };
   const guiDiem = (k, d) => { const p = phong; if (!p?.toiHat) return; if (p.chu) { if (laHat(p.sanHat, 0)) diemTu(0, k, d); return; } p.day.gui({ k, d }); if (k === 'ket' && !p.b30) CHAT.he(d === null ? T`${cd.ten} hát xong rồi.` : T`${cd.ten} được ${d} điểm.`); };
@@ -409,12 +413,12 @@ function cheNgheChung(qt) {
     $('phongMuc').hidden = !moi; for (const r of $('phongMuc').querySelectorAll('input')) r.checked = r.value === mucNay; if (moi) requestAnimationFrame(() => qt.truot?.xem()); for (const e of document.querySelectorAll('[data-phan]')) e.hidden = !trong || (moi ? e.dataset.phan !== mucNay : e.dataset.phan === 'chat' && !e.dataset.cu);
     $('phongTay').hidden = !moi; $('cxNut').hidden = !trong; $('roiPhong').hidden = !p || moi && mucNay !== 'phong'; qt.kara?.veVai();
     $('chungLink').hidden = !trong || moi && mucNay !== 'phong' && !minh; $('xinSo').textContent = p?.xin?.length || ''; $('xinSo').hidden = !p?.chu || !p.xin.length;
-    const s = p?.sanHat, toi = laHat(s, soToi()), mic = TP.mic; $('micNut').setAttribute('aria-pressed', mic); $('giuMa').setAttribute('aria-checked', !!p?.chu && cd.maQuen === p.ma); $('giuMa').hidden = !p?.chu; $('micChu').textContent = mic ? T('Đang mở micro') : T('Bật micro'); $('micNut').querySelector('use').setAttribute('href', mic ? '#i-mic' : '#i-micTat'); $('micNut').disabled = !!p?.toiHat;
+    const s = p?.sanHat, toi = laHat(s, soToi()), mic = TP.mic; $('micNut').setAttribute('aria-pressed', mic); $('giuMa').setAttribute('aria-checked', !!p?.chu && cd.maQuen === p.ma); $('giuMa').hidden = !p?.chu; $('micChu').textContent = mic ? T('Đang mở micro') : T('Bật micro'); $('micNut').querySelector('use').setAttribute('href', mic ? '#i-mic' : '#i-micTat'); $('micNut').disabled = !!p?.toiHat; $('kMicNut').setAttribute('aria-pressed', mic); $('kMicNut').title = mic ? T('Đang mở micro') : T('Bật micro'); $('kMicNut').setAttribute('aria-label', $('kMicNut').title); $('kMicNut').querySelector('use').setAttribute('href', mic ? '#i-mic' : '#i-micTat');
     $('hatNut').textContent = !s ? T('Hát cho cả phòng') : toi ? T('Trở lại sân khấu') : T`Xem ${tenSan(s)} hát`; $('hatNut').hidden = !moi || !p.chu && !p.b29;
     for (const [id, k] of [['choXin', 'choXin'], ['choChon', 'choChon'], ['choHat', 'choHat']]) { $(id).hidden = !p?.chu; $(id).setAttribute('aria-checked', cd[k]); }
     const q = p && !p.chu && p.nguoi?.find(n => n.toi)?.quyen; $('baiChu').textContent = !trong ? '' : p.chu ? T('Bấm vào bài nào trong danh sách của bạn là cả phòng cùng nghe bài đó.') : q ? T('Bạn được chọn bài. Bấm vào bài nào trong danh sách của bạn là cả phòng cùng nghe bài đó.') : p.dsChu && p.b29 ? T('Bấm vào một bài trong danh sách của bạn để xin chủ phòng phát bài đó.') : ''; $('xinMo').textContent = q ? T('Chọn trong danh sách của chủ phòng') : T('Xin bài');
   }
-  $('micNut').onclick = () => { if (TP.mic) return TP.tatMic(); if (!phong) return; if (phong.camMic) return qt.bao(T('Chủ phòng đang tắt micro của bạn.')); TP.batMic(); };
+  $('kMicNut').onclick = $('micNut').onclick = () => { if (TP.mic) return TP.tatMic(); if (!phong) return; if (phong.camMic) return qt.bao(T('Chủ phòng đang tắt micro của bạn.')); TP.batMic(); };
   $('hatNut').onclick = () => { const s = phong?.sanHat; s && !laHat(s, soToi()) ? qt.kara.mo({ xem: true }) : lenHat(); };
   $('choChon').onclick = () => { cd.choChon = !cd.choChon; qt.luu(); if (phong) for (const k of cacKhach()) k.quyen = undefined; phong ? baoNguoi() : vePhong(); }; $('choHat').onclick = () => { cd.choHat = !cd.choHat; qt.luu(); vePhong(); };
   function viecNguoi(nut, k) {
@@ -485,7 +489,7 @@ function cheNgheChung(qt) {
   // ================= Khách =================
   async function vao(ma) {
     if (phong || !coTen()) return; if (!ma) { $('nhapPhong').focus(); return qt.bao(T('Mã phòng có đủ 8 ký tự sau chữ KT-. Bạn xem lại mã nhé.')); }
-    giuNen.mo(); $('bao').hidden = true; qt.thoiXa(); qt.ngungTab(); qt.dungNhac(); qt.moMay();                              // mở loa ngay trong lần chạm này, lát nữa bài mới tự phát được
+    giuNen.mo(); $('bao').hidden = true; qt.thoiXa(); qt.ngungTab(); qt.dungNhac(); qt.moMay(); TP.chuanBi();                              // mở loa ngay trong lần chạm này, lát nữa bài mới tự phát được
     const p = phong = { chu: false, ma, kho: new Map(), do_: [], moc: [], mau: [], lech: null, bu: .05, nghi: 0, chinh: 0, so: 0, chu_: T('Đang tìm phòng') }; ve();
     let gom = null, chuId = `quanh-tai-${ma}`;
     const hong = chu => { if (phong !== p) return; dong(); qt.bao(chu); };
@@ -518,6 +522,7 @@ function cheNgheChung(qt) {
         else if (t.k === 'diem' || t.k === 'ket' || t.k === 'ketHat') nhanDiem(t);
         else if (t.k === 'khongHat') { p.toiHat = false; p.duocCa = 0; TP.batHat(false); TP.canMoc(!!p.sanHat); qt.kara.dong(); qt.bao(t.ten ? T`${chuNgan(t.ten, DAI_TEN)} đang hát. Hết bài rồi tới bạn nhé.` : T('Chủ phòng đang tắt phần hát cho cả phòng.')); }
         else if (t.k === 'moiXuong') { p.toiHat = false; TP.batHat(false); qt.kara.dong(); const luu = qt.kara.banThu(); qt.bao(t.het ? T('Cảm ơn bạn đã hát.') : T('Mời bạn xuống sân khấu nghỉ một chút.'), luu ? T('Lưu bài vừa hát') : '', luu, luu ? 20000 : 0); }
+        else if (t.k === 'noi') { const n = noiSach(t.n); if (n && Number.isInteger(t.i)) TP.nhanDuong(t.i, n); }
         else if (t.k === 'duoc') qt.bao(T`Chủ phòng đã nhận, sắp tới ${chuNgan(t.ten, 80)}.`);
         else if (t.k === 'dong') hong(T('Chủ phòng đã đóng phòng.'));
         else if (t.k === 'bai') { gom = { ...t, phan: [], nhan: 0 }; p.tai = gom; veTin(); }
@@ -535,7 +540,7 @@ function cheNgheChung(qt) {
   }
   // ---- Khách: tên mọi người, và bài YouTube, Spotify, SoundCloud của chủ phòng ----
   function nhanNguoi(p, t) {
-    const cu = p.nguoi, ds = (Array.isArray(t.ds) ? t.ds : []).slice(0, TOI_DA + 1).map((n, i) => ({ i: Number.isInteger(n?.i) ? n.i : i, ten: chuNgan(n?.t, DAI_TEN) || KHONG_TEN, chu: !!n?.c, cu: !!n?.cu, mic: !!n?.m, quyen: !!n?.q, nv: n?.v ? NHAN_VAT.sach(n.v) : null, toi: i === t.toi })); p.nguoi = ds; if (t.b >= 30) p.b30 = true; if (t.b >= 29 && !p.b29) { p.b29 = true; p.day.moHat(); } nhoPhong(p, ds.find(n => n.chu)?.ten, !!t.g); const toi = ds.find(n => n.toi), toiCu = cu?.find(n => n.toi); if (toi && !toi.chu && toi.quyen && (!toiCu || !toiCu.quyen)) qt.bao(T('Chủ phòng cho bạn chọn bài cho cả phòng.'));
+    const cu = p.nguoi, ds = (Array.isArray(t.ds) ? t.ds : []).slice(0, TOI_DA + 1).map((n, i) => ({ i: Number.isInteger(n?.i) ? n.i : i, ten: chuNgan(n?.t, DAI_TEN) || KHONG_TEN, chu: !!n?.c, cu: !!n?.cu, mic: !!n?.m, quyen: !!n?.q, nhanh: !!n?.h, cam: !!n?.x, nv: n?.v ? NHAN_VAT.sach(n.v) : null, toi: i === t.toi })); p.nguoi = ds; if (t.b >= 30) p.b30 = true; if (t.b >= 29 && !p.b29) { p.b29 = true; p.day.moHat(); } TP.soat(); nhoPhong(p, ds.find(n => n.chu)?.ten, !!t.g); const toi = ds.find(n => n.toi), toiCu = cu?.find(n => n.toi); if (toi && !toi.chu && toi.quyen && (!toiCu || !toiCu.quyen)) qt.bao(T('Chủ phòng cho bạn chọn bài cho cả phòng.'));
     if (cu && p.b29) for (const n of cu) if (!ds.some(x => x.i === n.i)) { TP.boNguoi(n.i); p.den?.delete(n.i); if (n.ten !== KHONG_TEN) CHAT.he(T`${n.ten} đã rời phòng.`); }
     if (cu && ds.length > cu.length) { const m = ds.at(-1); if (!m.toi && m.ten !== KHONG_TEN) qt.bao(T`${m.ten} vừa vào phòng.`); } if (cu && p.b29) for (const n of ds) if (!n.toi && n.ten !== KHONG_TEN && !cu.some(x => x.i === n.i && x.ten !== KHONG_TEN)) CHAT.he(T`${n.ten} vừa vào phòng.`); if (!cu) ve(); veNguoi(); veTin(); vePhong();
   }

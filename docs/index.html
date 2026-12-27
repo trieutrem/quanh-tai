@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Quanh tai</title>
-<meta name="ban" content="2.18.0">
+<meta name="ban" content="2.19.0">
 <meta name="claude:search" content="Trình nghe nhạc 8D bằng tiếng Việt. Người nghe thêm file nhạc của mình, đeo tai nghe và nghe tiếng bay vòng quanh đầu. Màn hình tím mận vẽ một cái đầu đeo tai nghe nhìn từ trên xuống, chấm tròn là nơi tiếng đang phát và có thể kéo đi. Có thể cho giọng hát và nhạc nền bay riêng, trộn tiếng mưa, quán cà phê, quạt, ve kêu để ngủ hoặc học bài, tập hát (giảm giọng ca sĩ, đổi tông, lặp đoạn), nghe chung với bạn bè qua mã phòng, nghe YouTube trên điện thoại nhờ máy tính, chơi bịt mắt bắt muỗi. Còn gọi là 8D audio player, spatial audio, binaural music player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#43163f">
@@ -474,7 +474,7 @@
 </form></dialog>
 
 <dialog id="kara" aria-labelledby="kTen">
-  <canvas id="kNen" aria-hidden="true"></canvas><div id="kCxBay" aria-hidden="true"></div>
+  <canvas id="kNen" aria-hidden="true"></canvas><div id="kHoi" role="alert"></div><div id="kCxBay" aria-hidden="true"></div>
   <div class="k-dau"><div><h2 id="kTen"></h2><p id="kCa"></p></div>
     <p id="kDiem" hidden><span id="kKhen" role="status"></span><b id="kDiemSo">0</b><small>điểm</small></p>
     <button id="kDong" class="tron-nut" title="Thoát karaoke" aria-label="Thoát karaoke"><svg aria-hidden="true"><use href="#i-bo"/></svg></button></div>
@@ -499,7 +499,7 @@
       <span id="kTongKhung" role="group" aria-label="Tông"><button id="kHa" class="tron-nut" title="Hạ tông" aria-label="Hạ tông">−</button><span class="k-tong">Tông <b id="kTong" aria-live="polite"></b></span><button id="kNang" class="tron-nut" title="Nâng tông" aria-label="Nâng tông">+</button></span></div>
     <p id="kThang" hidden>Nghe thẳng trên điện thoại thì không bớt được giọng ca sĩ. Nối với máy tính để bớt giọng, đổi tông.</p>
     <div id="kHat"><label id="kHieuO" hidden>Hiệu ứng giọng <select id="kHieu"></select></label><button type="button" id="kRu" class="phu" hidden></button><div id="kQua" role="group" aria-label="Tặng ca sĩ" hidden><button type="button" class="phu" data-qua="hoa"><svg aria-hidden="true"><use href="#i-hoa"/></svg>Tặng hoa</button><button type="button" class="phu nut-den" data-qua="den" aria-pressed="false"><svg aria-hidden="true"><use href="#i-den"/></svg>Bật đèn</button></div></div>
-    <div id="kPhongO" hidden><form id="kChatGo" class="chat-go"><input id="kChatO" class="o" placeholder="Nhắn cho cả phòng" aria-label="Nhắn cho cả phòng" autocomplete="off" enterkeyhint="send"><button class="tron-nut" title="Gửi" aria-label="Gửi"><svg aria-hidden="true"><use href="#i-gui"/></svg></button></form><div id="kCx" class="cam-xuc" role="group" aria-label="Thả biểu cảm"></div></div>
+    <div id="kPhongO" hidden><form id="kChatGo" class="chat-go"><input id="kChatO" class="o" placeholder="Nhắn cho cả phòng" aria-label="Nhắn cho cả phòng" autocomplete="off" enterkeyhint="send"><button class="tron-nut" title="Gửi" aria-label="Gửi"><svg aria-hidden="true"><use href="#i-gui"/></svg></button><button type="button" id="kMicNut" class="tron-nut" title="Bật micro" aria-label="Bật micro" aria-pressed="false"><svg aria-hidden="true"><use href="#i-micTat"/></svg></button></form><div id="kCx" class="cam-xuc" role="group" aria-label="Thả biểu cảm"></div></div>
   </div>
 </dialog>
 
@@ -567,6 +567,7 @@
 <script src="nhan-vat.js"></script>
 <script src="san-khau.js"></script>
 <script src="giong-hat.js"></script>
+<script src="noi-nhanh.js"></script>
 <script src="tieng-phong.js"></script>
 <script src="phong-chat.js"></script>
 <script src="phong-vui.js"></script>

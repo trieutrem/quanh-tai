@@ -63,6 +63,7 @@ function cheVuiPhong(qt, K) {
       khongCa() { if (p.ca?.i !== i) return; p.ca = null; if (p.sanHat) rieng(p.sanHat.i, { v: 'chu', c: T`${ten(i)} chưa hát cùng được.` }); },
       xinCa() { const s = p.sanHat; if (!s || s.i2 !== undefined || s.i === i || !cd.choHat && !la) return; (R.xinCa ??= new Map()).set(i, nay()); rieng(s.i, { v: 'xinCa', i, ten: ten(i) }); },
       choCa() { const j = +t.i; if (p.sanHat?.i !== i || p.sanHat.i2 !== undefined || !(nay() - R.xinCa?.get(j) < 60000)) return; p.ca = { i: j, den: nay() + 60000 }; rieng(j, { v: 'vaoCa' }); },
+      khongChoCa() { const j = +t.i; if (p.sanHat?.i !== i || !R.xinCa?.delete(j)) return; rieng(j, { v: 'chu', c: T`${ten(i)} chưa hát cùng được.` }); },
       thoiCa() { const s = p.sanHat; if (!s || s.i !== i || s.i2 === undefined) return; const j = s.i2; if (j) K.so(j)?.day.gui({ k: 'moiXuong', het: 1 }); else qt.kara.dong(); K.xuongSan(j); },
       // ---- Thi hát ----
       batThi() { if (!la) return; clearTimeout(R.cham?.h); R.cham = null; S.thi = S.thi ? null : { kq: [], cham: null, cup: false }; K.he(S.thi ? T('Cuộc thi hát bắt đầu. Ai muốn thi thì ghi tên trong mục Vui chơi.') : T('Cuộc thi hát đã kết thúc.')); bao('thi'); },
@@ -195,8 +196,8 @@ function cheVuiPhong(qt, K) {
     else if (t.v === 'dj') qt.bao(T`Tới lượt bạn làm DJ, chọn ${so(t.n, 1, 5)} bài nhé.`, T('Chọn bài'), djChonBai, 20000);
     else if (t.v === 'toiLuot') qt.bao(T`Tới lượt bạn hát bài ${K.gonTen(c(t.bai, 80))}.`, T('Lên sân khấu'), () => lam('nhanLuot'), 29000);
     else if (t.v === 'lenDi') lenDi(String(t.khoa ?? ''));
-    else if (t.v === 'moiCa') qt.bao(T`${c(t.ten, 24)} rủ bạn song ca.`, T('Hát cùng'), () => lam('nhanCa'), 35000);
-    else if (t.v === 'xinCa') { const i = +t.i; qt.bao(T`${c(t.ten, 24)} xin hát cùng bạn.`, T('Cho lên'), () => lam('choCa', { i }), 30000); }
+    else if (t.v === 'moiCa') qt.bao(T`${c(t.ten, 24)} rủ bạn song ca.`, T('Hát cùng'), () => lam('nhanCa'), 35000, () => lam('khongCa'));
+    else if (t.v === 'xinCa') { const i = +t.i; qt.bao(T`${c(t.ten, 24)} xin hát cùng bạn.`, T('Cho lên'), () => lam('choCa', { i }), 30000, () => lam('khongChoCa', { i })); }
     else if (t.v === 'vaoCa') { p.duocCa = nay() + 60000; K.lenHat(); }
     else if (t.v === 'quayHat') chonBai(T('Bạn hát bài nào?'), true).then(b => b && lam('ghiTen', b.nay ? { nay: 1 } : { b }));
     else if (t.v === 'quayBai') chonBai(T('Chọn một bài cho cả phòng')).then(b => b && lam('motBai', { b }));

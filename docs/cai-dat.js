@@ -26,7 +26,7 @@ function cheCaiDat(qt) {
 
   const to = n => n < 1e6 ? `${Math.ceil(n / 1e3)} KB` : n < 1e9 ? `${thapPhan((n / 1e6).toFixed(n < 1e7 ? 1 : 0))} MB` : `${thapPhan((n / 1e9).toFixed(1))} GB`, nhac = () => qt.ds.filter(b => b !== BAI_MAU);
   function ve() {
-    $('caiTenToi').value = cd.ten; $('canhCai').value = cd.canh; $('nguoiCai').value = cd.nguoiHat; $('sanCai').value = cd.sanKhau; for (const [id, k] of [['hoaRoi', 'roi'], ['loiCai', 'loi'], ['timLoiCai', 'timLoi'], ['phienAmCai', 'phienAm'], ['loiDichCai', 'loiDich'], ['ghiNgheCai', 'ghiNghe'], ['moSan', 'moSan']]) $(id).setAttribute('aria-checked', cd[k]);
+    $('caiTenToi').value = cd.ten; $('choTu').value = cd.choTu; $('pinCai').closest('.dong').hidden = !qt.coPin(); $('canhCai').value = cd.canh; $('nguoiCai').value = cd.nguoiHat; $('sanCai').value = cd.sanKhau; for (const [id, k] of [['hoaRoi', 'roi'], ['loiCai', 'loi'], ['timLoiCai', 'timLoi'], ['phienAmCai', 'phienAm'], ['loiDichCai', 'loiDich'], ['ghiNgheCai', 'ghiNghe'], ['moSan', 'moSan'], ['songCai', 'song'], ['pinCai', 'tietPin']]) $(id).setAttribute('aria-checked', cd[k]);
     const ds = nhac(), qua = qt.yt()?.bang?.kho().qua.length || 0, nang = ds.reduce((a, b) => a + (b.blob?.size || 0), 0);
     $('nhacSo').textContent = nang ? T`${ds.length} bài, ${to(nang)}` : T`${ds.length} bài`; $('xoaNhac').disabled = !ds.length; $('quaSo').textContent = T`${qua} bài`; $('xoaQua').disabled = !qua && !qt.tong?.tong(); qt.chinh().ve();
   }
@@ -47,6 +47,7 @@ function cheCaiDat(qt) {
   $('ghiNgheCai').onclick = () => { cd.ghiNghe = !cd.ghiNghe; luu(); ve(); }; $('moTong').onclick = () => qt.tong.mo();
   for (const [id, k] of [['phienAmCai', 'phienAm'], ['loiDichCai', 'loiDich']]) $(id).onclick = () => { cd[k] = !cd[k]; luu(); ve(); qt.loi().doiBai(); };
   $('loiCai').onclick = () => { cd.loi = !cd.loi; luu(); ve(); qt.loi().doiBai(); };
+  $('songCai').onclick = () => { cd.song = !cd.song; luu(); ve(); qt.veLuc(); qt.song.ve(); if (cd.song && qt.dang) qt.doBai(qt.dang); }; $('pinCai').onclick = () => { cd.tietPin = !cd.tietPin; luu(); qt.xemPin(true); ve(); }; $('choTu').onchange = e => { cd.choTu = +e.target.value; luu(); };
   $('caiChinh').onclick = () => { h.close(); if (qt.dh.web || !['nhac', 'yt'].includes(qt.che)) qt.doiChe('nhac'); qt.truot.moCot(); $('moThem').click(); };
 
   $('canhCai').onchange = e => qt.san.doi(e.target.value); $('nguoiCai').onchange = e => { cd.nguoiHat = e.target.value; luu(); }; $('sanCai').replaceChildren(...SAN_KIEU.map(k => new Option(SAN_TEN[k], k))); $('sanCai').onchange = e => { cd.sanKhau = e.target.value; luu(); qt.chung().vui().doiCanh(); qt.thuc(3000); };
@@ -54,7 +55,7 @@ function cheCaiDat(qt) {
 
   // ---- Phím tắt ----
   const phim = ds => ds.map(([ten, ...cach]) => { const d = document.createElement('div'), t = document.createElement('span'), p = document.createElement('span'); d.className = 'dong'; t.className = 'ten'; t.textContent = ten; p.className = 'phim'; cach.forEach((c, i) => { if (i) p.append(T('hoặc')); for (const k of c) { const e = document.createElement('kbd'); e.textContent = k; p.append(e); } }); d.append(t, p); return d; });
-  $('phimDs').replaceChildren(...phim([[T('Phát hoặc dừng'), [T('Phím cách')]], [T('Tua lùi, tua tới 5 giây'), ['←'], ['→']], [T('Trở về, đi tới màn khác'), ['Alt', '←'], ['Alt', '→']], [T('Đổi thứ tự bài đang chọn trong danh sách'), ['Alt', '↑'], ['Alt', '↓']], [T('Đóng bảng đang mở'), ['Esc']]]));
+  $('phimDs').replaceChildren(...phim([[T('Phát hoặc dừng'), [T('Phím cách')]], [T('Tua lùi, tua tới 5 giây'), ['←'], ['→']], [T('Trở về, đi tới màn khác'), ['Alt', '←'], ['Alt', '→']], [T('Đổi thứ tự bài đang chọn trong danh sách'), ['Alt', '↑'], ['Alt', '↓']], [T('Mở, đóng màn hình chờ'), ['F']], [T('Đóng bảng đang mở'), ['Esc']]]));
   $('phimDsApp').replaceChildren(...phim([[T('Phát, dừng'), ['Ctrl', 'Alt', 'P']], [T('Bài trước, bài sau'), ['Ctrl', 'Alt', '←'], ['Ctrl', 'Alt', '→']], [T('Nhỏ, to hơn'), ['Ctrl', 'Alt', '↓'], ['Ctrl', 'Alt', '↑']], [T('Cửa sổ nhỏ'), ['Ctrl', 'Alt', 'M']]]));
 
   // ---- Dữ liệu ----
@@ -83,7 +84,7 @@ function cheCaiDat(qt) {
     qt.boRieng(); for (const k in cd) if (!RIENG.includes(k) && typeof g.caiDat[k] === typeof cd[k]) cd[k] = g.caiDat[k];
     luu(); app?.doiTieng?.(cd.tieng === 'en' ? 'en' : 'vi'); taiLai('kho', 'xong');
   };
-  $('xoaQua').onclick = async () => { if (!await hoiChac(T('Xóa lịch sử nghe?'), T('Danh sách Đã nghe và tổng kết các tháng sẽ mất. Bài yêu thích vẫn còn.'), T('Xóa'))) return; qt.yt().bang.xoaQua(); qt.loi().xoaKho(); qt.tong.xoa(); ve(); bao(T('Đã xóa lịch sử nghe.')); };
+  $('xoaQua').onclick = async () => { if (!await hoiChac(T('Xóa lịch sử nghe?'), T('Danh sách Đã nghe và tổng kết các tháng sẽ mất. Bài yêu thích vẫn còn.'), T('Xóa'))) return; qt.yt().bang.xoaQua(); qt.loi().xoaKho(); qt.song.xoa(); qt.tong.xoa(); ve(); bao(T('Đã xóa lịch sử nghe.')); };
   $('xoaNhac').onclick = async () => { if (!await hoiChac(T('Xóa hết nhạc đã thêm?'), T`${nhac().length} bài sẽ bị xóa khỏi Quanh tai và không lấy lại được. File gốc trong máy bạn vẫn còn.`, T('Xóa'))) return; await qt.xoaHet(); ve(); bao(T('Đã xóa hết nhạc.')); };
   $('datLai').onclick = async () => {
     if (!await hoiChac(T('Đặt lại mọi tùy chỉnh?'), T('Âm thanh, giao diện và ngôn ngữ trở về như lúc mới cài. Nhạc, danh sách phát và kết nối với điện thoại vẫn còn.'), T('Đặt lại'))) return;
@@ -99,5 +100,5 @@ function cheCaiDat(qt) {
 
   app?.doiTieng?.(TIENG);
   function moLai() { let m = null; try { m = JSON.parse(sessionStorage.getItem('quanhtai.mocai')); sessionStorage.removeItem('quanhtai.mocai'); } catch { /* bỏ qua */ } if (!m || !nutMuc.some(n => n.dataset.muc === m[0])) return; mo(m[0]); if (m[1] === 'xong') bao(T('Đã khôi phục xong.')); }
-  return { mo, veMoi, moLai, bao };
+  return { mo, veMoi, moLai, bao, ve };
 }

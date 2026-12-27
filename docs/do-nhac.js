@@ -20,7 +20,12 @@ function thoDoNhac() {
     }
     const P = []; for (let j = 0; j + 4 <= so; j++) P.push((E[j] + E[j + 1] + E[j + 2] + E[j + 3]) / 4);
     const L = e => -.691 + 10 * Math.log10(e + 1e-12), tb = p => p.reduce((a, v) => a + v, 0) / (p.length || 1), nghe = P.filter(e => L(e) > -70), nguong = L(tb(nghe)) - 10;   // bỏ các đoạn gần như im lặng
-    return { to: L(tb(nghe.filter(e => L(e) > nguong))), dinh, cao: caoTrao(E) };
+    return { to: L(tb(nghe.filter(e => L(e) > nguong))), dinh, cao: caoTrao(E), song: dangSong(E) };
+  }
+  // Dạng sóng cho thanh thời gian: chia bài thành 200 khúc, mỗi khúc một ký tự ghi độ to (xem song-nhac.js)
+  function dangSong(E) {
+    let s = ''; for (let i = 0; i < 200; i++) { const a = Math.floor(i * E.length / 200), z = Math.max(a + 1, Math.floor((i + 1) * E.length / 200)); let e = 0, n = 0; for (let k = a; k < z && k < E.length; k++) { e += E[k]; n++; } s += String.fromCharCode(48 + Math.max(1, Math.min(74, Math.round((10 * Math.log10(e / (n || 1) + 1e-9) + 46) / 44 * 74)))); }
+    return s;
   }
   // Cao trào: các đoạn to hơn hẳn phần còn lại của bài. Lấy độ to trung bình trong 4 giây, nửa giây xem một lần. Bài to đều từ đầu tới cuối thì không có.
   function caoTrao(E) {
@@ -62,7 +67,7 @@ function thoDoNhac() {
     let o4 = 0; m = -1; for (let b = 0; b < 4; b++) { const e = tai(go[0], p + b * T, 4 * T) + .3 * tai(go[1], p + b * T, 4 * T); if (e > m) { m = e; o4 = b; } }
     return { nhip: 6000 / T, dau: ((giua + p + o4 * T) % (4 * T)) / 100 };
   }
-  onmessage = ({ data: { kenh, sr, chiTo } }) => { const k = kenh.length > 1 ? kenh : [kenh[0], kenh[0]]; postMessage({ ...doTo(k, sr), ...chiTo ? { nhip: 0, dau: 0, vao: 0, ra: 0, cao: [] } : { ...doNhip(k, sr), ...doIm(k, sr) } }); };
+  onmessage = ({ data: { kenh, sr, chiTo } }) => { const k = kenh.length > 1 ? kenh : [kenh[0], kenh[0]]; postMessage({ ...doTo(k, sr), ...chiTo ? { nhip: 0, dau: 0, vao: 0, ra: 0, cao: [], song: '' } : { ...doNhip(k, sr), ...doIm(k, sr) } }); };
 }
 
 const DoNhac = {
@@ -74,9 +79,9 @@ const DoNhac = {
       w.postMessage({ kenh, sr, chiTo }, kenh.map(k => k.buffer));
     });
   },
-  // Trả về { to, dinh, nhip, dau, vao, ra }. ra bằng 0 là chưa biết. Bài quá dài thì nghe thử ba khúc.
+  // Trả về { to, dinh, nhip, dau, vao, ra, cao, song }. ra bằng 0 là chưa biết. Bài quá dài thì nghe thử ba khúc.
   async do(blob, dai) {
-    const gon = r => ({ to: Math.round(r.to * 10) / 10, dinh: Math.round(r.dinh * 1000) / 1000, nhip: Math.round(r.nhip * 100) / 100, dau: Math.round(r.dau * 1000) / 1000, vao: Math.round(r.vao * 100) / 100, ra: Math.round(r.ra * 100) / 100, cao: r.cao });
+    const gon = r => ({ to: Math.round(r.to * 10) / 10, dinh: Math.round(r.dinh * 1000) / 1000, nhip: Math.round(r.nhip * 100) / 100, dau: Math.round(r.dau * 1000) / 1000, vao: Math.round(r.vao * 100) / 100, ra: Math.round(r.ra * 100) / 100, cao: r.cao, song: r.song || '' });
     if (dai > 600) {
       if (!await NguonNhac.catDuoc(blob)) return null;
       const n = await NguonNhac.mo(blob, dai), k = [new Float32Array(96 * 48000), new Float32Array(96 * 48000)]; if (!n.cat) return null;

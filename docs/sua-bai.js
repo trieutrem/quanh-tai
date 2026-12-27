@@ -17,7 +17,7 @@ function cheSuaBai(qt) {
 
   const bia = () => ({ ...b, ten: o.value.trim() || b.ten, anh: anh === undefined ? b.anh : anh });
   function ve() {
-    const x = bia(), d = don(o.value, ca.value.trim()); qt.danhSach().veBia($('tenBia'), x); $('tenBoAnh').hidden = !x.anh;
+    if (!b) return; const x = bia(), d = don(o.value, ca.value.trim()); qt.danhSach().veBia($('tenBia'), x); $('tenBoAnh').hidden = !x.anh;
     $('tenDon').hidden = !o.value.trim() || d.ten === o.value.trim() && d.caSi === ca.value.trim(); $('tenDoi').hidden = !o.value.trim() || !ca.value.trim(); $('tenDon').parentElement.hidden = $('tenDon').hidden && $('tenDoi').hidden;
   }
   o.oninput = ca.oninput = ve;

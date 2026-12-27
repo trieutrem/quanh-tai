@@ -26,7 +26,8 @@ function cheDanhSach(qt) {
   function cua(id) { if (TU[id]) return TU[id].lay(qt.ds.filter(b => b !== BAI_MAU)).slice(0, 50); const d = id && layDs(id); if (!d) return qt.ds; const m = bang(); return d.bai.map(i => m.get(i)).filter(Boolean); }
   // tìm không cần gõ dấu
   const tron = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
-  const dangXem = () => { const t = tron(tim).split(/\s+/).filter(Boolean), ds = xem === qt.dsPhat ? hang(xem) : cua(xem); return t.length ? ds.filter(b => { const s = tron(`${b.ten} ${b.caSi}`); return t.every(x => s.includes(x)); }) : ds; };
+  const nhoTron = new WeakMap(), tronBai = b => { const k = `${b.ten} ${b.caSi}`; let c = nhoTron.get(b); if (c?.k !== k) nhoTron.set(b, c = { k, s: tron(k) }); return c.s; };   // gõ thêm một chữ thì khỏi bỏ dấu lại cả nghìn tên bài
+  const dangXem = () => { const t = tron(tim).split(/\s+/).filter(Boolean), ds = xem === qt.dsPhat ? hang(xem) : cua(xem); return t.length ? ds.filter(b => { const s = tronBai(b); return t.every(x => s.includes(x)); }) : ds; };
 
   // ---- Ảnh bìa ----
   const url = new WeakMap(), urlAnh = b => { if (b?.yt && !b.anh) return `https://i.ytimg.com/vi/${b.yt}/mqdefault.jpg`; if (!b?.anh) return ''; if (typeof b.anh === 'string') return b.anh; if (!url.has(b.anh)) url.set(b.anh, URL.createObjectURL(b.anh)); return url.get(b.anh); };
@@ -36,24 +37,51 @@ function cheDanhSach(qt) {
   }
 
   // ---- Vẽ danh sách ----
-  const TRONG = $('trong').textContent;
+  // Danh sách dài thì chỉ dựng các hàng gần chỗ đang nhìn, phần còn lại chừa trống đúng bằng chiều cao của nó. Vài nghìn bài vẫn nhẹ như vài chục bài.
+  const TRONG = $('trong').textContent, NHIEU = 120, DEM = 18, HANG = 52, tao = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+  let dsVe = [], dau = 0, cuoi = 0, cao = HANG;             // đang dựng các hàng từ dau tới trước cuoi
+  function taoHang(b, i) {
+    const li = tao('li'), mo = tao('button', 'mo'), bia = tao('span', 'bia'), ten = tao('b'), t = tao('time'), n = tao('button', 'nhieu');
+    li.bai = b; ten.textContent = b.ten; t.textContent = b.dai ? gio(b.dai) : ''; veBia(bia, b); bia.setAttribute('aria-hidden', 'true');
+    mo.append(bia, ten, t); if (b.caSi) { const c = tao('small'); c.textContent = b.caSi; mo.append(c); }
+    if (b === (qt.dang?.yt || !qt.tab && !qt.xaDang ? qt.dang : null)) { li.className = 'dang'; mo.setAttribute('aria-current', 'true'); }
+    n.setAttribute('aria-label', T`Làm gì với ${b.ten}`); n.setAttribute('aria-haspopup', 'menu'); n.innerHTML = '<svg aria-hidden="true"><use href="#i-nhieu"/></svg>';
+    if (dsVe.length > NHIEU) { li.setAttribute('aria-setsize', dsVe.length); li.setAttribute('aria-posinset', i + 1); }
+    li.append(mo, n); return li;
+  }
+  const taoKhuc = (a, z) => dsVe.slice(a, z).map((b, i) => taoHang(b, a + i));
+  function nhin() {                                         // đang nhìn thấy từ hàng nào tới hàng nào
+    const r = ol.getBoundingClientRect(), k = khung.getBoundingClientRect(), n = dsVe.length, so = v => Math.max(0, Math.min(n, v));
+    const a = so(Math.floor((Math.max(0, k.top) - r.top) / cao)), z = so(Math.ceil((Math.min(innerHeight, k.bottom) - r.top) / cao)); return z > a ? [a, z] : [Math.max(0, Math.min(a, n - 12)), so(a + 12)];
+  }
+  const chua = () => { ol.style.paddingTop = dau ? `${dau * cao}px` : ''; ol.style.paddingBottom = cuoi < dsVe.length ? `${(dsVe.length - cuoi) * cao}px` : ''; };
+  function dung() {                                         // dựng lại từ đầu
+    const n = dsVe.length, [a, z] = n > NHIEU ? nhin() : [0, n]; dau = n > NHIEU ? Math.max(0, a - DEM) : 0; cuoi = n > NHIEU ? Math.min(n, z + DEM) : n;
+    ol.replaceChildren(...taoKhuc(dau, cuoi)); chua();
+  }
+  function doiKhuc(a, z) {                                    // đổi khúc đang dựng, hàng nào còn dùng thì giữ nguyên để khỏi mất chỗ đang chọn bằng bàn phím
+    if (a >= cuoi || z <= dau) ol.replaceChildren(...taoKhuc(a, z)); else {
+      const bo = [...ol.children]; bo.slice(0, Math.max(0, a - dau)).forEach(e => e.remove()); if (z < cuoi) bo.slice(z - dau).forEach(e => e.remove());
+      if (a < dau) ol.prepend(...taoKhuc(a, dau)); if (z > cuoi) ol.append(...taoKhuc(cuoi, z));
+    }
+    dau = a; cuoi = z; chua();
+  }
+  function cuonToi() {
+    const n = dsVe.length; if (n <= NHIEU || !khung.offsetWidth) return;
+    const [a, z] = nhin(); if ((dau === 0 || a - dau > 5) && (cuoi === n || cuoi - z > 5)) return;
+    const x = Math.max(0, a - DEM), y = Math.min(n, z + DEM); keo?.dang ? doiKhuc(Math.min(x, dau), Math.max(y, cuoi)) : doiKhuc(x, y);
+  }
+  document.addEventListener('scroll', cuonToi, { capture: true, passive: true });      // máy tính cuộn trong khung danh sách, điện thoại cuộn cả trang
+  new ResizeObserver(() => { const c = ol.firstElementChild?.getBoundingClientRect().height; if (c > 20 && Math.abs(c - cao) > .01) { cao = c; chua(); } cuonToi(); }).observe(khung);
   function ve() {
     if (xem && !layDs(xem) && !TU[xem]) xem = '';
-    const dsXem = dangXem(), phat = qt.dang?.yt || !qt.tab && !qt.xaDang ? qt.dang : null, tao = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
-    ol.replaceChildren(...dsXem.map(b => {
-      const li = tao('li'), mo = tao('button', 'mo'), bia = tao('span', 'bia'), ten = tao('b'), t = tao('time'), n = tao('button', 'nhieu');
-      li.bai = b; ten.textContent = b.ten; t.textContent = b.dai ? gio(b.dai) : ''; veBia(bia, b); bia.setAttribute('aria-hidden', 'true');
-      mo.append(bia, ten, t); if (b.caSi) { const c = tao('small'); c.textContent = b.caSi; mo.append(c); }
-      if (b === phat) { li.className = 'dang'; mo.setAttribute('aria-current', 'true'); }
-      n.setAttribute('aria-label', T`Làm gì với ${b.ten}`); n.setAttribute('aria-haspopup', 'menu'); n.innerHTML = '<svg aria-hidden="true"><use href="#i-nhieu"/></svg>';
-      li.append(mo, n); return li;
-    }));
-    const that = qt.ds.filter(b => b !== BAI_MAU).length;
-    $('dsChon').replaceChildren(...[['', T`Tất cả bài${that ? ` (${that})` : ''}`], ...that > 4 || TU[xem] ? Object.entries(TU).map(([id, t]) => [id, t.ten]) : [], ...dsp.map(d => [d.id, `${d.ten} (${cua(d.id).length})`]), ['+', T('Tạo danh sách mới')]].map(([v, c]) => new Option(c, v, false, v === xem)));
+    const dsXem = dsVe = dangXem(); dung();
+    const that = qt.ds.filter(b => b !== BAI_MAU).length, m = dsp.length && bang();
+    $('dsChon').replaceChildren(...[['', T`Tất cả bài${that ? ` (${that})` : ''}`], ...that > 4 || TU[xem] ? Object.entries(TU).map(([id, t]) => [id, t.ten]) : [], ...dsp.map(d => [d.id, `${d.ten} (${d.bai.filter(i => m.has(i)).length})`]), ['+', T('Tạo danh sách mới')]].map(([v, c]) => new Option(c, v, false, v === xem)));
     $('dsNhieu').hidden = !xem; $('timKhung').hidden = that < 7 && !tim;
     $('trong').hidden = dsXem.length > (xem || tim ? 0 : that ? 0 : 1);
     $('trong').textContent = tim ? T('Không có bài nào khớp.') : TU[xem] ? xem !== 'tu:moi' && !cd.ghiNghe ? T('Đang tắt ghi số liệu. Bật lại trong Cài đặt, mục Dữ liệu.') : TU[xem].trong : xem ? T('Danh sách này chưa có bài.') : TRONG;
-    if (qt.dang !== cuon) { cuon = qt.dang; ol.querySelector('.dang')?.scrollIntoView({ block: 'nearest' }); }
+    if (qt.dang !== cuon) { cuon = qt.dang; const i = dsVe.indexOf(cuon); if (i >= 0 && (i < dau || i >= cuoi)) doiKhuc(Math.max(0, i - DEM), Math.min(dsVe.length, i + DEM)); ol.querySelector('.dang')?.scrollIntoView({ block: 'nearest' }); }
     qt.chung()?.doiDs?.();
   }
   const xemBai = id => { xem = layDs(id) || TU[id] ? id : ''; };
@@ -142,7 +170,7 @@ function cheDanhSach(qt) {
   // ---- Kéo để đổi thứ tự: chuột thì kéo luôn, ngón tay thì giữ một chút rồi kéo ----
   let keo = null;
   function xepLai() {
-    const thu = [...ol.children].map(li => li.bai), d = layDs(xem);
+    const thu = [...dsVe.slice(0, dau), ...[...ol.children].map(li => li.bai), ...dsVe.slice(cuoi)], d = layDs(xem);
     if (d) { d.bai = thu.map(b => b.id); luu(); ve(); return; }
     // bài vừa kéo nhận số thứ tự nằm giữa hai bài cạnh nó, nên chỉ phải ghi lại đúng một bài
     qt.ds = thu; const b = keo.li.bai, i = thu.indexOf(b), a = thu.slice(0, i).reverse().find(x => x !== BAI_MAU), c = thu.slice(i + 1).find(x => x !== BAI_MAU);

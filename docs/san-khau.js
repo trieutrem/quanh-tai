@@ -95,7 +95,7 @@ function taoSanKhau() {
     if (anh?.width) { const k = Math.max(w / anh.width, w / a / anh.height * (h / (w / a))) * (1.04 + dap * .03), iw = anh.width * k, ih = anh.height * k * (h * a / w); try { n.drawImage(anh, (w - iw) / 2 + Math.sin(s.t * .11) * (iw - w) * .5, (h - ih) / 2 + Math.cos(s.t * .09) * Math.max(0, ih - h) * .5, iw, ih); } catch { anh = null; } n.fillStyle = `rgb(8 0 14 / ${(.44 - dap * .16).toFixed(2)})`; n.fillRect(0, 0, w, h); }
     else {
       const d = n.createLinearGradient(0, 0, w, h); d.addColorStop(0, pha(nen[1], mau[0], .3)); d.addColorStop(.5, pha(nen[0], mau[2], .3)); d.addColorStop(1, pha(nen[1], mau[1], .3)); n.fillStyle = d; n.fillRect(0, 0, w, h); n.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 5; i++) { const k = (s.t * .1 + i / 5) % 1; n.strokeStyle = mo(mau[i % 3], (1 - k) * (.22 + dap * .4)); n.lineWidth = 1.5 + (1 - k) * 5; n.beginPath(); n.ellipse(w / 2, h * .62, k * w * .68, k * h * 1.05, 0, 0, TAU); n.stroke(); }
+      for (let i = 0; i < 5; i++) { const k = Math.max(0, (s.t * .1 + i / 5) % 1); n.strokeStyle = mo(mau[i % 3], (1 - k) * (.22 + dap * .4)); n.lineWidth = 1.5 + (1 - k) * 5; n.beginPath(); n.ellipse(w / 2, h * .62, k * w * .68, k * h * 1.05, 0, 0, TAU); n.stroke(); }
     }
     n.globalCompositeOperation = 'lighter'; const c = 32, b = w / c; for (let i = 0; i < c; i++) { const x = Math.abs(i - (c - 1) / 2) / (c / 2), v = s.pho ? s.pho[Math.floor(x * 22)] / 255 : nang * (.35 + .65 * Math.abs(Math.sin(i * 1.7 + s.t * (2 + i % 5)))) * (1 - x * .5), y = Math.max(1, v ** 1.5 * h * .6); n.fillStyle = mo(pha(mau[0], mau[1], x), .5); n.fillRect(i * b + 1, h - y, b - 2, y); }
     n.globalCompositeOperation = 'source-over';

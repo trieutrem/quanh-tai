@@ -11,23 +11,27 @@ function cheChinhThem(qt) {
   $('eq').innerHTML = DAI.map((t, i) => `<div><label for="eq${i}" class="hai-dau"><span>${t} <small>${HZ[i]}</small></span><output id="eq${i}-o"></output></label><input id="eq${i}" type="range" min="-12" max="12" step="1"></div>`).join('');
   $('kieuAm').innerHTML = [...Object.entries(KIEU_AM).map(([k, [t]]) => `<option value="${k}">${t}</option>`), `<option value="" disabled>${T('Tự chỉnh')}</option>`].join('');
   $('coTai').innerHTML = Object.entries(KIEU_TAI).map(([k, v]) => `<label><input type="radio" name="coTai" value="${k}"><span>${v.ten}</span></label>`).join('');
-  const datEq = eq => { cd.eq = eq; qt.may?.datEq(eq); veEq(); luu(); };
+  const datEq = eq => { cd.eq = eq; qt.may?.datEq(eqGop(cd)); veEq(); luu(); };
   DAI.forEach((_, i) => { $(`eq${i}`).oninput = e => datEq(cd.eq.map((v, j) => j === i ? +e.target.value : v)); });
   $('kieuAm').onchange = e => datEq([...KIEU_AM[e.target.value][1]]);
   $('coTai').onchange = e => { cd.tai = e.target.value; qt.may?.datTai(cd.tai); BoCham.doiTai(cd.tai); luu(); };
+  $('taiNghe').replaceChildren(...Object.entries(TAI_NGHE).map(([k, v]) => new Option(v.ten, k))); $('taiNghe').onchange = e => { cd.taiNghe = e.target.value; datEq(cd.eq); };
   function veEq() {
     cd.eq.forEach((v, i) => { const o = $(`eq${i}`), c = v ? `${v > 0 ? '+' : ''}${v} dB` : '0'; o.value = v; $(`eq${i}-o`).textContent = c; o.setAttribute('aria-valuetext', c); toDay(o); });
     $('kieuAm').value = Object.keys(KIEU_AM).find(k => String(KIEU_AM[k][1]) === String(cd.eq)) || '';
   }
   const cong = (id, k, lam) => { $(id).onclick = () => { cd[k] = !cd[k]; ve(); lam?.(); luu(); }; };
   cong('nhip', 'nhip', () => { qt.doBai(qt.dang); qt.theoNhip(); }); cong('deu', 'deu', () => { qt.doBai(qt.dang); qt.datTo(); });
+  cong('cao', 'cao', () => { qt.doBai(qt.dang); qt.theoNhip(); }); cong('lien', 'lien', () => qt.doBai(qt.dang));
   $('noi').oninput = e => { cd.noi = +e.target.value; ve(); luu(); };
   function veNhip() {
     const d = qt.dang, n = d?.do?.nhip, c = !cd.nhip ? '' : qt.tab || qt.xaDang ? T('Nhạc từ web thì không đo nhịp được, tiếng bay theo thanh Một vòng.') : !d ? T('Phát một bài để đo nhịp.') : d.do === undefined ? T('Đang đo nhịp.') : n ? T`Bài này khoảng ${Math.round(n)} nhịp mỗi phút, một vòng ${thapPhan(qt.giayBay().toFixed(1))} giây.` : T('Không nghe ra nhịp đều ở bài này, tiếng bay theo thanh Một vòng.');
     if ($('nhipChu').textContent !== c) $('nhipChu').textContent = c;
+    const s = d?.do?.cao, e = !cd.cao || qt.tab || qt.xaDang || !d?.do ? '' : s?.length ? T`Bài này có cao trào ở ${s.slice(0, 5).map(x => `${Math.floor(x[0] / 60)}:${String(Math.floor(x[0] % 60)).padStart(2, '0')}`).join(', ')}.` : s ? T('Bài này to đều từ đầu tới cuối nên không có đoạn bung ra.') : '';
+    if ($('caoChu').textContent !== e) $('caoChu').textContent = e;
   }
   function ve() {
-    veEq(); veNhip(); veNhe(); for (const k of ['nhip', 'deu']) $(k).setAttribute('aria-checked', cd[k]);
+    veEq(); veNhip(); veNhe(); $('taiNghe').value = cd.taiNghe; for (const k of ['nhip', 'deu', 'cao', 'lien']) $(k).setAttribute('aria-checked', cd[k]);
     $('coTai').querySelector(`[value=${cd.tai}]`).checked = true;
     $('noi').value = cd.noi; $('noi-o').textContent = cd.noi ? T`${cd.noi} giây` : T('tắt'); toDay($('noi'));
   }

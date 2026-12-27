@@ -31,7 +31,6 @@ function cheTimLoi(qt) {
     const ds = Object.entries(kho); if (ds.length > 80) for (const [k] of ds.filter(e => e[1].n !== 'tay').sort((a, b) => a[1].g - b[1].g).slice(0, ds.length - 60)) delete kho[k];
     try { localStorage.setItem(KHO, JSON.stringify(kho)); } catch { /* đầy chỗ thì chỉ nhớ tới lúc đóng trang */ }
   };
-  const TAM = [T('Đang mở bài'), T('Bài trên YouTube'), 'Đang mở bài', 'Bài trên YouTube', ''];      // tên đặt tạm lúc bài chưa mở xong
   const khoa = b => b?.yt || (b ? `${tronChu(b.ten)}|${tronChu(b.caSi)}` : '');
   // l: lời, n: nguồn (video, kho, may, dich, tay), le: lệch mấy giây, ck: chưa khớp giờ với bản đang nghe
   const dat = (b, m) => { const k = khoa(b); kho[k] = { le: 0, v: 2, ...m, g: Date.now() }; truot.delete(k); luu(); qt.loi().doiBai(); };
@@ -39,9 +38,10 @@ function cheTimLoi(qt) {
 
   // ---- Phụ đề của video, main.js nhờ trang YouTube đưa ----
   let doi = null;
-  app?.khiWebChu?.(t => { if (doi && t?.id === doi.id) { doi.ok(t); doi = null; } });
-  const hoiChu = id => !app?.xinChu || qt.webTin?.id !== id ? null : new Promise(ok => { doi?.ok(null); const n = doi = { id, ok }; setTimeout(() => { if (doi === n) doi = null; ok(null); }, 27000); app.xinChu(id); });
-  const gio = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`, raLrc = d => { const tung = d.reduce((n, x) => n + (x.tu?.length || 0), 0) < 2500; return d.map(x => `[${gio(x.t)}]${tung && x.tu?.length > 1 ? x.tu.map(([t, c]) => `<${gio(t)}>${c}`).join(' ') : x.chu}`).join('\n'); };
+  app?.khiWebChu?.(t => { if (doi && t?.id === doi.id && !!t.dich === !!doi.dich) { doi.ok(t); doi = null; } });
+  const hoiChu = (id, dich) => !app?.xinChu || qt.webTin?.id !== id ? null : new Promise(ok => { doi?.ok(null); const n = doi = { id, ok, dich }; setTimeout(() => { if (doi === n) doi = null; ok(null); }, 27000); app.xinChu(id, dich); });
+  const gio = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`, raLrc = d => { const tung = d.reduce((n, x) => n + (x.tu?.length || 0), 0) < 2500; return d.map(x => `[${gio(x.t)}]${tung && x.tu?.length > 1 ? x.tu.map(([t, c]) => `<${gio(t)}>${c}`).join(' ') : x.chu}${(x.kem || []).map(c => `\n[${gio(x.t)}]${c}`).join('')}`).join('\n'); };
+  const GIO = ds => ds.filter(d => d.chu && d.t !== null);
 
   // ---- Kho lời mở ----
   async function hoiKho(b) {
@@ -64,13 +64,33 @@ function cheTimLoi(qt) {
     return [...co.values()].sort((a, c) => c.diem - a.diem).slice(0, 8);
   }
 
+  // Kho hay có riêng bản phiên âm và bản dịch của cùng bài hát, ghi giờ giống bản gốc: ghép vào làm câu phụ
+  function ghepBan(l, ds) {
+    const a = docLoi(l), g = GIO(a), tieng = PhienAm.tieng(g.map(d => d.chu)); if (!tieng || g.some(d => d.kem)) return l; let pa = null, dich = null;
+    for (const c of ds) {
+      if (c.l === l || !c.gio) continue; const x = GIO(docLoi(c.l)), loai = PhienAm.loai(x.map(d => d.chu)); if (loai !== 'latinh' && loai !== TIENG || (loai === 'latinh' ? pa : dich)) continue;
+      const kem = g.map(d => x.find(y => Math.abs(y.t - d.t) < .4)?.chu || ''); if (kem.filter(Boolean).length < g.length * .7) continue; if (loai === 'latinh') pa = kem; else dich = kem;
+    }
+    if (!pa && !dich) return l; g.forEach((d, i) => { const k = [pa && (pa[i] || PhienAm.cau(d.chu, tieng) || '-'), dich && (dich[i] || '-')].filter(Boolean); if (k.length) d.kem = k; }); return raLrc(a);
+  }
+  // Lời dịch từ phụ đề của video. Phụ đề có thể ngắt câu khác lời, nên gom các câu nằm trong khoảng của mỗi câu hát.
+  const thuDich = new Map();
+  async function dich(b) {
+    const k = khoa(b), m = kho[k]; if (!app?.xinChu || !cd.loiDich || !b.yt || !m?.l || m.ck || m.dx || m.n === 'tay' || dang.has(k) || doi || qt.webTin?.id !== b.yt || Date.now() < (thuDich.get(k) || 0)) return;
+    const a = docLoi(m.l), g = GIO(a), c = PhienAm.cot(g), xong = them => { if (kho[k] === m) { kho[k] = { ...m, ...them, dx: 1 }; luu(); if (them) qt.loi().doiBai(); } };
+    if (g.length < 4 || c.dich >= 0 && c.ngon === TIENG || PhienAm.loai(g.map(d => d.chu)) === TIENG) return xong();
+    thuDich.set(k, Date.now() + 120000); const kq = await hoiChu(b.yt, TIENG); if (!kq) return; const ds = (kq.dong || []).map(([t, chu]) => ({ t: t - (m.le || 0), chu: boNgoac(chu) })).filter(d => d.chu); if (ds.length < 3) return xong();
+    let co = 0; g.forEach((d, i) => { const s = Math.min(g[i + 1]?.t ?? Infinity, d.t + 14) - .7, x = ds.filter(y => y.t >= d.t - .7 && y.t < s).map(y => y.chu).join(' '); if (x) co++; d.kem = [...(c.pa >= 0 ? [d.kem?.[c.pa] || '-'] : []), x || '-']; });
+    xong(co > g.length * .3 ? { l: raLrc(a), dm: kq.may ? 1 : 0 } : null);
+  }
+
   async function timMoi(b, tay) {
     const yt = b.yt, pd = yt ? await hoiChu(yt) : null, ds = [];
     const cau = (pd?.dong || []).map(([t, chu]) => ({ t, chu: boNgoac(chu) })).filter(d => d.chu), tu = boNgoacTu(pd?.tu || []), nghe = tu.length > 20 ? tu : null;
     if (pd?.loai === 'goc') ds.push({ l: raLrc(nghe && khopTu(cau, nghe, { giuGio: true })?.dong || cau), n: 'video' });
     if (!ds.length || tay) {
       let hong = false; const kq = !b.dai || b.dai <= 900 ? await hoiKho(b).catch(() => { hong = true; return []; }) : [];
-      const cham = []; for (const c of kq) { const d = docLoi(c.l), k = nghe && khopTu(d, nghe); if (nghe) await nghi(0); cham.push(k ? { l: raLrc(k.dong), n: 'kho', duoc: k.duoc } : { l: c.l, n: 'kho', ck: c.gio && (!!nghe || c.lech > 4), duoc: 0 }); }
+      const cham = [], kieu = kq.map(c => PhienAm.tieng(docLoi(c.l).map(d => d.chu))); const cu = [...kq]; if (kieu.some(Boolean)) kq.sort((x, y) => !kieu[cu.indexOf(x)] - !kieu[cu.indexOf(y)]); for (const c of kq) { c.l = ghepBan(c.l, kq); const d = docLoi(c.l), k = nghe && khopTu(d, nghe); if (nghe) await nghi(0); cham.push(k ? { l: raLrc(k.dong), n: 'kho', duoc: k.duoc } : { l: c.l, n: 'kho', ck: c.gio && (!!nghe || c.lech > 4), duoc: 0 }); }
       if (nghe) cham.sort((a, c) => c.duoc - a.duoc);
       const dung = cham.filter(c => !nghe || c.duoc), con = cham.filter(c => !dung.includes(c)), tuNghe = pd?.loai === 'may' && nghe ? [{ l: raLrc(tuNgheRa(cau, nghe)), n: 'may' }] : [];
       ds.push(...[...dung, ...tuNghe, ...con].map(({ duoc, ...m }) => m));      // lời chép tay không khớp nổi với tiếng hát thì xếp sau chữ YouTube nghe ra
@@ -81,7 +101,7 @@ function cheTimLoi(qt) {
   }
   // tay: người nghe bấm nút tìm, nên tìm cả bài mà bình thường không tự tìm
   async function tim(b, tay = false) {
-    const k = khoa(b); if (!k || TAM.includes(String(b.ten).trim()) || dang.has(k) || !tay && (kho[k] || !cd.timLoi || b === qt.BAI_MAU || b.loi || !b.dai || !b.yt && !b.tam && !b.caSi || Date.now() < (truot.get(k) || 0))) return dang.get(k);
+    const k = khoa(b); if (!k || tenTam(b.ten) || dang.has(k) || !tay && (kho[k] || !cd.timLoi || b === qt.BAI_MAU || b.loi || !b.dai || !b.yt && !b.tam && !b.caSi || Date.now() < (truot.get(k) || 0))) return dang.get(k);
     const viec = (async () => {
       if (b.cho) { await nghi(6000); if (kho[k]) return; }                      // điện thoại đang nghe qua máy tính: đợi máy tính gửi lời sang đã
       const ds = await timMoi(b, tay).catch(() => 'hong'); if (ds === 'hong') return void truot.set(k, Date.now() + 90000), 'hong';
@@ -95,7 +115,7 @@ function cheTimLoi(qt) {
     const c = khac.get(k); c.i = (c.i + 1) % c.ds.length; dat(b, c.ds[c.i]); return true;
   }
   return {
-    tim, khac: doi1, cua: b => kho[khoa(b)] || null, dangTim: b => dang.has(khoa(b)), guiLai,
+    tim, khac: doi1, cua: b => kho[khoa(b)] || null, dangTim: b => dang.has(khoa(b)), guiLai, dich,
     khop(b, le) { const m = kho[khoa(b)]; if (m) dat(b, { ...m, le: Math.round(le * 100) / 100, ck: false, tu: true }); },
     datTay(b, l) { dat(b, { l, n: 'tay' }); },          // l trống là người nghe bỏ lời, nhớ lại để lần sau khỏi tự tìm
     nhan(t) {                                              // máy tính gửi lời sang điện thoại. Lời người nghe đã tự sửa, tự khớp ở điện thoại thì giữ.

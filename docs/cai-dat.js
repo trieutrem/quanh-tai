@@ -26,9 +26,9 @@ function cheCaiDat(qt) {
 
   const to = n => n < 1e6 ? `${Math.ceil(n / 1e3)} KB` : n < 1e9 ? `${thapPhan((n / 1e6).toFixed(n < 1e7 ? 1 : 0))} MB` : `${thapPhan((n / 1e9).toFixed(1))} GB`, nhac = () => qt.ds.filter(b => b !== BAI_MAU);
   function ve() {
-    $('caiTenToi').value = cd.ten; $('canhCai').value = cd.canh; $('nguoiCai').value = cd.nguoiHat; $('sanCai').value = cd.sanKhau; for (const [id, k] of [['hoaRoi', 'roi'], ['loiCai', 'loi'], ['timLoiCai', 'timLoi'], ['moSan', 'moSan']]) $(id).setAttribute('aria-checked', cd[k]);
+    $('caiTenToi').value = cd.ten; $('canhCai').value = cd.canh; $('nguoiCai').value = cd.nguoiHat; $('sanCai').value = cd.sanKhau; for (const [id, k] of [['hoaRoi', 'roi'], ['loiCai', 'loi'], ['timLoiCai', 'timLoi'], ['phienAmCai', 'phienAm'], ['loiDichCai', 'loiDich'], ['ghiNgheCai', 'ghiNghe'], ['moSan', 'moSan']]) $(id).setAttribute('aria-checked', cd[k]);
     const ds = nhac(), qua = qt.yt()?.bang?.kho().qua.length || 0, nang = ds.reduce((a, b) => a + (b.blob?.size || 0), 0);
-    $('nhacSo').textContent = nang ? T`${ds.length} bài, ${to(nang)}` : T`${ds.length} bài`; $('xoaNhac').disabled = !ds.length; $('quaSo').textContent = T`${qua} bài`; $('xoaQua').disabled = !qua; qt.chinh().ve();
+    $('nhacSo').textContent = nang ? T`${ds.length} bài, ${to(nang)}` : T`${ds.length} bài`; $('xoaNhac').disabled = !ds.length; $('quaSo').textContent = T`${qua} bài`; $('xoaQua').disabled = !qua && !qt.tong?.tong(); qt.chinh().ve();
   }
 
   // ---- Chung ----
@@ -44,6 +44,8 @@ function cheCaiDat(qt) {
   // ---- Giao diện, âm thanh ----
   $('hoaRoi').onclick = () => { cd.roi = !cd.roi; luu(); ve(); qt.giao.veRoi(); };
   $('timLoiCai').onclick = () => { cd.timLoi = !cd.timLoi; luu(); ve(); qt.loi().doiBai(); };
+  $('ghiNgheCai').onclick = () => { cd.ghiNghe = !cd.ghiNghe; luu(); ve(); }; $('moTong').onclick = () => qt.tong.mo();
+  for (const [id, k] of [['phienAmCai', 'phienAm'], ['loiDichCai', 'loiDich']]) $(id).onclick = () => { cd[k] = !cd[k]; luu(); ve(); qt.loi().doiBai(); };
   $('loiCai').onclick = () => { cd.loi = !cd.loi; luu(); ve(); qt.loi().doiBai(); };
   $('caiChinh').onclick = () => { h.close(); if (qt.dh.web || !['nhac', 'yt'].includes(qt.che)) qt.doiChe('nhac'); qt.truot.moCot(); $('moThem').click(); };
 
@@ -59,7 +61,7 @@ function cheCaiDat(qt) {
   const doc = (k, khong) => { try { return JSON.parse(localStorage.getItem(k)) ?? khong; } catch { return khong; } }, chuoi = (s, n = 200) => String(s ?? '').slice(0, n), mang = a => Array.isArray(a) ? a : [], maYt = b => /^[\w-]{11}$/.test(b?.id);
   $('saoLuu').onclick = () => {
     const rieng = Object.fromEntries(Object.entries(cd).filter(([k]) => !RIENG.includes(k))), th = doc('quanhtai.thang', {}), yt = qt.yt().bang.kho();
-    const goi = { ungDung: 'quanh-tai', ban: document.querySelector('meta[name=ban]').content, luc: new Date().toISOString(), caiDat: rieng, danhSach: doc('quanhtai.ds', []), thich: yt.thich, qua: yt.qua, sp: mang(th.sp), sc: mang(th.sc), nen: doc('quanhtai.nen', {}), muoi: +doc('quanhtai.muoi', 0) || 0,
+    const goi = { ungDung: 'quanh-tai', ban: document.querySelector('meta[name=ban]').content, luc: new Date().toISOString(), caiDat: rieng, danhSach: doc('quanhtai.ds', []), thich: yt.thich, qua: yt.qua, sp: mang(th.sp), sc: mang(th.sc), nen: doc('quanhtai.nen', {}), muoi: +doc('quanhtai.muoi', 0) || 0, tong: qt.tong.goi(),
       bai: nhac().filter(b => b.yt).map(({ id, ten, caSi, dai, stt, yt, loi, anh }) => ({ id, ten, caSi, dai, stt, yt, loi, ...(biaSp(typeof anh === 'string' ? anh : '') && { anh }) })) };
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(goi, null, 1)], { type: 'application/json' })); a.download = `quanh-tai-${new Date().toLocaleDateString('sv')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     if (!app) bao(T('Đã lưu bản sao. Cất file này ở chỗ dễ nhớ nhé.'));      // ứng dụng thì còn hỏi chỗ lưu, xong mới báo
@@ -76,12 +78,12 @@ function cheCaiDat(qt) {
     for (const d of dsMoi) { const c = cu.find(x => x.id === d.id); c ? c.bai = [...new Set([...c.bai, ...d.bai])] : cu.push(d); }
     const gop = (a, b, k, n) => [...a, ...b.filter(x => !a.some(y => y[k] === x[k]))].slice(0, n), yt = qt.yt().bang.kho(), th = doc('quanhtai.thang', {}), linkOk = (a, m) => mang(a).filter(x => typeof x?.uri === 'string' && String(x.link).startsWith(m)).map(x => ({ uri: chuoi(x.uri), link: chuoi(x.link, 300), ten: chuoi(x.ten), loai: chuoi(x.loai, 40), ...String(x.anh).startsWith('https://') && { anh: chuoi(x.anh, 500) } }));
     const ghi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* hết chỗ */ } };
-    ghi('quanhtai.ds', cu); ghi('quanhtai.yt', { thich: gop(yt.thich, loc(g.thich), 'id', 2000), qua: gop(yt.qua, loc(g.qua), 'id', 50) }); ghi('quanhtai.muoi', Math.max(+doc('quanhtai.muoi', 0) || 0, +g.muoi || 0)); if (g.nen && typeof g.nen === 'object') ghi('quanhtai.nen', g.nen);
+    ghi('quanhtai.ds', cu); ghi('quanhtai.yt', { thich: gop(yt.thich, loc(g.thich), 'id', 2000), qua: gop(yt.qua, loc(g.qua), 'id', 50) }); ghi('quanhtai.muoi', Math.max(+doc('quanhtai.muoi', 0) || 0, +g.muoi || 0)); qt.tong.gop(g.tong); if (g.nen && typeof g.nen === 'object') ghi('quanhtai.nen', g.nen);
     ghi('quanhtai.thang', { ...th, sp: gop(mang(th.sp), linkOk(g.sp, 'https://open.spotify.com/'), 'uri', 30), sc: gop(mang(th.sc), linkOk(g.sc, 'https://soundcloud.com/'), 'uri', 30) });
     for (const k in cd) if (!RIENG.includes(k) && typeof g.caiDat[k] === typeof cd[k]) cd[k] = g.caiDat[k];
     luu(); app?.doiTieng?.(cd.tieng === 'en' ? 'en' : 'vi'); taiLai('kho', 'xong');
   };
-  $('xoaQua').onclick = async () => { if (!await hoiChac(T('Xóa lịch sử nghe?'), T('Danh sách Đã nghe sẽ trống. Bài yêu thích vẫn còn.'), T('Xóa'))) return; qt.yt().bang.xoaQua(); qt.loi().xoaKho(); ve(); bao(T('Đã xóa lịch sử nghe.')); };
+  $('xoaQua').onclick = async () => { if (!await hoiChac(T('Xóa lịch sử nghe?'), T('Danh sách Đã nghe và tổng kết các tháng sẽ mất. Bài yêu thích vẫn còn.'), T('Xóa'))) return; qt.yt().bang.xoaQua(); qt.loi().xoaKho(); qt.tong.xoa(); ve(); bao(T('Đã xóa lịch sử nghe.')); };
   $('xoaNhac').onclick = async () => { if (!await hoiChac(T('Xóa hết nhạc đã thêm?'), T`${nhac().length} bài sẽ bị xóa khỏi Quanh tai và không lấy lại được. File gốc trong máy bạn vẫn còn.`, T('Xóa'))) return; await qt.xoaHet(); ve(); bao(T('Đã xóa hết nhạc.')); };
   $('datLai').onclick = async () => {
     if (!await hoiChac(T('Đặt lại mọi tùy chỉnh?'), T('Âm thanh, giao diện và ngôn ngữ trở về như lúc mới cài. Nhạc, danh sách phát và kết nối với điện thoại vẫn còn.'), T('Đặt lại'))) return;

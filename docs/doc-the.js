@@ -93,7 +93,14 @@ function boNgoacTu(tu) {
   let trong = false; return tu.map(([t, c]) => { let r = ''; for (const k of boNgoac(c)) if (/[[［【]/.test(k)) trong = true; else if (/[\]］】]/.test(k)) trong = false; else if (!trong) r += k; return [t, r.trim()]; }).filter(x => x[1]);
 }
 
+// Tên đặt tạm lúc bài chưa mở xong, theo cả hai thứ tiếng vì danh sách có thể được lưu lúc dùng tiếng kia
+const TEN_TAM = new Set(['', 'Đang mở bài', 'Bài trên YouTube', T('Đang mở bài'), T('Bài trên YouTube'), 'YouTube', '- YouTube']), tenTam = t => TEN_TAM.has(String(t ?? '').trim());
+function gopKem(ds) {
+  const ra = []; let co = 0; for (const d of ds) { const c = ra[ra.length - 1]; if (c && c.chu && d.chu && Math.abs(c.t - d.t) < .011) { (c.kem ??= []).push(d.chu); if (c.kem.length === 1) co++; } else ra.push({ ...d }); }
+  return co > ra.filter(d => d.chu).length * .4 ? ra : ds;               // chỉ vài câu trùng giờ thì đó là hai người hát chồng nhau, không phải lời dịch
+}
 // Lời có ghi giờ từng câu: [{ t, chu }], t tính bằng giây, có giờ từng chữ (<phút:giây>) thì thêm tu: [[t, chữ]]. Lời thường thì t là null.
+// Lời song ngữ hay ghi câu gốc rồi tới phiên âm, lời dịch với cùng một giờ: các câu sau nằm trong kem của câu gốc.
 function docLoi(s) {
   const dong = [], thuong = []; let lech = 0;
   for (const d of String(s || '').split(/\r\n|\r|\n/)) {
@@ -104,7 +111,7 @@ function docLoi(s) {
     if (!chu && tho.trim()) continue;
     if (gio.length) for (const g of gio) dong.push({ t: +g[1] * 60 + +g[2].replace(':', '.'), chu, ...(tung.length > 1 && { tu: tung }) }); else thuong.push({ t: null, chu });
   }
-  if (dong.length > 1) return dong.map(x => ({ ...x, t: Math.max(0, x.t - lech), ...(x.tu && lech && { tu: x.tu.map(([t, c]) => [Math.max(0, t - lech), c]) }) })).sort((a, b) => a.t - b.t);
+  if (dong.length > 1) return gopKem(dong.map(x => ({ ...x, t: Math.max(0, x.t - lech), ...(x.tu && lech && { tu: x.tu.map(([t, c]) => [Math.max(0, t - lech), c]) }) })).sort((a, b) => a.t - b.t));
   while (thuong.length && !thuong[0].chu) thuong.shift(); while (thuong.length && !thuong[thuong.length - 1].chu) thuong.pop();
   return thuong;
 }

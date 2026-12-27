@@ -204,7 +204,7 @@ class DungSan {
           w.onerror = e => loi(new Error(e.message || T('Không dựng được')));
           w.onmessage = ({ data: m }) => { if (m.tien) { xong[i] = m.tien; tien?.(Math.min(...xong)); } else ra(m); };
           w.postMessage({ L, R, bo, lay: b - a, vang: [vang.getChannelData(0), vang.getChannelData(1)],
-            tuyChon: { tai, duong: KIEU_BAY, bo: CAN_BANG, pha: (tu.pha || 0) + v * dau, lechGoc: tu.lech || 0, tay: tu.tay, cd: { ...May8D.doiCaiDat(cd), kieu: cd.kieu } } }, [L.buffer, R.buffer]);
+            tuyChon: { tai, duong: KIEU_BAY, bo: CAN_BANG, luc: dau / 48000, pha: (tu.pha || 0) + v * dau, lechGoc: tu.lech || 0, tay: tu.tay, cd: { ...May8D.doiCaiDat(cd), kieu: cd.kieu } } }, [L.buffer, R.buffer]);
         }))).then(ok);
       });
       const vet = new Float32Array(moc[so - 1] / 1536 * 10 + kq[so - 1].vet.length);

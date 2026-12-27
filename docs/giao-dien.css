@@ -211,7 +211,7 @@ textarea.o { padding: 12px 14px; line-height: 1.5; resize: vertical; }
 #loiHet button { width: 100%; padding: 0; text-align: left; background: none; }
 #loiHet button:hover { color: var(--chu); }
 #loiHet .nay { color: var(--chu); } #loiHet button { font: inherit; color: inherit; }
-:is(.loi b, #loiHet button, #loiHet li) i { font-style: normal; opacity: .42; transition: opacity .12s linear; } :is(.loi b, #loiHet button, #loiHet li) i.roi { opacity: 1; }
+:is(.loi b, #loiHet .goc) i { font-style: normal; opacity: .42; transition: opacity .12s linear; } :is(.loi b, #loiHet .goc) i.roi { opacity: 1; }
 #loiHet.khop li { padding: 3px 8px 3px 0; } #loiHet.khop button { padding: 6px 14px; border-radius: 18px; color: var(--chu); box-shadow: inset 0 0 0 1.5px var(--vien); } #loiHet.khop button:hover { background: var(--nen-bam); }
 
 /* ---- Ba dòng lời dưới hình ---- */
@@ -219,6 +219,8 @@ textarea.o { padding: 12px 14px; line-height: 1.5; resize: vertical; }
 .loi span, .loi b { max-width: 100%; min-height: 1.45em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .loi span { color: var(--chu-mo); }
 .loi b { font-size: 24px; line-height: 1.3; min-height: 1.3em; font-weight: 600; white-space: normal; text-wrap: balance; }
+.loi em { max-width: 100%; font-style: normal; font-size: 16px; line-height: 1.35; text-wrap: balance; color: var(--chu-vua); } .loi em:empty { display: none; } .loi .l-am { color: var(--chu); } .loi.co-phu span:first-child { display: none; }
+#loiHet em { display: block; font-style: normal; font-size: .7em; line-height: 1.35; font-weight: 500; opacity: .82; }
 .loi.chua span { display: none; } .loi.chua b { font-size: 16px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 #thLoi { flex: none; max-width: none; padding: 10px 16px; border-radius: 0; } #thLoi b { font-size: 20px; } #thang.nho #thLoi { display: none; }
 .an { display: none; }
@@ -343,7 +345,7 @@ svg { width: 22px; height: 22px; fill: currentColor; }
 #tron[aria-pressed=true], #lap.co { opacity: 1; }
 #tron[aria-pressed=true]::after, #lap.co::after { content: ""; position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 #henGio, #coLoi, #thuNho { opacity: .75; }
-#henGio.co { opacity: 1; }
+#henGio:is(.co, .co-thuc) { opacity: 1; }
 #henGio i:empty { display: none; }
 .phat i { position: absolute; top: 5px; right: 4px; font: 700 12px/1 Signika, sans-serif; background: var(--nen-noi); padding: 1px 2px; }
 .tua { display: flex; align-items: center; gap: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -766,6 +768,7 @@ html[data-tieng=en]:not(.dich-xong) body { visibility: hidden; }
 /* Hai câu so le: câu trên bám lề trái, câu dưới bám lề phải */
 #kSan { display: grid; grid-template-rows: 1fr auto auto auto auto; row-gap: clamp(8px, 2vh, 22px); padding: 0 clamp(20px, 6vw, 110px); font-size: clamp(28px, min(5.4vw, 8.2vh), 104px); text-shadow: none; padding-bottom: 1.5vh; font-weight: 600; line-height: 1.24; }
 .k-cau { margin: 0; justify-self: stretch; text-wrap: balance; overflow-wrap: anywhere; min-height: 1.24em; } #kA { grid-row: 3; } #kB { grid-row: 5; text-align: right; }
+.k-cau small { display: block; margin-top: .1em; font-size: max(15px, .44em); font-weight: 500; line-height: 1.3; color: rgb(255 255 255 / .82); }
 .k-cau i { font-style: normal; --p: 0%; background: linear-gradient(90deg, var(--hat) var(--p), rgb(255 255 255 / .92) var(--p)); -webkit-background-clip: text; background-clip: text; color: transparent; padding: .1em 0; }
 .k-cau:not(.dang) { opacity: .62; } .k-cau { transition: opacity .25s; }
 #kDem { grid-row: 2; display: flex; align-items: center; gap: 14px; height: 34px; font-size: 20px; font-weight: 400; color: var(--chu-vua); } #kDem[data-o="1"] { grid-row: 4; justify-content: flex-end; } #kDem i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--hat); display: none; } #kDem.d i { display: block; } #kDem i.sang { background: var(--hat); }
@@ -905,3 +908,18 @@ html[data-tieng=en]:not(.dich-xong) body { visibility: hidden; }
 [data-sieu] #cxBay span { bottom: 20%; animation: hien-tat 1.6s both !important; }
 [data-sieu] #loang { background: var(--nen); } [data-sieu] :is(#nenBai, #trangTri, #doiCanh, #anhBai .hao) { display: none !important; }
 [data-sieu] :is(footer, .phu, .menu, dialog) { box-shadow: inset 0 0 0 1px rgb(var(--sang) / .16); }
+
+/* Báo thức bằng nhạc */
+.thuc-gio { display: flex; align-items: center; justify-content: space-between; gap: 16px; } .thuc-gio input { font: inherit; font-size: 52px; font-weight: 700; line-height: 1.1; color: var(--chu); background: none; border: 0; padding: 0; min-width: 0; font-variant-numeric: tabular-nums; } .thuc-gio input:focus-visible { outline: 2px solid var(--chu); outline-offset: 4px; border-radius: 10px; } .thuc-gio input::-webkit-calendar-picker-indicator { width: 20px; height: 20px; opacity: .7; }
+#thucNgay { display: flex; gap: 6px; } #thucNgay label { flex: 1; position: relative; } #thucNgay input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; } #thucNgay span { display: grid; place-items: center; min-height: 44px; border-radius: 22px; font-size: 15px; font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--vien); color: var(--chu-vua); } #thucNgay input:checked + span { background: var(--nut); color: var(--nut-chu); box-shadow: none; } #thucNgay input:focus-visible + span { outline: 2px solid var(--chu); outline-offset: 2px; }
+@media (min-width: 701px) { #hopThuc { width: min(460px, calc(100vw - 32px)); } } #hopThuc form { overflow-y: auto; max-height: calc(100dvh - 90px); margin-right: -8px; padding-right: 8px; scrollbar-color: var(--vien) transparent; } #hopThuc .dong label { margin-right: auto; } #hopThuc .dong input[type=range] { flex: 0 1 190px; } #hopThuc .dong select { max-width: 220px; }
+#hopReo { width: min(480px, calc(100vw - 32px)); text-align: center; } #hopReo h2 { font-size: clamp(88px, 24vw, 132px); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; } #reoNgay { font-size: 19px; color: var(--chu-vua); } #hopReo .hang { justify-content: center; margin-top: 14px; }
+#henGio.co-thuc:not(.co)::after { content: ''; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--phai); }
+
+/* Tổng kết tháng */
+#hopTong { width: min(560px, calc(100vw - 32px)); } #hopTong form { max-height: min(720px, calc(100dvh - 104px)); } .tong-lich { display: flex; align-items: center; gap: 4px; margin-left: -10px; } .tong-lich h2 { min-width: 6.4em; text-align: center; font-variant-numeric: tabular-nums; } .tong-lich .tron-nut:disabled { opacity: .3; }
+#tongCo { overflow-y: auto; min-height: 0; display: grid; gap: 6px; padding-right: 8px; scrollbar-color: var(--vien) transparent; } #tongCo[hidden] { display: none; } #tongGio { font-size: clamp(40px, 9vw, 60px); font-weight: 700; line-height: 1.05; } #hopTong h3 { font-size: 17px; font-weight: 600; margin: 16px 0 0; }
+#hopTong ol { list-style: none; margin: 0; padding: 0; } #hopTong li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 7px 0; } #hopTong li + li { border-top: 1px solid color-mix(in srgb, var(--vien) 45%, transparent); } #hopTong li .t { min-width: 0; } #hopTong li :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #hopTong li b { font-weight: 600; } #hopTong li small { color: var(--chu-vua); font-size: 14px; } #hopTong li .so { flex: none; color: var(--chu-vua); font-variant-numeric: tabular-nums; }
+#tongCot { display: grid; grid-template-columns: repeat(24, 1fr); height: 110px; border-bottom: 1px solid var(--vien); } #tongCot button { display: flex; align-items: end; justify-content: center; padding: 0 1px; background: none; border-radius: 4px 4px 0 0; } #tongCot i { width: 100%; max-width: 20px; height: calc(var(--c) * 100%); min-height: 1px; border-radius: 4px 4px 0 0; background: var(--phai); opacity: .72; } #tongCot :is(.cao, button:hover, button:focus-visible) i { opacity: 1; } #tongCot button:hover { background: var(--nen-bam); }
+.tong-truc { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 13px; color: var(--chu-vua); }
+#hopLoi .hang:nth-child(n) :is(#loiAm, #loiDichNut) { flex: 0 1 auto; margin-right: 10px; }

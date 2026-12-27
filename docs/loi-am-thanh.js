@@ -402,12 +402,12 @@ function loiAmThanh() {
 
       this.pha = t.pha || 0; this.tocDo = 0; this.kieu = 'tron'; this.kieuCu = 'tron'; this.doiKieu = 1;
       this.coTay = !!t.tay; this.wTay = this.coTay ? 1 : 0; this.tay = t.tay || { x: 0, y: 0, z: -1 }; this.lechGoc = t.lechGoc || 0;
-      this.cd = { giay: 10, chieu: 1, dung: false, rong: 60, vang: .3, bass: 1, bat: true, lop: 'cung', phong: null, giong: 1, ...t.cd };
+      this.cd = { giay: 10, chieu: 1, dung: false, rong: 60, vang: .3, bass: 1, bat: true, lop: 'cung', phong: null, giong: 1, phach: 0, bung: false, cao: null, ...t.cd };
       this.kieu = this.kieuCu = t.cd.kieu || 'tron';
       this.tocDo = this.cd.dung ? 0 : this.cd.chieu / this.cd.giay;
       this.tai.doi(t.cd.tai || {}, true); this.eq = new ChinhAm(t.cd.eq); this.buPha = 0;
       this.mBat = this.cd.bat ? 1 : 0; this.mBass = this.cd.bass; this.mVang = this.cd.vang; this.mRong = this.cd.rong; this.mGui = this.cd.phong.gui; this.mGiong = this.cd.giong;
-      this.pG = null; this.pN = null; this.dem = 0; this.do = [0, 0, 0, 0];
+      this.pG = null; this.pN = null; this.dem = 0; this.do = [0, 0, 0, 0]; this.mPhach = this.mBung = 0; this.luc = t.luc || 0; this.w0 = this.w;
     }
 
     nhan(m) {
@@ -417,7 +417,7 @@ function loiAmThanh() {
       if (m.tay) { this.tay = m.tay; this.coTay = true; }
       if (m.tha && this.coTay) {
         // bay tiếp từ chỗ vừa thả, và bỏ qua đoạn chuyển vì đã đứng đúng chỗ
-        if (this.duong[this.kieu].turn) { this.lechGoc = Math.atan2(this.tay.x, -this.tay.z) - this.pha * HAI_PI; this.doiKieu = 1; }
+        if (this.duong[this.kieu].turn) { this.lechGoc = Math.atan2(this.tay.x, -this.tay.z) - this.goc; this.doiKieu = 1; }
         this.coTay = false;
       }
       if (m.nhe !== undefined) this.nhe = m.nhe;
@@ -449,13 +449,18 @@ function loiAmThanh() {
       this.pha += this.tocDo * dt;
       if (this.buPha) { const b = Math.abs(this.buPha) < 1e-5 ? this.buPha : this.buPha * muot(.4); this.pha += b; this.buPha -= b; }
       if (Math.abs(this.pha) > 4000) this.pha %= 4;
-      const goc = this.pha * HAI_PI;
+      // phach: một vòng bay có mấy phách. Tiếng lướt nhanh ngay lúc phách gõ rồi chậm lại chờ phách sau.
+      if (cd.phach) this.soPhach = cd.phach; this.mPhach += ((cd.phach ? .75 : 0) - this.mPhach) * muot(.5);
+      const goc = this.goc = this.pha * HAI_PI + (this.mPhach > 1e-3 ? this.mPhach / this.soPhach * Math.sin(this.pha * HAI_PI * this.soPhach) : 0);
+      // Cao trào: bung ra xa hơn, vòng lên cao, hai bên nhạc nền tách rộng và vang hơn. Dựng ra file thì đọc sẵn từ cao.
+      const t0 = this.luc + (this.w - this.w0) / sampleRate, bung = cd.cao ? cd.cao.some(([a, b]) => t0 >= a - .5 && t0 < b - .2) : cd.bung; this.mBung += ((bung ? 1 : 0) - this.mBung) * muot(bung ? .7 : 1.4);
       let p = this.diem(this.kieu, goc);
       if (this.doiKieu < 1) {
         this.doiKieu = Math.min(1, this.doiKieu + dt / .7);
         const w = .5 - .5 * Math.cos(Math.PI * this.doiKieu), q = this.diem(this.kieuCu, goc);
         p = { x: q.x + (p.x - q.x) * w, y: q.y + (p.y - q.y) * w, z: q.z + (p.z - q.z) * w };
       }
+      if (this.mBung > 1e-3) { const k = 1 + .22 * this.mBung; p = { x: p.x * k, y: p.y * k + .55 * this.mBung * Math.sin(goc / 2) ** 2, z: p.z * k }; }
       this.wTay += ((this.coTay ? 1 : 0) - this.wTay) * muot(this.coTay ? .03 : .12);
       const w = this.wTay, t = this.tay;
       if (w > 1e-4) p = { x: p.x + (t.x - p.x) * w, y: p.y + (t.y - p.y) * w, z: p.z + (t.z - p.z) * w };
@@ -465,8 +470,8 @@ function loiAmThanh() {
       const theo = (cu, d) => { if (!cu) return { ...d }; const k = muot(.012); cu.x += (d.x - cu.x) * k; cu.y += (d.y - cu.y) * k; cu.z += (d.z - cu.z) * k; return cu; };
       this.pG = theo(this.pG, g); this.pN = theo(this.pN, n);
       const m = muot(.05);
-      this.mRong += ((cd.lop === 'hat' ? Math.max(100, cd.rong) : cd.rong) - this.mRong) * m;
-      this.mVang += (cd.vang - this.mVang) * m; this.mGui += (cd.phong.gui - this.mGui) * m;
+      this.mRong += (Math.min(200, (cd.lop === 'hat' ? Math.max(100, cd.rong) : cd.rong) + 55 * this.mBung) - this.mRong) * m;
+      this.mVang += (cd.vang * (1 + .4 * this.mBung) - this.mVang) * m; this.mGui += (cd.phong.gui - this.mGui) * m;
     }
 
     datHuong() {

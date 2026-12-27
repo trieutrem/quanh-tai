@@ -8,7 +8,7 @@ function choMoSan(qt) {
   const { app, cd } = qt; let daGui = '', xin = null, dangHoi = false;
   const it = () => qt.mucNhe() === 2 || navigator.deviceMemory <= 4;     // giữ sẵn hai trang tốn thêm chừng 400 MB
   const gui = b => { const k = b ? b.id : ''; if (k === daGui) return; daGui = k; app ? app.sanKe(b && { ...b, giu: !it() }) : qt.yt().guiSan(b); };
-  const cua = b => b?.yt ? { id: b.yt, ten: /^(Bài trên YouTube|-? ?YouTube)?$/.test(b.ten) ? '' : b.ten, caSi: b.caSi || '' } : /^[\w-]{11}$/.test(b?.id) ? { id: b.id, ten: b.ten, caSi: b.kenh || '' } : null;
+  const cua = b => b?.yt ? { id: b.yt, ten: tenTam(b.ten) ? '' : b.ten, caSi: b.caSi || '' } : /^[\w-]{11}$/.test(b?.id) ? { id: b.id, ten: b.ten, caSi: b.kenh || '' } : null;
   async function ke() {                                    // bài sẽ phát sau bài này, chỉ lấy bài YouTube
     const d = qt.dang, x = qt.xaDang, t = qt.tiep;
     if (t.toiLuot()) { await t.nap(d); return cua(t.ke(d)); }

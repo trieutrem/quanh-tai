@@ -213,5 +213,5 @@ function cheDanhSach(qt) {
     const t = await docThe(b.blob).catch(() => ({})); b.anh = t.anh ? await thuNho(t.anh).catch(() => null) : null; b.loi ??= t.loi || '';
     kho.ghi(b).catch(() => {}); if (b.anh) ve(); if (b === qt.dang) { qt.veThanh(); qt.loi().doiBai(); }
   }
-  return { ve, tron, cua, xem: () => xem, xemBai, dangXem, them: themFile, boKhoi, veBia, urlAnh, docThem, docTep, themYt, moThem, themSpotify };
+  return { ve, tron, cua, cacDs: () => dsp, xem: () => xem, xemBai, dangXem, them: themFile, boKhoi, veBia, urlAnh, docThem, docTep, themYt, moThem, themSpotify };
 }

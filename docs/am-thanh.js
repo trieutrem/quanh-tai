@@ -20,6 +20,16 @@ const KIEU_TAI = {
   ratto: { ten: T('Rất lớn'), vanh: 1.26, dau: 1.12 },
 };
 
+// Loại tai nghe: mỗi loại hay dư hoặc thiếu ở những dải khác nhau, bù lại một chút (dB, năm dải như Chỉnh thêm). Đây là mức chung cho cả loại, không phải số đo của từng mẫu máy.
+const TAI_NGHE = {
+  '': { ten: T('Chưa chọn'), eq: [0, 0, 0, 0, 0] },
+  nhet: { ten: T('Nhét sâu trong tai, có nút cao su'), eq: [-2, -1, .5, -1.5, -1] },
+  ho: { ten: T('Nhét hờ ngoài lỗ tai'), eq: [6, 2, 0, -1.5, 0] },
+  kin: { ten: T('Chụp kín cả tai'), eq: [-1, -2, 0, 1, 1] },
+  mo: { ten: T('Chụp nhẹ, đệm mút'), eq: [3, 0, 0, 0, 1] },
+};
+const eqGop = cd => cd.eq.map((v, i) => v + (TAI_NGHE[cd.taiNghe]?.eq[i] || 0));
+
 const LOP = {
   cung: { ten: T('Cả bài') },
   hat: { ten: T('Giọng hát') },
@@ -109,7 +119,7 @@ class May8D {
 
   // Từ cài đặt của giao diện sang tham số của lõi
   static doiCaiDat(cd) {
-    return { giay: cd.giay, chieu: cd.chieu, rong: cd.rong, vang: cd.vang / 100, bass: 10 ** (cd.bass / 20), bat: cd.bat, lop: cd.lop, dung: !!cd.dung, phong: PHONG[cd.phong], giong: cd.giong ?? 1, eq: cd.eq, tai: KIEU_TAI[cd.tai] };
+    return { giay: cd.giay, chieu: cd.chieu, rong: cd.rong, vang: cd.vang / 100, bass: 10 ** (cd.bass / 20), bat: cd.bat, lop: cd.lop, dung: !!cd.dung, phong: PHONG[cd.phong], giong: cd.giong ?? 1, eq: eqGop(cd), tai: KIEU_TAI[cd.tai], phach: cd.phach || 0, cao: cd.caoDs || null };
   }
   gui(m) { this.loi.port.postMessage(m); }
 

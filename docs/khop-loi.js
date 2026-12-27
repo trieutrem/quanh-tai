@@ -51,7 +51,7 @@ function khopTu(dong, tu, { giuGio = false } = {}) {
   for (const i of chac) chiaGio(dong[i]);
   if (giuGio) {
     dong.forEach((d, i) => { if (!d.gio) return; const sau = dong[i + 1]?.t ?? Infinity, lui = Math.max(d.t, d.gio[0] - .6); d.gio = d.gio.map((t, k) => Math.min(sau - .05, Math.max(k ? d.t : Math.min(lui, d.gio[0]), t))); d.gio[0] = Math.max(d.t, d.gio[0]); });
-    return { dong: dong.map(({ t, chu, cac, gio }) => ({ t, chu, tu: gio && gio.map((g, k) => [g, cac[k]]) })), duoc };
+    return { dong: dong.map(({ t, chu, cac, gio, kem }) => ({ t, chu, ...(kem && { kem }), tu: gio && gio.map((g, k) => [g, cac[k]]) })), duoc };
   }
   chac.forEach((i, n) => { const d = dong[i], truoc = n ? dong[chac[n - 1]] : null; if (truoc) { const h = truoc.gio[truoc.gio.length - 1] + .05; if (d.gio[0] < h) { const c0 = d.neo[0].t; d.gio = d.gio.map(t => t < c0 ? Math.min(c0, Math.max(t, h)) : t); } } d.moi = d.gio[0]; d.het = d.gio[d.gio.length - 1] + .5; });
 
@@ -69,7 +69,7 @@ function khopTu(dong, tu, { giuGio = false } = {}) {
     for (const d of ds) { const x = nghe[Math.min(nghe.length - 1, Math.floor(n * nghe.length / tong))]; n += d.cac.length; d.moi = x.t; co.push(d); }
   };
   let cho = []; for (const d of dong) if (d.gio) { dat(cho, cu, d); cho = []; co.push(d); cu = d; } else cho.push(d); dat(cho, cu, null);
-  co.sort((a, b) => a.moi - b.moi); const ra = co.map(d => ({ t: d.moi, chu: d.chu, tu: d.gio && d.gio.map((g, k) => [g, d.cac[k]]), het: d.het }));
+  co.sort((a, b) => a.moi - b.moi); const ra = co.map(d => ({ t: d.moi, chu: d.chu, ...(d.kem && { kem: d.kem }), tu: d.gio && d.gio.map((g, k) => [g, d.cac[k]]), het: d.het }));
 
   // Chữ nghe được mà không câu lời nào phủ tới, như lời thoại đầu MV
   const phu = ra.map((d, i) => [d.t - .7, d.het ? Math.max(d.het + .8, Math.min(ra[i + 1]?.t ?? Infinity, d.het + 1.6)) : Math.min(ra[i + 1]?.t ?? Infinity, d.t + 6)]), thua = []; let p = 0;
@@ -85,7 +85,7 @@ function khopTu(dong, tu, { giuGio = false } = {}) {
     if (!thua[a]) continue; let b = a; while (b < thua.length && thua[b]) b++; const R = []; for (let i = a; i < b; i++) for (const s of chuTron(thua[i][1])) R.push({ s, t: thua[i][0], i });
     for (let p = 0; p < R.length;) {
       const h = lai(R, p); if (!h) { p++; continue; } const viTri = []; h.m.d.cac.forEach((c, k) => { for (const s of chuTron(c)) viTri.push(k); });
-      const d = { cac: h.m.d.cac, neo: h.n.map(([k, q]) => ({ k: viTri[k], t: R[q].t })) }; chiaGio(d); ra.push({ t: d.gio[0], chu: h.m.d.chu, tu: d.gio.map((g, k) => [g, d.cac[k]]), het: d.gio[d.gio.length - 1] + .5 });
+      const d = { cac: h.m.d.cac, neo: h.n.map(([k, q]) => ({ k: viTri[k], t: R[q].t })) }; chiaGio(d); ra.push({ t: d.gio[0], chu: h.m.d.chu, ...(h.m.d.kem && { kem: h.m.d.kem }), tu: d.gio.map((g, k) => [g, d.cac[k]]), het: d.gio[d.gio.length - 1] + .5 });
       for (let i = R[p].i; i <= R[h.j].i; i++) thua[i] = null; p = h.j + 1;
     } a = b;
   }

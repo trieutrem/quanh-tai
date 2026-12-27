@@ -23,7 +23,7 @@ function cheKaraoke(qt) {
     const ra = []; ds.forEach((d, i) => {
       if (!d.chu) return; const sau = ds[i + 1]?.t ?? Infinity, co = d.tu?.length > 1;
       const het = Math.max(d.t + .4, Math.min(sau, co ? d.tu.at(-1)[0] + 1 : d.t + Math.max(2, d.chu.length * .11)));
-      ra.push({ t: d.t, het, tu: co ? d.tu.map(([t, c], k) => [t, Math.min(t + 2, d.tu[k + 1]?.[0] ?? het), c]) : [[d.t, d.t + .35, d.chu]] });
+      ra.push({ t: d.t, het, am: d.am || '', tu: co ? d.tu.map(([t, c], k) => [t, Math.min(t + 2, d.tu[k + 1]?.[0] ?? het), c]) : [[d.t, d.t + .35, d.chu]] });
     }); return ra;
   }
   function nap() {
@@ -43,7 +43,7 @@ function cheKaraoke(qt) {
   }
   function datCau(o, k) {
     if (o.k === k) return; o.k = k; const d = cau[k];
-    o.replaceChildren(...(d ? d.tu.flatMap(([, , c], i) => { const e = document.createElement('i'); e.textContent = c; return i ? [' ', e] : [e]; }) : [])); o.chu = [...o.children]; o.p = o.chu.map(() => 0);
+    o.replaceChildren(...(d ? d.tu.flatMap(([, , c], i) => { const e = document.createElement('i'); e.textContent = c; return i ? [' ', e] : [e]; }) : [])); o.chu = [...o.children]; if (d?.am) { const e = document.createElement('small'); e.textContent = d.am; o.append(e); } o.p = o.chu.map(() => 0);
     if (d) { vua(o); if (!qt.itChuyenDong.matches) o.animate([{ opacity: 0 }, {}], { duration: 220 }); }
   }
   function to(o, t) {

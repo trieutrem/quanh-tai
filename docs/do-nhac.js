@@ -20,7 +20,25 @@ function thoDoNhac() {
     }
     const P = []; for (let j = 0; j + 4 <= so; j++) P.push((E[j] + E[j + 1] + E[j + 2] + E[j + 3]) / 4);
     const L = e => -.691 + 10 * Math.log10(e + 1e-12), tb = p => p.reduce((a, v) => a + v, 0) / (p.length || 1), nghe = P.filter(e => L(e) > -70), nguong = L(tb(nghe)) - 10;   // bỏ các đoạn gần như im lặng
-    return { to: L(tb(nghe.filter(e => L(e) > nguong))), dinh };
+    return { to: L(tb(nghe.filter(e => L(e) > nguong))), dinh, cao: caoTrao(E) };
+  }
+  // Cao trào: các đoạn to hơn hẳn phần còn lại của bài. Lấy độ to trung bình trong 4 giây, nửa giây xem một lần. Bài to đều từ đầu tới cuối thì không có.
+  function caoTrao(E) {
+    const S = []; for (let j = 0; j < E.length; j += 5) { let e = 0, n = 0; for (let k = Math.max(0, j - 20); k < Math.min(E.length, j + 20); k++) { e += E[k]; n++; } S.push(-.691 + 10 * Math.log10(e / n + 1e-12)); }
+    const xep = S.filter(v => v > -50).sort((a, b) => a - b), q = p => xep[Math.floor((xep.length - 1) * p)]; if (S.length < 60 || xep.length < 40) return [];
+    const giua = q(.4), dinh = q(.95); if (dinh - giua < 1.8) return [];
+    for (let m = .55; m < .95; m += .1) {
+      const ng = giua + (dinh - giua) * m; let d = [];
+      S.forEach((v, i) => { if (v < ng) return; const c = d[d.length - 1], t = i / 2; c && t - c[1] <= 4 ? c[1] = t : d.push([t, t]); });
+      d = d.filter(([a, b]) => b - a >= 7); if (d.reduce((s, [a, b]) => s + b - a, 0) <= S.length / 2 * .5) return d;      // quá nửa bài mà đều là cao trào thì lọc gắt hơn
+    }
+    return [];
+  }
+  // Tiếng cất lên từ giây nào, dứt ở giây nào. Trước và sau đó coi như im lặng, nối bài thì bỏ qua được.
+  function doIm(kenh, sr) {
+    const n = kenh[0].length, co = i => kenh.some(d => Math.abs(d[i]) > .0016); let a = 0, b = n - 1;
+    while (a < n && !co(a)) a++; while (b > a && !co(b)) b--;
+    return a >= n ? { vao: 0, ra: 0 } : { vao: a / sr, ra: (b + 1) / sr };
   }
   function doNhip(kenh, sr) {
     const o = Math.round(sr / 100), N = Math.floor(kenh[0].length / o), giua = Math.max(0, Math.floor((N - 18000) / 2)), n = Math.min(N, 18000); if (n < 1200) return { nhip: 0, dau: 0 };
@@ -44,7 +62,7 @@ function thoDoNhac() {
     let o4 = 0; m = -1; for (let b = 0; b < 4; b++) { const e = tai(go[0], p + b * T, 4 * T) + .3 * tai(go[1], p + b * T, 4 * T); if (e > m) { m = e; o4 = b; } }
     return { nhip: 6000 / T, dau: ((giua + p + o4 * T) % (4 * T)) / 100 };
   }
-  onmessage = ({ data: { kenh, sr, chiTo } }) => { const k = kenh.length > 1 ? kenh : [kenh[0], kenh[0]]; postMessage({ ...doTo(k, sr), ...chiTo ? { nhip: 0, dau: 0 } : doNhip(k, sr) }); };
+  onmessage = ({ data: { kenh, sr, chiTo } }) => { const k = kenh.length > 1 ? kenh : [kenh[0], kenh[0]]; postMessage({ ...doTo(k, sr), ...chiTo ? { nhip: 0, dau: 0, vao: 0, ra: 0, cao: [] } : { ...doNhip(k, sr), ...doIm(k, sr) } }); };
 }
 
 const DoNhac = {
@@ -56,9 +74,9 @@ const DoNhac = {
       w.postMessage({ kenh, sr, chiTo }, kenh.map(k => k.buffer));
     });
   },
-  // Trả về { to, dinh, nhip, dau }. Bài quá dài thì nghe thử ba khúc.
+  // Trả về { to, dinh, nhip, dau, vao, ra }. ra bằng 0 là chưa biết. Bài quá dài thì nghe thử ba khúc.
   async do(blob, dai) {
-    const gon = r => ({ to: Math.round(r.to * 10) / 10, dinh: Math.round(r.dinh * 1000) / 1000, nhip: Math.round(r.nhip * 100) / 100, dau: Math.round(r.dau * 1000) / 1000 });
+    const gon = r => ({ to: Math.round(r.to * 10) / 10, dinh: Math.round(r.dinh * 1000) / 1000, nhip: Math.round(r.nhip * 100) / 100, dau: Math.round(r.dau * 1000) / 1000, vao: Math.round(r.vao * 100) / 100, ra: Math.round(r.ra * 100) / 100, cao: r.cao });
     if (dai > 600) {
       if (!await NguonNhac.catDuoc(blob)) return null;
       const n = await NguonNhac.mo(blob, dai), k = [new Float32Array(96 * 48000), new Float32Array(96 * 48000)]; if (!n.cat) return null;

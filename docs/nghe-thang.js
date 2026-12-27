@@ -62,7 +62,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
     else if (s === 0) { if (x.dangMo) return; x.chay = false; ve(); return x.phong ? undefined : hetBai(); }
     ve();
   }
-  const CHUA = t => !t || /^(Đang mở bài|Bài trên YouTube)$/.test(t), moiX = (b, them) => ({ id: b.id, goc: b.id, ten: b.ten || T('Đang mở bài'), caSi: b.kenh || 'YouTube', anh: biaSp(b.anh), chay: true, dangMo: true, luc: 0, dai: 0, moc: performance.now(), tin: null, thang: true, cuaDs: false, ...them });
+  const CHUA = tenTam, moiX = (b, them) => ({ id: b.id, goc: b.id, ten: b.ten || T('Đang mở bài'), caSi: b.kenh || 'YouTube', anh: biaSp(b.anh), chay: true, dangMo: true, luc: 0, dai: 0, moc: performance.now(), tin: null, thang: true, cuaDs: false, ...them });
   const moNgoai = id => window.open(`https://www.youtube.com/watch?v=${id}`, '_blank', 'noopener');
   function loi(ma) {
     if (choCue) return choCue('hong'); if (!x) return;

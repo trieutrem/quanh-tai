@@ -420,7 +420,7 @@ function ytDienThoai(qt) {
   // Chỉnh 8D ở điện thoại thì máy tính làm theo
   function guiCd() {
     if (!noi?.mo) return;
-    const t = qt.may?.tay, { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq, tai } = cd, v = cd.duongVe.find(d => d.id === kieu), c = { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq, tai, ...qt.hat().muon(), duong: v && { x: v.x, z: v.z }, dung: qt.dungXoay, tay: t ? [+t.x.toFixed(3), +t.z.toFixed(3)] : null }, chu = JSON.stringify(c);
+    const t = qt.may?.tay, { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq, tai } = cd, v = cd.duongVe.find(d => d.id === kieu), c = { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq: eqGop(cd), tai, ...qt.hat().muon(), duong: v && { x: v.x, z: v.z }, dung: qt.dungXoay, tay: t ? [+t.x.toFixed(3), +t.z.toFixed(3)] : null }, chu = JSON.stringify(c);
     if (chu !== cdCu) { cdCu = chu; noi.day.gui({ k: 'cd', cd: c }); }
   }
   setInterval(guiCd, 60);
@@ -467,7 +467,7 @@ function ytDienThoai(qt) {
   return {
     vao() { if (cd.ytNoi && !noi) ket(cd.ytNoi); ve(); }, roi() { muonMo = false; },
     phong, moYt, moThang, moLink: thang.duoc && (s => thang.moLink(s)), veThang: () => thang.ve(), may: () => noi?.mo ? 'noi' : cd.ytNoi ? 'ghep' : '',
-    ngoai: () => thang.ngoai() || (xa?.id ? { loai: 'yt', id: xa.id, ten: /^(Đang mở bài|Bài trên YouTube)$/.test(xa.ten) ? '' : xa.ten, caSi: xa.caSi, anh: xa.anh || '', chay: xa.chay && !xa.dangMo, luc: luc(), dai: xa.dai } : null),
+    ngoai: () => thang.ngoai() || (xa?.id ? { loai: 'yt', id: xa.id, ten: tenTam(xa.ten) ? '' : xa.ten, caSi: xa.caSi, anh: xa.anh || '', chay: xa.chay && !xa.dangMo, luc: luc(), dai: xa.dai } : null),
     guiSan(b) { noi?.day?.gui({ k: 'san', ...b }); },
     ke(b) { if (thang.ke({ id: b.yt, ten: b.ten, kenh: b.caSi })) return true; if (!thang.xa() && xa) xa.cuaDs = true; return false; },
     docLink() {
@@ -475,6 +475,7 @@ function ytDienThoai(qt) {
       if (chia && thang.duoc) { history.replaceState(null, '', location.pathname); setTimeout(() => thang.moLink(chia)); return true; }
       const m = /^#yt=/.test(location.hash) && MA.doc(location.hash); if (!m || !duoc) return false; history.replaceState(null, '', location.pathname + location.search); $('ytNhap').value = m.slice(3); if (cd.ytNoi && cd.ytNoi !== m) { cd.ytNoi = ''; qt.luu(); } return true; },
     // Bài YouTube trong danh sách phát (ung-dung.js)
+    phatThich: b => app ? qt.phatBai(baiTam(b, true)) : quaMay() ? phat(b, true) : thang.phat(b, yt.thich),
     san: () => thang.duoc || duoc && quaMay(), phatDs(b) { const y = { id: b.yt, ten: b.ten, kenh: b.caSi, anh: biaSp(b.anh) }; quaMay() ? phat(y, false, true) : thang.phat(y, null, true); }, veDs: () => bang.veDs(),
     giongDuoc: () => noi?.mo ? 'may' : thang.duoc ? 'thang' : '', giong: id => noi?.mo ? hoiGiong(id) : thang.giong(id), timTen: chu => noi?.mo ? hoiTim(chu) : null, timBai: chu => noi?.mo ? Promise.race([hoiTim(chu), new Promise(ok => setTimeout(ok, 15000, null))]) : thang.timBai(chu),
     bang, timSp: nhoMaySp, xa: () => thang.xa() || xa, thoi() { thang.thoi(); thoi(); }, lam: v => thang.xa() ? thang.lam(v) : lam(v), tua: s => thang.xa() ? thang.tua(s) : tua(s), datVolume(v) { loa.volume = v * v; thang.datVolume(v); }, luc,

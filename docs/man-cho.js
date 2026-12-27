@@ -5,7 +5,7 @@
 */
 function cheManCho(qt) {
   const { $, cd, bao, gio, toDay } = qt, h = $('manCho'), cham = $('mcCham');
-  let mo = false, tu = false, toan = false, khoaMan = null, henVe = 0, xin = 0, henRanh = 0, nay = '', baiCu, chuNay = -1, phutCu = '', dich = 0, choChuot = null, cx = 0, cz = -1, to = 0;
+  let mo = false, tu = false, toan = false, khoaMan = null, henVe = 0, xin = 0, henRanh = 0, nay = '', baiCu, chuNay = -1, phutCu = '', dich = 0, choChuot = null, cx = 0, cz = -1, to = 0, lucCham = 0, bo = true;
   const thang = () => !!qt.xaDang?.thang, dangChay = () => qt.xaDang ? qt.xaDang.chay : qt.tab ? !qt.app || !!qt.webTin?.chay : !qt.au.paused;
   const NGAY = new Intl.DateTimeFormat(TIENG === 'en' ? 'en-US' : 'vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -41,8 +41,8 @@ function cheManCho(qt) {
   // Chấm sáng: hướng lấy từ bộ âm thanh, còn khoảng cách thì giữ ở ngoài mép ảnh cho khỏi che ảnh
   function veCham() {
     const p = qt.may?.viTri()[0], m = qt.may?.muc() || [0, 0], bay = p && cd.bat && dangChay() && !thang() && !qt.sieu(); cham.classList.toggle('an', !bay); if (!bay) return;
-    const l = Math.hypot(p.x, p.z) || 1, R = Math.max(.86, Math.min(1.06, l)), s = qt.hs(.35); cx += (p.x / l * R - cx) * s; cz += (p.z / l * R - cz) * s; to += (Math.max(m[0], m[1]) - to) * qt.hs(.3);
-    cham.style.transform = `translate(${(cx * 100).toFixed(2)}%, ${(cz * 100).toFixed(2)}%)`; cham.style.setProperty('--to', (.7 + to * .9).toFixed(2));
+    const l = Math.hypot(p.x, p.z) || 1, t = performance.now(), s = 1 - Math.exp(-Math.min(400, t - lucCham) / 70); lucCham = t; if (bo) { bo = false; cx = p.x / l; cz = p.z / l; } cx += (p.x / l - cx) * s; cz += (p.z / l - cz) * s; to += (Math.max(m[0], m[1]) - to) * s; const d = Math.hypot(cx, cz) || 1, a = cx / d, b = cz / d;
+    cham.style.transform = `translate(${(a * 100).toFixed(2)}%, ${(b * 100).toFixed(2)}%)`; cham.style.setProperty('--to', (.7 + to * .9).toFixed(2));
   }
   let lanCham = 0;
   function khung() {
@@ -56,7 +56,7 @@ function cheManCho(qt) {
   document.addEventListener('visibilitychange', giuSang);
   async function moRa(tuMo) {
     if (mo || qt.kara?.dang) return; if (thang()) return bao(T('Đang nghe thẳng từ YouTube, Spotify thì khung phát phải nằm trên màn hình, nên chưa mở màn hình chờ được.'));
-    mo = true; tu = !!tuMo; choChuot = null; baiCu = nay = phutCu = '';
+    mo = bo = true; tu = !!tuMo; choChuot = null; baiCu = nay = phutCu = '';
     if (!tu && !qt.laIOS && document.fullscreenEnabled && !document.fullscreenElement && !document.documentElement.classList.contains('nho')) {
       const yc = document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (!mo) return document.exitFullscreen(); toan = true; if (h.open) { h.close(); h.showModal(); } }).catch(() => {}); await Promise.race([yc, new Promise(f => setTimeout(f, 900))]); if (!mo) return;      // máy lên toàn màn hình chậm thì mở trước, lên rồi xếp lại cho nằm trên cùng
     }

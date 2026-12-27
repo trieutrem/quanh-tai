@@ -373,14 +373,15 @@ function cheSan(qt) {
   }
   const bam = s => { let h = 7; for (const c of s) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
   function chuan(o, chu) {
-    const g = MAU_SAN[cd.giao] ? cd.giao : 'man', k = kieuNay(), M = SAN_MAU[k], C = qt.chung?.(), b = qt.dang, x = qt.xaDang || qt.webTin, ten = x?.ten || b?.ten || '', ca = x ? x.caSi || '' : b?.caSi || '', H = qt.chung?.()?.nguoiHat?.();
-    o.dat({ kieu: k, ca: C?.caSiSan?.() || [], mau: M ? M.mau : MAU_SAN[g], nen: M ? M.nen : NEN_SAN[g], anh: qt.anh().anh, chu: chu || (H ? { tren: H, duoi: ten } : { tren: ten, duoi: ca }), nguoi: cd.nguoiHat === 'tu' ? bam(H || ca || ten) % 2 ? 'nam' : 'nu' : cd.nguoiHat, khan: qt.chung?.()?.khanSan?.() || [] });
+    const g = bangSan(), k = kieuNay(), M = SAN_MAU[k], C = qt.chung?.(), b = qt.dang, x = qt.xaDang || qt.webTin, ten = x?.ten || b?.ten || '', ca = x ? x.caSi || '' : b?.caSi || '', H = qt.chung?.()?.nguoiHat?.();
+    o.dat({ kieu: k, ca: C?.caSiSan?.() || [], mau: M ? M.mau : g.mau, nen: M ? M.nen : g.nen, anh: qt.anh().anh, chu: chu || (H ? { tren: H, duoi: ten } : { tren: ten, duoi: ca }), nguoi: cd.nguoiHat === 'tu' ? bam(H || ca || ten) % 2 ? 'nam' : 'nu' : cd.nguoiHat, khan: qt.chung?.()?.khanSan?.() || [] });
   }
+  const bangSan = () => { const g = MAU_SAN[cd.giao] ? cd.giao : 'man'; return cd.giao === 'bia' && Mau.san || { mau: MAU_SAN[g], nen: NEN_SAN[g] }; };       // đèn sân khấu theo giao diện, hoặc theo ảnh bìa
   const kieuNay = () => qt.chung?.()?.vui?.()?.kieuSan() || cd.sanKhau;
   let hopTruoc = 0;
   function veHop(cv, o, s) {
     const r = cv.getBoundingClientRect(), m = itChuyenDong.matches ? 2 : mucNhe(), d = Math.min([2, 1.25, 1][m], devicePixelRatio || 1), w = Math.round(cv.clientWidth), h = Math.round(cv.clientHeight), n = performance.now(); if (w < 40 || h < 40 || n - hopTruoc < (m ? 40 : 15)) return; const dt = Math.min(.1, (n - hopTruoc) / 1000); hopTruoc = n; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
-    const k = kieuNay(), M = SAN_MAU[k], g = cv.getContext('2d'), t = MAU_SAN[cd.giao] ? cd.giao : 'man'; g.setTransform(d, 0, 0, d, 0, 0); SK[2].dat({ kieu: k, mau: M ? M.mau : MAU_SAN[t], nen: M ? M.nen : NEN_SAN[t], anh: null, ca: [], ...o }); SK[2].ve(g, w, h, d, { t: n / 1000, dt, nhip: n / 1000 * 1.6, pho: null, muc: m, yen: itChuyenDong.matches, tieng: null, ...s });
+    const k = kieuNay(), M = SAN_MAU[k], g = cv.getContext('2d'), t = bangSan(); g.setTransform(d, 0, 0, d, 0, 0); SK[2].dat({ kieu: k, mau: M ? M.mau : t.mau, nen: M ? M.nen : t.nen, anh: null, ca: [], ...o }); SK[2].ve(g, w, h, d, { t: n / 1000, dt, nhip: n / 1000 * 1.6, pho: null, muc: m, yen: itChuyenDong.matches, tieng: null, ...s });
   }
   // Đổi qua lại giữa sân khấu và cái đầu đeo tai nghe
   const nut = qt.$('doiCanh'); function veNut() { const s = cd.canh === 'san', c = s ? T('Xem tiếng bay quanh đầu') : T('Xem sân khấu'); nut.title = c; nut.setAttribute('aria-label', c); nut.querySelector('use').setAttribute('href', s ? '#i-dau' : '#i-san'); }
@@ -399,6 +400,6 @@ function cheSan(qt) {
     noCup() { SK[2].no(5); },
     veCup(cv, ds) { veHop(cv, { buc: ds, chu: { tren: '', duoi: '' }, khan: [] }, { trai: .3, phai: .3, hat: 0, dong: true }); },
     veThu(cv, nv) { veHop(cv, { buc: null, ca: [nv], chu: { tren: '', duoi: '' }, khan: [] }, { trai: .16, phai: .16, hat: .7, dong: true, ban: false }); },
-    day: () => { const g = NEN_SAN[cd.giao] ? cd.giao : 'man', m = (SAN_MAU[kieuNay()]?.nen || NEN_SAN[g])[0]; return `rgb(${[1, 3, 5].map(i => Math.round(parseInt(m.slice(i, i + 2), 16) * .45)).join(' ')})`; },
+    day: () => { const m = (SAN_MAU[kieuNay()]?.nen || bangSan().nen)[0]; return `rgb(${[1, 3, 5].map(i => Math.round(parseInt(m.slice(i, i + 2), 16) * .45)).join(' ')})`; },
   };
 }

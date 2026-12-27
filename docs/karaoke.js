@@ -67,7 +67,7 @@ function cheKaraoke(qt) {
   // ---- Mỗi khung hình ----
   function khung() {
     if (!mo) return; requestAnimationFrame(khung); const g = performance.now(); if (g - vCu < (qt.mucNhe() ? 45 : 12)) return; vCu = g;
-    if (g - vSan > [31, 44, 90][qt.itChuyenDong.matches ? 2 : qt.mucNhe()] && !hop.classList.contains('thap')) { vSan = g; qt.san.veTo($('kNen')); }
+    if (g - vSan > (qt.sieu() ? 2000 : [31, 44, 90][qt.itChuyenDong.matches ? 2 : qt.mucNhe()]) && !hop.classList.contains('thap')) { vSan = g; qt.san.veTo($('kNen')); }
     const l = qt.loi().ban(); if (l.dong !== goc || khoaBai(l.bai) !== khoa) nap(); else if (!cau.length && g % 500 < 50) veBao(l);
     const t = qt.lucBai() + .1, c = chay(), lech = t - g / 1000, nhay = lechCu !== null && Math.abs(lech - lechCu) > 1.5; lechCu = !c ? null : lechCu === null || nhay ? lech : lechCu + (lech - lechCu) * .02;      // giờ của trang web mỗi giây mới báo một lần, có lúc đứng rồi nhảy bù, chưa phải là tua
     if (!c || nhay) { moc = null; if (nhay) { nay = -2; for (const o of O) o.k = null; } }

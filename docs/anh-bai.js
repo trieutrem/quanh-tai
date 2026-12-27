@@ -39,13 +39,13 @@ function cheAnhBai(qt) {
   function doiLop(o, moi) { for (const c of o.children) { c.classList.remove('ro'); setTimeout(() => c.remove(), 900); } o.append(moi); moi.offsetWidth; moi.classList.add('ro'); }
 
   async function dat(u, lai = 0) {
-    if (u === url && !lai) return; url = u; if (!u) { co = false; ve0(); return; }
+    if (u === url && !lai) return; url = u; if (!u) { co = false; ve0(); qt.giao?.theoAnh(null); return; }
     let i; try { i = await tai1(u, true).catch(() => tai1(u, false)); } catch { i = null; }
     if (url !== u) return; if (!i && lai < 3) setTimeout(() => url === u && dat(u, lai + 1), 3000 * (lai + 1));   // mạng chập chờn thì thử lại
-    if (!i || i.width < 60 || /ytimg/.test(u) && i.width <= 120) { co = false; return ve0(); }
+    if (!i || i.width < 60 || /ytimg/.test(u) && i.width <= 120) { co = false; qt.giao?.theoAnh(null); return ve0(); }
     const cu = anh; anh = i; i.alt = ''; i.className = 'anh'; ti = Math.min(2.4, i.width / i.height); datCo(i); mat.insertBefore(i, sang);
     if (cu && co) { i.classList.add('vao'); setTimeout(() => cu.remove(), 750); } else cu?.remove();
-    const moi = !co; co = true; pha(i); ve0(); if (moi) { khung.classList.remove('hien-ra'); khung.offsetWidth; khung.classList.add('hien-ra'); }
+    const moi = !co; co = true; pha(i); ve0(); qt.giao?.theoAnh(i); if (moi) { khung.classList.remove('hien-ra'); khung.offsetWidth; khung.classList.add('hien-ra'); }
     // Ảnh nhỏ hiện trước cho nhanh, có bản nét thì thay vào
     const id = /ytimg\.com\/vi\/([\w-]{11})\//.exec(u)?.[1]; if (!id || mucNhe() === 2) return;
     const net = await tai1(`https://i.ytimg.com/vi/${id}/hq720.jpg`, true).catch(() => null); if (net && net.width > 600 && url === u && anh === i) { net.alt = ''; net.className = 'anh'; datCo(net); net.style.transform = i.style.transform; i.after(net); anh = net; setTimeout(() => i.remove(), 300); }

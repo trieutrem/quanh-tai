@@ -1,6 +1,6 @@
 /* Quy ước tai nghe: trái xanh, phải đỏ. Hai màu này chỉ dùng để chỉ bên, không trang trí. */
 /* Bốn giao diện. Mọi màu lấy từ đây, hình vẽ bằng canvas cũng vậy (mau.js). nut: nền nút chính và mục đang chọn. */
-:root, [data-giao=man] {
+:root, [data-giao=man], [data-giao=bia] {
   color-scheme: dark;
   --nen: #43163f; --nen-sau: #310f2e; --nen-noi: #5a2354; --nen-bam: #713369; --nen-bam2: #83407a; --nen-re: #451a41;
   --chu: #fbeaf0; --chu-mo: #d5aecb; --chu-vua: #e6c6de; --vien: #a0709a; --ray: #7d4a77;
@@ -609,7 +609,7 @@ html.nho #choWeb { display: none; } html.nho [data-web] main > .san:not(#choWeb)
 
 /* ---- Bảng chọn giao diện: mỗi ô mang đúng màu của nó ---- */
 @media (min-width: 701px) { #hopGiup { width: min(440px, calc(100vw - 32px)); } }
-#giaoDs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0 !important; padding: 4px !important; }
+#giaoDs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0 !important; padding: 4px !important; }
 #giaoDs button { display: grid; justify-items: center; gap: 8px; width: 100%; padding: 0 0 6px; background: none; color: inherit; border-radius: 16px; } #giaoDs b { font-weight: 600; }
 .mau-thu { position: relative; display: block; width: 100%; height: 96px; border-radius: 16px; background: var(--nen); overflow: hidden; box-shadow: inset 0 0 0 1.5px rgb(var(--bong) / .25); }
 .mau-thu i:first-child { position: absolute; right: 10px; top: 10px; bottom: 10px; width: 38%; border-radius: 9px; background: var(--nen-sau); } .mau-thu i:last-child { position: absolute; left: 14%; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 50%; background: var(--nut); box-shadow: 0 0 0 5px var(--nen-noi); }
@@ -627,7 +627,7 @@ html.nho #choWeb { display: none; } html.nho [data-web] main > .san:not(#choWeb)
 #trangTri .canh { position: absolute; left: 0; top: var(--dau, 66px); width: clamp(170px, 19vw, 280px); } .canh > svg { display: block; width: 100%; height: auto; overflow: visible; }
 #trangTri canvas { width: 100%; height: 100%; } html.nho #trangTri { display: none; }
 @media (max-width: 940px) { #trangTri .canh { width: 132px; opacity: .9; } }
-@media (max-width: 560px) { #giaoDs { grid-template-columns: 1fr 1fr; } #hoiHinh { right: 16px; } }
+@media (max-width: 560px) { #giaoDs { grid-template-columns: 1fr 1fr; } #giaoDs li:last-child { grid-column: 1 / -1; } #hoiHinh { right: 16px; } }
 
 /* ================= Kính lỏng (Liquid Glass) =================
    Miếng kính: nền trong bớt để màu loang phía sau lọt qua, hai góc đối nhau có vệt sáng, đáy có bóng. Ba bậc 2, 1, 0 do kinh.js đặt ở html[data-kinh].
@@ -662,7 +662,7 @@ footer { background: var(--kinh-noi); border-radius: 30px; box-shadow: var(--vs-
 .chinh, .tron-nut.to, #thPhat, .phu[aria-pressed=true] { box-shadow: inset 1.5px 1.5px 1px -.7px rgb(255 255 255 / .85), inset -1.5px -2px 2px -1px rgb(var(--bong) / .3), 0 4px 14px rgb(var(--bong) / .28); }
 .phu, .co-anh .bay .phu, [data-giao=tuyet] .co-anh .bay .phu { background: rgb(var(--sang) / .07); box-shadow: var(--vs), 0 2px 10px rgb(var(--bong) / .16); }
 [data-giao=tuyet] .phu { background: rgb(255 255 255 / .42); box-shadow: var(--vs), inset 0 0 0 1px rgb(var(--bong) / .3), 0 2px 8px rgb(var(--bong) / .12); }
-.phu:hover { background: var(--kinh-noi); } .phu[aria-pressed=true] { background: var(--nut); }
+.phu:hover { background: var(--kinh-noi); } :is(.phu, .co-anh .bay .phu, [data-giao=tuyet] .co-anh .bay .phu)[aria-pressed=true] { background: var(--nut); }
 .phu:disabled { box-shadow: inset 0 0 0 1px var(--vien); }
 .hoi { background: rgb(var(--sang) / .07); box-shadow: inset 0 0 0 1px var(--vien), var(--vs); }
 
@@ -756,7 +756,7 @@ html[data-tieng=en]:not(.dich-xong) body { visibility: hidden; }
 /* ---- Karaoke (karaoke.js) ---- */
 /* Nền luôn tối ở mọi giao diện để chữ nổi. --hat: màu chữ đã hát, mỗi giao diện một màu. */
 #kara { --hat: #ff9ed0; --k0: #2a0d28; --k1: #4b1a46; }
-[data-giao=do] #kara { --hat: #ffc266; --k0: #33050b; --k1: #65101d; } [data-giao=tuyet] #kara { --hat: #86d4ff; --k0: #0d2136; --k1: #1c4666; } [data-giao=tet] #kara { --hat: #ffd24d; --k0: #4d060b; --k1: #8d1016; }
+[data-giao=do] #kara { --hat: #ffc266; --k0: #33050b; --k1: #65101d; } [data-giao=tuyet] #kara { --hat: #86d4ff; --k0: #0d2136; --k1: #1c4666; } [data-giao=tet] #kara { --hat: #ffd24d; --k0: #4d060b; --k1: #8d1016; } [data-giao=bia] #kara { --hat: var(--bhat, #ff9ed0); --k0: var(--bk0, #2a0d28); --k1: var(--bk1, #4b1a46); }
 #kara { --chu: #fff; --chu-vua: rgb(255 255 255 / .82); --chu-mo: rgb(255 255 255 / .74); --nen-bam: rgb(255 255 255 / .16); --nen-noi: transparent; --vien: rgb(255 255 255 / .5); --ray: rgb(255 255 255 / .3); --nut: #fff; --nut-chu: var(--k0); --nut-ro: #fff; color-scheme: dark; position: fixed; inset: 0; margin: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; padding: 0; border-radius: 0; overflow: hidden; color: #fff; background: linear-gradient(var(--k0), var(--day, var(--k0)) 60%); box-shadow: none; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 #kara[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; } #kara::backdrop { background: none; } #kara.ke { bottom: auto; z-index: 60; }
 #kNen { position: absolute; left: 0; top: 0; width: 100%; height: 70%; pointer-events: none; -webkit-mask: linear-gradient(#000 88%, transparent); mask: linear-gradient(#000 88%, transparent); }
@@ -899,3 +899,9 @@ html[data-tieng=en]:not(.dich-xong) body { visibility: hidden; }
 @media (max-width: 760px) { .k-duoi { padding-top: 14px; } .k-giua { gap: 4px; } #kPhong, #kCham { padding-inline: 14px; } } @media (max-width: 430px) { #kPhong svg { display: none; } }
 @media (max-height: 520px) and (min-width: 761px) { .k-duoi { grid-template-columns: 1fr auto; } #kChinh, #kThang { grid-column: 1 / -1; grid-row: 1; justify-self: center; } }
 @media (max-height: 520px) { #kara > #kNoi { top: 62px; } #kara:has(> #kNoi:not(:empty)) #kChatDs { top: 124px; } }
+
+/* ---- Siêu nhẹ (ung-dung.js, sieu): không hiệu ứng nào. Hoạt cảnh cho chạy xong ngay chứ không tắt hẳn, vì có chỗ chờ nó xong mới dọn. ---- */
+[data-sieu] *, [data-sieu] *::before, [data-sieu] *::after { transition: none !important; animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; scroll-behavior: auto !important; }
+[data-sieu] #cxBay span { bottom: 20%; animation: hien-tat 1.6s both !important; }
+[data-sieu] #loang { background: var(--nen); } [data-sieu] :is(#nenBai, #trangTri, #doiCanh, #anhBai .hao) { display: none !important; }
+[data-sieu] :is(footer, .phu, .menu, dialog) { box-shadow: inset 0 0 0 1px rgb(var(--sang) / .16); }

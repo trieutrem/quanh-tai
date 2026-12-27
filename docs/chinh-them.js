@@ -31,7 +31,7 @@ function cheChinhThem(qt) {
     $('coTai').querySelector(`[value=${cd.tai}]`).checked = true;
     $('noi').value = cd.noi; $('noi-o').textContent = cd.noi ? T`${cd.noi} giây` : T('tắt'); toDay($('noi'));
   }
-  function veNhe() { $('nhe').value = cd.nhe; $('nheChu').textContent = cd.nhe === 'tu' ? T`Máy này đang ${[T('chạy đủ hình'), T('giảm bớt hình'), T('ở mức nhẹ nhất')][qt.mucNhe()]}.` : ''; }
+  function veNhe() { $('nhe').value = cd.nhe; $('nheChu').textContent = cd.nhe === 'sieu' ? T('Tắt sân khấu, vòng bay, lớp kính và mọi hiệu ứng. Nhạc, 8D và lời vẫn chạy như thường.') : cd.nhe === 'tu' ? T`Máy này đang ${[T('chạy đủ hình'), T('giảm bớt hình'), T('ở mức nhẹ nhất')][qt.mucNhe()]}.` : ''; }
   $('nhe').onchange = e => { cd.nhe = e.target.value; cd.mucTu = -1; luu(); qt.datMuc(); };
   $('noiKhung').hidden = qt.laIOS;
 

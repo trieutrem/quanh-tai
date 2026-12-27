@@ -2,8 +2,9 @@
 // ---- Bài mẫu, soạn bằng code để mở web là nghe được ngay ----
 // Mỗi ô nhịp dựng riêng rồi cộng lại: dựng cả bài trong một lượt chậm gấp nhiều lần
 // vì trình duyệt phải duyệt mọi nốt ở mọi thời điểm.
+const MAU_SR = 44100, MAU_O = 60 / 84 * 4, MAU_SO = 16, MAU_DUOI = 3.2, DAI_MAU = Math.ceil((MAU_SO * MAU_O + MAU_DUOI) * MAU_SR) / MAU_SR;   // bài dài bao nhiêu thì biết trước, khỏi dựng mới biết
 async function dungBaiMau() {
-  const sr = 44100, o = 60 / 84 * 4, soO = 16, duoi = 3.2;
+  const sr = MAU_SR, o = MAU_O, soO = MAU_SO, duoi = MAU_DUOI;
   const cacO = await Promise.all(Array.from({ length: soO }, (_, i) => dungO(i, sr, o + duoi)));
   const n = Math.ceil((soO * o + duoi) * sr), ch = [new Float32Array(n), new Float32Array(n)];
   cacO.forEach((buf, i) => {

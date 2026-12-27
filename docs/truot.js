@@ -8,10 +8,12 @@ function cheTruot(qt) {
   const { $, cd, itChuyenDong } = qt, nhom = new Map(), yen = () => itChuyenDong.matches || qt.mucNhe() === 2 || document.hidden, EM = 'cubic-bezier(.3, .75, .25, 1)';
   const daChon = g => g.querySelector('input:checked')?.parentElement || g.querySelector('button[aria-current]');
 
-  function dat(g, dong = true) {
-    const m = nhom.get(g), o = daChon(g), i = m.i; if (!g.offsetWidth) { m.x = null; return; }
-    if (!o) { i.style.opacity = 0; m.x = null; return; }
-    const x = o.offsetLeft, y = o.offsetTop, w = o.offsetWidth, h = o.offsetHeight; if (m.x === x && m.w === w && m.y === y && m.h === h) return;
+  // Đo xong hết các hàng nút rồi mới đặt viên trượt. Đo xen kẽ với đặt thì trình duyệt phải xếp lại trang sau mỗi hàng.
+  const doc = g => { const o = daChon(g); return g.offsetWidth ? [o, o?.offsetLeft, o?.offsetTop, o?.offsetWidth, o?.offsetHeight] : null; }, datHet = (ds, dong) => { for (const [g, s] of ds.map(g => [g, doc(g)])) dat(g, dong, s); };
+  function dat(g, dong = true, so = doc(g)) {
+    const m = nhom.get(g), i = m.i; if (!so) { m.x = null; return; }
+    const [o, x, y, w, h] = so; if (!o) { i.style.opacity = 0; m.x = null; return; }
+    if (m.x === x && m.w === w && m.y === y && m.h === h) return;
     const doiMuc = m.x !== null && m.o !== o && m.y === y, x0 = doiMuc && m.chay?.playState === 'running' ? i.getBoundingClientRect().left - g.getBoundingClientRect().left + g.scrollLeft : m.x, w0 = m.w; m.chay?.cancel(); m.giot?.remove();
     Object.assign(m, { x, y, w, h, o }); Object.assign(i.style, { opacity: 1, width: `${w}px`, height: `${h}px`, transform: `translate(${x}px, ${y}px)` });
     if (!dong || !doiMuc || yen()) return;
@@ -23,18 +25,18 @@ function cheTruot(qt) {
     const cho = (a, b) => `translate(${a + b / 2 - gw / 2}px, ${y - 4}px)`;
     k.animate([{ transform: `${cho(x0, w0)} scale(.94)`, opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 1, offset: .7 }, { transform: `${cho(x, w)} scale(.96)`, opacity: 0 }], { duration: 460, easing: EM }).onfinish = () => k.remove();
   }
-  const canh = new ResizeObserver(ds => { for (const d of ds) dat(d.target, false); });
-  const them = g => { if (nhom.has(g)) return; const i = document.createElement('i'); i.className = 'truot'; i.setAttribute('aria-hidden', 'true'); nhom.set(g, { i, x: null }); g.prepend(i); g.classList.add('co-truot'); canh.observe(g); dat(g, false);
+  const canh = new ResizeObserver(ds => datHet(ds.map(d => d.target), false));
+  const them = g => { if (nhom.has(g)) return; const i = document.createElement('i'); i.className = 'truot'; i.setAttribute('aria-hidden', 'true'); nhom.set(g, { i, x: null }); g.prepend(i); g.classList.add('co-truot'); canh.observe(g);
     // Có nơi vẽ lại cả hàng nút, viên trượt bị xóa theo thì đặt lại vào
     new MutationObserver(ds => { if (ds.every(d => [...d.addedNodes, ...d.removedNodes].every(n => n.className === 'giot'))) return; const m = nhom.get(g); if (m.i.parentNode !== g) g.prepend(m.i); dat(g); }).observe(g, { childList: true }); };
-  const xem = () => { for (const g of nhom.keys()) dat(g); };
+  const xem = () => datHet([...nhom.keys()]);
   for (const g of document.querySelectorAll('.chon')) them(g);
   document.addEventListener('change', e => { const g = e.target.closest?.('.chon'); if (g && nhom.has(g)) dat(g); }); document.addEventListener('click', () => requestAnimationFrame(xem)); document.fonts?.addEventListener?.('loadingdone', xem);
 
   // ---- Sang mục khác: phần bên phải lướt vào theo hướng vừa đi ----
   const THU = ['nhac', 'yt', 'chung', 'nen', 'hat', 'muoi'];
   function sang(cu, moi) {
-    xem(); if (cu !== moi) qt.loi().dongBen(false); apCot(moi); if (cu === moi || yen()) return; const d = THU.indexOf(moi) > THU.indexOf(cu) ? 1 : -1;
+    if (cu !== moi) { xem(); qt.loi().dongBen(false); } apCot(moi); if (cu === moi || yen()) return; const d = THU.indexOf(moi) > THU.indexOf(cu) ? 1 : -1;
     [...cot.children].filter(s => s.offsetHeight).forEach((s, i) => s.animate([{ transform: `translateX(${d * 34}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: i * 45, easing: EM, fill: 'backwards' }));
   }
 

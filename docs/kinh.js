@@ -37,7 +37,7 @@ function cheKinh(qt) {
     const w = e.offsetWidth, h = e.offsetHeight; if (w < 8 || h < 8) return; const r = Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, w / 2, h / 2), khoa = `${w} ${h} ${r}`; if (khoa === m.khoa) return; m.khoa = khoa;
     loc(m.id, w, h, r, m.day, m.manh); e.style.backdropFilter = `blur(${m.mo}px) url(#${m.id}) saturate(1.5)`;
   }
-  function gan(e, { day = 22, manh = 46, mo = 7 } = {}) { if (!e || daGan.has(e)) return; daGan.set(e, { id: `kinh${++so}`, day, manh, mo, khoa: '' }); nhinCo.observe(e); ve(e); }
+  function gan(e, { day = 22, manh = 46, mo = 7 } = {}) { if (!e || daGan.has(e)) return; daGan.set(e, { id: `kinh${++so}`, day, manh, mo, khoa: '' }); nhinCo.observe(e); }   // vừa nhìn vào là nhinCo gọi ve() một lần, ngay trước khi hiện ra
   // Giọt kính đi theo viên đang trượt (truot.js), trong veo, không làm mờ
   function giot(e, w, h) { const id = `giot${w}x${h}`; if (!document.getElementById(id)) { for (const f of kho.querySelectorAll('[id^=giot]')) if (kho.querySelectorAll('[id^=giot]').length > 16) f.remove(); loc(id, w, h, h / 2, h * .42, h * .7); } e.style.backdropFilter = `url(#${id}) brightness(1.08)`; }
 

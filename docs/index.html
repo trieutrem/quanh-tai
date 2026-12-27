@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Quanh tai</title>
-<meta name="ban" content="2.20.0">
+<meta name="ban" content="2.21.0">
 <meta name="claude:search" content="Trình nghe nhạc 8D bằng tiếng Việt. Người nghe thêm file nhạc của mình, đeo tai nghe và nghe tiếng bay vòng quanh đầu. Màn hình tím mận vẽ một cái đầu đeo tai nghe nhìn từ trên xuống, chấm tròn là nơi tiếng đang phát và có thể kéo đi. Có thể cho giọng hát và nhạc nền bay riêng, trộn tiếng mưa, quán cà phê, quạt, ve kêu để ngủ hoặc học bài, tập hát (giảm giọng ca sĩ, đổi tông, lặp đoạn), nghe chung với bạn bè qua mã phòng, nghe YouTube trên điện thoại nhờ máy tính, chơi bịt mắt bắt muỗi. Còn gọi là 8D audio player, spatial audio, binaural music player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#43163f">
@@ -359,7 +359,7 @@
         <div class="dong"><span class="co-hoi"><label for="nguoiCai">Người hát trên sân khấu</label></span><select id="nguoiCai"><option value="tu">Đổi theo bài</option><option value="nu">Nữ</option><option value="nam">Nam</option></select></div>
         <div class="dong"><span class="co-hoi"><label for="loiCai">Hiện lời dưới hình</label></span><button type="button" id="loiCai" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
         <div class="dong"><span class="co-hoi"><label for="timLoiCai">Tự tìm lời</label><button class="hoi" data-hoi="loi"></button></span><button type="button" id="timLoiCai" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span></button></div>
-        <div class="dong"><span class="co-hoi"><label for="nhe">Chế độ nhẹ</label><button class="hoi" data-hoi="nhe"></button></span><select id="nhe"><option value="tu">Tự động</option><option value="bat">Luôn bật</option><option value="tat">Tắt</option></select><p class="mo-ta" id="nheChu"></p></div>
+        <div class="dong"><span class="co-hoi"><label for="nhe">Chế độ nhẹ</label><button class="hoi" data-hoi="nhe"></button></span><select id="nhe"><option value="tu">Tự động</option><option value="bat">Luôn bật</option><option value="sieu">Siêu nhẹ</option><option value="tat">Tắt</option></select><p class="mo-ta" id="nheChu"></p></div>
       </div>
     </section>
     <section data-cai="tieng" aria-label="Âm thanh" hidden>
@@ -539,7 +539,7 @@
 </div>
 
 <script src="giup.js"></script>
-<script src="tai-nguoi.js" async></script>
+<script src="tai-nguoi.js" async fetchpriority="low"></script>
 <script src="loi-am-thanh.js"></script>
 <script src="du-phong.js"></script>
 <script src="am-thanh.js"></script>

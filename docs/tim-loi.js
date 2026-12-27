@@ -34,6 +34,8 @@ function cheTimLoi(qt) {
   const khoa = b => b?.yt || (b ? `${tronChu(b.ten)}|${tronChu(b.caSi)}` : '');
   // l: lời, n: nguồn (video, kho, may, dich, tay), le: lệch mấy giây, ck: chưa khớp giờ với bản đang nghe
   const dat = (b, m) => { const k = khoa(b); kho[k] = { le: 0, v: 2, ...m, g: Date.now() }; truot.delete(k); luu(); qt.loi().doiBai(); };
+  // Sửa tên bài: lời người nghe tự đặt thì mang theo, lời máy tìm thì bỏ để tìm lại bằng tên mới
+  const doiTen = (cu, b) => { const k = khoa(b), m = kho[cu]; if (k === cu || !m) return; delete kho[cu]; if (m.n === 'tay' && !kho[k]) kho[k] = m; truot.delete(k); luu(); };
   const guiLai = b => { const m = kho[khoa(b)]; if (m && b.yt) qt.yt()?.guiLoi?.({ id: b.yt, l: m.l, n: m.n, le: m.le, ck: !!m.ck }); };
 
   // ---- Phụ đề của video, main.js nhờ trang YouTube đưa ----
@@ -115,6 +117,7 @@ function cheTimLoi(qt) {
     const c = khac.get(k); c.i = (c.i + 1) % c.ds.length; dat(b, c.ds[c.i]); return true;
   }
   return {
+    doiTen,
     tim, khac: doi1, cua: b => kho[khoa(b)] || null, dangTim: b => dang.has(khoa(b)), guiLai, dich,
     khop(b, le) { const m = kho[khoa(b)]; if (m) dat(b, { ...m, le: Math.round(le * 100) / 100, ck: false, tu: true }); },
     datTay(b, l) { dat(b, { l, n: 'tay' }); },          // l trống là người nghe bỏ lời, nhớ lại để lần sau khỏi tự tìm

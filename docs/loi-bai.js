@@ -113,5 +113,5 @@ function cheLoi(qt) {
     const b = moCua, coSan = dongHet.length; khopLai = false; const kq = coSan ? await TIM.khac(b) : await TIM.tim(b, true); if (het.open && moCua === b) veHet();
     if (coSan ? !kq : !cua(b)) $('loiNguon').textContent = kq === 'hong' ? T('Chưa hỏi được kho lời. Kiểm tra mạng rồi thử lại.') : coSan ? T('Chỉ tìm được một bản lời này.') : T('Không tìm thấy lời bài này.');
   };
-  return { chiaSe() { if (dangCo() !== bai) doiBai(); return cua(bai); }, ban: () => ({ bai, dong: co ? dong : TRONG, chua: !!cua(bai)?.ck, co: !!dong.length, tim: !!bai && TIM.dangTim(bai) }), khung, doiBai, moHet, dongBen, gan, dat, dangCo, nhan: TIM.nhan, xoaKho: TIM.xoa };
+  return { chiaSe() { if (dangCo() !== bai) doiBai(); return cua(bai); }, ban: () => ({ bai, dong: co ? dong : TRONG, chua: !!cua(bai)?.ck, co: !!dong.length, tim: !!bai && TIM.dangTim(bai) }), khung, doiBai, moHet, dongBen, gan, dat, dangCo, nhan: TIM.nhan, xoaKho: TIM.xoa, doiTen: TIM.doiTen };
 }

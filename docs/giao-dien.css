@@ -154,7 +154,7 @@ aside > section { background: var(--nen-sau); border-radius: 22px; }
 .chinh-am { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-color: var(--ray) transparent; padding: 12px 20px 18px; }
 .dau { display: flex; justify-content: space-between; align-items: center; }
 .luoi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 26px; }
-.luoi label { display: flex; justify-content: space-between; gap: 8px; }
+.luoi label { display: flex; justify-content: space-between; gap: 8px; } .toc-hang { grid-column: 1 / -1; }
 .chinh-am output { color: var(--chu-mo); font-variant-numeric: tabular-nums; }
 .chinh-am h3 { margin: 10px 0 4px; }
 .chinh-am .chon { background: var(--nen); }
@@ -923,3 +923,7 @@ html[data-tieng=en]:not(.dich-xong) body { visibility: hidden; }
 #tongCot { display: grid; grid-template-columns: repeat(24, 1fr); height: 110px; border-bottom: 1px solid var(--vien); } #tongCot button { display: flex; align-items: end; justify-content: center; padding: 0 1px; background: none; border-radius: 4px 4px 0 0; } #tongCot i { width: 100%; max-width: 20px; height: calc(var(--c) * 100%); min-height: 1px; border-radius: 4px 4px 0 0; background: var(--phai); opacity: .72; } #tongCot :is(.cao, button:hover, button:focus-visible) i { opacity: 1; } #tongCot button:hover { background: var(--nen-bam); }
 .tong-truc { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 13px; color: var(--chu-vua); }
 #hopLoi .hang:nth-child(n) :is(#loiAm, #loiDichNut) { flex: 0 1 auto; margin-right: 10px; }
+/* Sửa tên bài */
+.ten-bia { display: flex; align-items: center; gap: 18px; } .ten-bia .bia { flex: none; width: 96px; height: 96px; border-radius: 14px; font-size: 40px; } .ten-bia .hang { justify-content: flex-start; gap: 8px; }
+.ten-o { display: grid; gap: 6px; } .ten-o label { font-weight: 500; } #hopTen form > .hang:has(#tenDon) { justify-content: flex-start; gap: 4px 14px; margin: -6px 0; } #hopTen .chu { padding-inline: 0; } .co-hoi > #rieng { margin-left: -4px; font-size: 16px; font-weight: 500; }
+@media (max-height: 540px) { #hopTen form { gap: 10px; } .ten-bia .bia { width: 64px; height: 64px; font-size: 28px; } }

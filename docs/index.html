@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Quanh tai</title>
-<meta name="ban" content="2.22.0">
+<meta name="ban" content="2.23.0">
 <meta name="claude:search" content="Trình nghe nhạc 8D bằng tiếng Việt. Người nghe thêm file nhạc của mình, đeo tai nghe và nghe tiếng bay vòng quanh đầu. Màn hình tím mận vẽ một cái đầu đeo tai nghe nhìn từ trên xuống, chấm tròn là nơi tiếng đang phát và có thể kéo đi. Có thể cho giọng hát và nhạc nền bay riêng, trộn tiếng mưa, quán cà phê, quạt, ve kêu để ngủ hoặc học bài, tập hát (giảm giọng ca sĩ, đổi tông, lặp đoạn), nghe chung với bạn bè qua mã phòng, nghe YouTube trên điện thoại nhờ máy tính, chơi bịt mắt bắt muỗi. Còn gọi là 8D audio player, spatial audio, binaural music player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#43163f">
@@ -159,6 +159,7 @@
         <h2>Chỉnh tiếng</h2>
         <button id="macDinh" class="chu">Về mặc định</button>
       </div>
+      <div class="co-hoi" hidden><button id="rieng" class="cong-tac" role="switch" aria-checked="false"><span class="ray"></span>Nhớ riêng cho bài này</button><button class="hoi" data-hoi="rieng"></button></div>
       <div class="luoi">
         <div><label for="giay">Một vòng <output id="giay-o"></output></label>
           <input id="giay" type="range" min="3" max="24" step="1"></div>
@@ -168,6 +169,8 @@
           <input id="vang" type="range" min="0" max="100" step="5"></div>
         <div><label for="bass">Bass <output id="bass-o"></output></label>
           <input id="bass" type="range" min="-6" max="9" step="1"></div>
+        <div class="toc-hang"><label for="toc">Tốc độ <output id="toc-o"></output></label>
+          <input id="toc" type="range" min="0.5" max="2" step="0.05"></div>
       </div>
       <h3>Phần bay quanh đầu</h3>
       <div class="chon" role="radiogroup" aria-label="Phần bay quanh đầu" id="lop"></div>
@@ -200,6 +203,8 @@
       <div><label for="giongHat" class="hai-dau">Giọng ca sĩ <output id="giongHat-o"></output></label>
         <input id="giongHat" type="range" min="0" max="100" step="5"></div>
       <p class="mo-ta" id="giongBao"></p>
+      <div><label for="tocHat" class="hai-dau">Tốc độ <output id="tocHat-o"></output></label>
+        <input id="tocHat" type="range" min="0.5" max="2" step="0.05"></div>
       <div class="hai-dau"><span id="tongChu" aria-live="polite"></span>
         <span class="hang"><button id="haTong" class="phu">Hạ tông</button><button id="nangTong" class="phu">Nâng tông</button></span></div>
       <p id="doanChu"></p>
@@ -452,6 +457,14 @@
 <dialog id="hopGiup" class="tam" aria-labelledby="giupTua"><form method="dialog">
   <h2 id="giupTua"></h2><div class="giup-chu"></div><div class="hang"><button class="chinh">Đã hiểu</button></div>
 </form></dialog>
+<dialog id="hopTen" aria-labelledby="tenTua"><form method="dialog">
+  <h2 id="tenTua">Sửa bài hát</h2>
+  <div class="ten-bia"><span id="tenBia" class="bia" aria-hidden="true"></span><div class="hang"><button type="button" id="tenChon" class="phu">Chọn ảnh bìa</button><button type="button" id="tenBoAnh" class="chu">Bỏ ảnh</button></div><input type="file" id="tenAnh" accept="image/*" hidden></div>
+  <div class="ten-o"><label for="tenO">Tên bài</label><input id="tenO" class="o" maxlength="120" autocomplete="off"></div>
+  <div class="ten-o"><label for="tenCa">Ca sĩ</label><input id="tenCa" class="o" maxlength="80" autocomplete="off"></div>
+  <div class="hang"><button type="button" id="tenDon" class="chu">Dọn tên giúp mình</button><button type="button" id="tenDoi" class="chu">Đổi chỗ tên và ca sĩ</button></div>
+  <div class="hang"><button class="chinh" value="co">Lưu</button><button class="phu" value="" formnovalidate>Thôi</button></div>
+</form></dialog>
 <dialog id="hopHoi" aria-labelledby="hoiChu"><form method="dialog">
   <h2 id="hoiChu"></h2><input id="hoiO" class="o" maxlength="60" aria-labelledby="hoiChu" autocomplete="off">
   <div class="hang"><button id="hoiNut" class="chinh" value="co"></button><button class="phu" value="" formnovalidate>Thôi</button></div>
@@ -601,6 +614,7 @@
 <script src="karaoke.js"></script>
 <script src="bao-thuc.js"></script>
 <script src="tong-ket.js"></script>
+<script src="sua-bai.js"></script>
 <script src="cua-so-nho.js"></script>
 <script src="nguon-nghe.js"></script>
 <script src="dieu-huong.js"></script>

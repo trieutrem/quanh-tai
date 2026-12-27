@@ -24,7 +24,7 @@ function choMoSan(qt) {
     const chay = x ? x.chay && !x.dangMo : d && !d.yt ? !qt.au.paused : !!w?.chay, luc = x ? qt.yt().luc() : d && !d.yt ? qt.au.currentTime : w?.luc || 0, dai = x ? x.dai : d && !d.yt ? qt.au.duration : w?.dai || 0;
     if (!chay || luc < (qt.mucNhe() ? 15 : 8) || d?.yt && w && w.id !== d.yt) return;                        // bài này phải chạy êm đã rồi mới lo bài sau
     if (cd.lap === 'mot') return gui(null);
-    if (it() && !(dai - luc < 45)) return;
+    if (it() && !((dai - luc) / qt.tocNay() < 45)) return;
     dangHoi = true; try { const b = await ke(), dangNghe = x?.goc || d?.yt || w?.id; if (qt.dang === d && qt.xaDang === x) gui(b && b.id !== dangNghe ? b : null); } catch { /* lần sau xem lại */ } finally { dangHoi = false; }
   }
   if (app && !app.sanKe) return { xin() {} };

@@ -143,7 +143,7 @@ function ytMayTinh(qt) {
   // Đường bay vẽ trên điện thoại: để riêng, không hiện trong danh sách kiểu bay của máy tính
   const duongDT = d => { if (!duongHopLe(d)) return false; Object.defineProperty(KIEU_BAY, 'veDT', { value: taoDuongVe(`dt${Math.random()}`, '', d.x, d.z), configurable: true }); return true; };
   const soatCd = c => ({
-    kieu: duongDT(c.duong) ? 'veDT' : trong(KIEU_BAY, c.kieu, 'tron'), lop: trong(LOP, c.lop, 'cung'), phong: trong(PHONG, c.phong, 'sankhau'), giay: so(c.giay, 3, 24, 10), chieu: c.chieu === -1 ? -1 : 1,
+    kieu: duongDT(c.duong) ? 'veDT' : trong(KIEU_BAY, c.kieu, 'tron'), lop: trong(LOP, c.lop, 'cung'), phong: trong(PHONG, c.phong, 'sankhau'), giay: so(c.giay, 3, 24, 10), toc: so(c.toc, .5, 2, 1), chieu: c.chieu === -1 ? -1 : 1,
     rong: so(c.rong, 0, 120, 60), vang: so(c.vang, 0, 100, 30), bass: so(c.bass, -6, 9, 0), bat: c.bat !== false, dung: !!c.dung,
     eq: Array.isArray(c.eq) && c.eq.length === 5 ? c.eq.map(v => so(v, -12, 12, 0)) : [0, 0, 0, 0, 0], tai: trong(KIEU_TAI, c.tai, 'vua'), giong: so(c.giong, 0, 1, 1), tong: Math.round(so(c.tong, -7, 7, 0)), tay: Array.isArray(c.tay) ? [so(c.tay[0], -1, 1, 0), so(c.tay[1], -1, 1, -1)] : null,
   });
@@ -420,7 +420,7 @@ function ytDienThoai(qt) {
   // Chỉnh 8D ở điện thoại thì máy tính làm theo
   function guiCd() {
     if (!noi?.mo) return;
-    const t = qt.may?.tay, { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq, tai } = cd, v = cd.duongVe.find(d => d.id === kieu), c = { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq: eqGop(cd), tai, ...qt.hat().muon(), duong: v && { x: v.x, z: v.z }, dung: qt.dungXoay, tay: t ? [+t.x.toFixed(3), +t.z.toFixed(3)] : null }, chu = JSON.stringify(c);
+    const t = qt.may?.tay, { kieu, lop, phong, giay, chieu, rong, vang, bass, bat, eq, tai } = cd, v = cd.duongVe.find(d => d.id === kieu), c = { kieu, lop, phong, giay, toc: qt.tocNay(), chieu, rong, vang, bass, bat, eq: eqGop(cd), tai, ...qt.hat().muon(), duong: v && { x: v.x, z: v.z }, dung: qt.dungXoay, tay: t ? [+t.x.toFixed(3), +t.z.toFixed(3)] : null }, chu = JSON.stringify(c);
     if (chu !== cdCu) { cdCu = chu; noi.day.gui({ k: 'cd', cd: c }); }
   }
   setInterval(guiCd, 60);
@@ -448,7 +448,7 @@ function ytDienThoai(qt) {
     if (!qt.khach() && noi?.mo) { moLoa(); qt.veChe('yt'); ve(); return moMan(); }
     moThang('yt');
   }
-  const luc = () => thang.xa() ? thang.luc() : !xa ? 0 : Math.min(xa.dai || Infinity, xa.luc + (xa.chay && !xa.dangMo ? Math.min(2.6, (performance.now() - xa.moc) / 1000) : 0));
+  const luc = () => thang.xa() ? thang.luc() : !xa ? 0 : Math.min(xa.dai || Infinity, xa.luc + (xa.chay && !xa.dangMo ? Math.min(2.6, (performance.now() - xa.moc) / 1000) * qt.tocNay() : 0));
   const maNhap = MA.o($('ytNhap'), $('ytNoi'));
   $('ytNoi').onclick = () => { const ma = maNhap(); if (!ma) return qt.bao(T('Mã có đủ 8 ký tự sau chữ KT-. Bạn xem lại mã trên máy tính nhé.')); moLoa(); muonMo = true; ket(ma); };
   $('ytThu').onclick = () => { moLoa(); muonMo = true; ket(cd.ytNoi); };
@@ -478,6 +478,6 @@ function ytDienThoai(qt) {
     phatThich: b => app ? qt.phatBai(baiTam(b, true)) : quaMay() ? phat(b, true) : thang.phat(b, yt.thich),
     san: () => thang.duoc || duoc && quaMay(), phatDs(b) { const y = { id: b.yt, ten: b.ten, kenh: b.caSi, anh: biaSp(b.anh) }; quaMay() ? phat(y, false, true) : thang.phat(y, null, true); }, veDs: () => bang.veDs(),
     giongDuoc: () => noi?.mo ? 'may' : thang.duoc ? 'thang' : '', giong: id => noi?.mo ? hoiGiong(id) : thang.giong(id), timTen: chu => noi?.mo ? hoiTim(chu) : null, timBai: chu => noi?.mo ? Promise.race([hoiTim(chu), new Promise(ok => setTimeout(ok, 15000, null))]) : thang.timBai(chu),
-    bang, timSp: nhoMaySp, xa: () => thang.xa() || xa, thoi() { thang.thoi(); thoi(); }, lam: v => thang.xa() ? thang.lam(v) : lam(v), tua: s => thang.xa() ? thang.tua(s) : tua(s), datVolume(v) { loa.volume = v * v; thang.datVolume(v); }, luc,
+    bang, timSp: nhoMaySp, xa: () => thang.xa() || xa, thoi() { thang.thoi(); thoi(); }, lam: v => thang.xa() ? thang.lam(v) : lam(v), tua: s => thang.xa() ? thang.tua(s) : tua(s), datVolume(v) { loa.volume = v * v; thang.datVolume(v); }, datToc: v => thang.datToc(v), luc,
   };
 }

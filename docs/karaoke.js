@@ -217,12 +217,12 @@ function cheKaraoke(qt) {
       const yc = document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (!mo) return document.exitFullscreen(); toan = true; if (hop.open) { hop.close(); hop.showModal(); } }).catch(() => {}); await Promise.race([yc, new Promise(f => setTimeout(f, 900))]); if (!mo) return;
     }
     khoa = ''; goc = null; anKq(); xoaDiem(); den = null; thang() ? hop.show() : hop.showModal(); datKhung();      // nghe thẳng thì để không khóa phần dưới, khung phát vẫn bấm được
-    hop.style.setProperty('--day', qt.san.day()); if (!o.xem) hat.kara(true); nap(); henAnh = setInterval(() => { if (thang() || hop.classList.contains('ke')) datKhung(); }, 1000); $('kPhat').focus({ preventScroll: true }); thucNut(); thucMan(); lechCu = null; khung();
+    hop.style.setProperty('--day', qt.san.day()); if (!o.xem) hat.kara(true); qt.giuToc('kara', true); nap(); henAnh = setInterval(() => { if (thang() || hop.classList.contains('ke')) datKhung(); }, 1000); $('kPhat').focus({ preventScroll: true }); thucNut(); thucMan(); lechCu = null; khung();
     if (!chay() && !qt.khach()) { qt.doiPhat(); setTimeout(veNut, 100); } if (o.xem) return; if (o.hat) moPhong(); else if (cd.karaCham && chamDuoc()) batCham();
   }
   hop.addEventListener('close', () => { if (!hop.open) dong(); });                // Esc. Còn lại thì gọi thẳng, vì cửa sổ đang ẩn thì sự kiện này tới muộn.
   function dong() {
-    if (!mo) return; mo = false; $('kHoi').replaceChildren(); thoiNgheBan(); if (ghi && toiHat()) { ban = null; chotGhi(); } ghi?.bo(); ghi = null; if (hop.open) hop.close(); clearInterval(henAnh); clearTimeout(henNgu); clearTimeout(henVe); if (toiHat()) P().thoiHat(); tatCham(); vai = ''; tho?.terminate(); tho = null; cho = []; kq = new Map(); hat.kara(false); khoaMan?.release().catch(() => {}); khoaMan = null; if (toan && document.fullscreenElement) document.exitFullscreen().catch(() => {}); toan = false; qt.thuc();
+    if (!mo) return; mo = false; qt.giuToc('kara', false); $('kHoi').replaceChildren(); thoiNgheBan(); if (ghi && toiHat()) { ban = null; chotGhi(); } ghi?.bo(); ghi = null; if (hop.open) hop.close(); clearInterval(henAnh); clearTimeout(henNgu); clearTimeout(henVe); if (toiHat()) P().thoiHat(); tatCham(); vai = ''; tho?.terminate(); tho = null; cho = []; kq = new Map(); hat.kara(false); khoaMan?.release().catch(() => {}); khoaMan = null; if (toan && document.fullscreenElement) document.exitFullscreen().catch(() => {}); toan = false; qt.thuc();
   }
   document.addEventListener('fullscreenchange', () => { if (mo && toan && !document.fullscreenElement) { toan = false; dong(); } });      // Esc đã thoát toàn màn hình thì thoát luôn karaoke, khỏi bấm hai lần
   for (const n of document.querySelectorAll('.mo-kara')) n.onclick = () => moRa(P().sanHat && !toiHat() ? { xem: true } : {});

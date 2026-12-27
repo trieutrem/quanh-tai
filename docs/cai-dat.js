@@ -60,9 +60,9 @@ function cheCaiDat(qt) {
   // ---- Dữ liệu ----
   const doc = (k, khong) => { try { return JSON.parse(localStorage.getItem(k)) ?? khong; } catch { return khong; } }, chuoi = (s, n = 200) => String(s ?? '').slice(0, n), mang = a => Array.isArray(a) ? a : [], maYt = b => /^[\w-]{11}$/.test(b?.id);
   $('saoLuu').onclick = () => {
-    const rieng = Object.fromEntries(Object.entries(cd).filter(([k]) => !RIENG.includes(k))), th = doc('quanhtai.thang', {}), yt = qt.yt().bang.kho();
+    const rieng = Object.fromEntries(Object.entries(qt.cdLuu()).filter(([k]) => !RIENG.includes(k))), th = doc('quanhtai.thang', {}), yt = qt.yt().bang.kho();
     const goi = { ungDung: 'quanh-tai', ban: document.querySelector('meta[name=ban]').content, luc: new Date().toISOString(), caiDat: rieng, danhSach: doc('quanhtai.ds', []), thich: yt.thich, qua: yt.qua, sp: mang(th.sp), sc: mang(th.sc), nen: doc('quanhtai.nen', {}), muoi: +doc('quanhtai.muoi', 0) || 0, tong: qt.tong.goi(),
-      bai: nhac().filter(b => b.yt).map(({ id, ten, caSi, dai, stt, yt, loi, anh }) => ({ id, ten, caSi, dai, stt, yt, loi, ...(biaSp(typeof anh === 'string' ? anh : '') && { anh }) })) };
+      bai: nhac().filter(b => b.yt).map(({ id, ten, caSi, dai, stt, yt, loi, anh, am, them }) => ({ id, ten, caSi, dai, stt, yt, loi, am, them, ...(biaSp(typeof anh === 'string' ? anh : '') && { anh }) })) };
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(goi, null, 1)], { type: 'application/json' })); a.download = `quanh-tai-${new Date().toLocaleDateString('sv')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     if (!app) bao(T('Đã lưu bản sao. Cất file này ở chỗ dễ nhớ nhé.'));      // ứng dụng thì còn hỏi chỗ lưu, xong mới báo
   };
@@ -73,21 +73,21 @@ function cheCaiDat(qt) {
     if (!await hoiChac(T('Khôi phục từ file này?'), T`Trong file có ${ds.length} danh sách phát, ${loc(g.thich).length} bài yêu thích và ${bai.length} bài YouTube. Trang sẽ tải lại.`, T('Khôi phục'))) return;
     // Bài YouTube đã có rồi thì dùng bài đang có, danh sách phát trong file trỏ sang đó
     const co = new Map(nhac().map(b => [b.id, b.id])), theoYt = new Map(nhac().filter(b => b.yt).map(b => [b.yt, b.id])); let stt = Math.max(0, ...nhac().map(b => b.stt || 0));
-    for (const b of bai) { if (co.has(b.id)) continue; if (theoYt.has(b.yt)) { co.set(b.id, theoYt.get(b.yt)); continue; } const id = chuoi(b.id, 60); await kho.ghi({ id, ten: chuoi(b.ten), caSi: chuoi(b.caSi), dai: +b.dai || 0, stt: ++stt, yt: b.yt, loi: b.loi ? chuoi(b.loi, 20000) : undefined, ...(biaSp(b.anh) && { anh: b.anh }) }).catch(() => {}); co.set(b.id, id); theoYt.set(b.yt, id); }
+    for (const b of bai) { if (co.has(b.id)) continue; if (theoYt.has(b.yt)) { co.set(b.id, theoYt.get(b.yt)); continue; } const id = chuoi(b.id, 60); await kho.ghi({ id, ten: chuoi(b.ten), caSi: chuoi(b.caSi), dai: +b.dai || 0, stt: ++stt, yt: b.yt, loi: b.loi ? chuoi(b.loi, 20000) : undefined, am: b.am ? qt.soatAm(b.am) : undefined, them: +b.them || undefined, ...(biaSp(b.anh) && { anh: b.anh }) }).catch(() => {}); co.set(b.id, id); theoYt.set(b.yt, id); }
     const cu = mang(doc('quanhtai.ds', [])), dsMoi = ds.map(d => ({ id: chuoi(d.id, 60), ten: chuoi(d.ten, 60), bai: [...new Set(d.bai.map(i => co.get(i)).filter(Boolean))] }));
     for (const d of dsMoi) { const c = cu.find(x => x.id === d.id); c ? c.bai = [...new Set([...c.bai, ...d.bai])] : cu.push(d); }
     const gop = (a, b, k, n) => [...a, ...b.filter(x => !a.some(y => y[k] === x[k]))].slice(0, n), yt = qt.yt().bang.kho(), th = doc('quanhtai.thang', {}), linkOk = (a, m) => mang(a).filter(x => typeof x?.uri === 'string' && String(x.link).startsWith(m)).map(x => ({ uri: chuoi(x.uri), link: chuoi(x.link, 300), ten: chuoi(x.ten), loai: chuoi(x.loai, 40), ...String(x.anh).startsWith('https://') && { anh: chuoi(x.anh, 500) } }));
     const ghi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* hết chỗ */ } };
     ghi('quanhtai.ds', cu); ghi('quanhtai.yt', { thich: gop(yt.thich, loc(g.thich), 'id', 2000), qua: gop(yt.qua, loc(g.qua), 'id', 50) }); ghi('quanhtai.muoi', Math.max(+doc('quanhtai.muoi', 0) || 0, +g.muoi || 0)); qt.tong.gop(g.tong); if (g.nen && typeof g.nen === 'object') ghi('quanhtai.nen', g.nen);
     ghi('quanhtai.thang', { ...th, sp: gop(mang(th.sp), linkOk(g.sp, 'https://open.spotify.com/'), 'uri', 30), sc: gop(mang(th.sc), linkOk(g.sc, 'https://soundcloud.com/'), 'uri', 30) });
-    for (const k in cd) if (!RIENG.includes(k) && typeof g.caiDat[k] === typeof cd[k]) cd[k] = g.caiDat[k];
+    qt.boRieng(); for (const k in cd) if (!RIENG.includes(k) && typeof g.caiDat[k] === typeof cd[k]) cd[k] = g.caiDat[k];
     luu(); app?.doiTieng?.(cd.tieng === 'en' ? 'en' : 'vi'); taiLai('kho', 'xong');
   };
   $('xoaQua').onclick = async () => { if (!await hoiChac(T('Xóa lịch sử nghe?'), T('Danh sách Đã nghe và tổng kết các tháng sẽ mất. Bài yêu thích vẫn còn.'), T('Xóa'))) return; qt.yt().bang.xoaQua(); qt.loi().xoaKho(); qt.tong.xoa(); ve(); bao(T('Đã xóa lịch sử nghe.')); };
   $('xoaNhac').onclick = async () => { if (!await hoiChac(T('Xóa hết nhạc đã thêm?'), T`${nhac().length} bài sẽ bị xóa khỏi Quanh tai và không lấy lại được. File gốc trong máy bạn vẫn còn.`, T('Xóa'))) return; await qt.xoaHet(); ve(); bao(T('Đã xóa hết nhạc.')); };
   $('datLai').onclick = async () => {
     if (!await hoiChac(T('Đặt lại mọi tùy chỉnh?'), T('Âm thanh, giao diện và ngôn ngữ trở về như lúc mới cài. Nhạc, danh sách phát và kết nối với điện thoại vẫn còn.'), T('Đặt lại'))) return;
-    for (const k in qt.cdGoc) if (![...RIENG, 'ten', 'duongVe'].includes(k)) cd[k] = structuredClone(qt.cdGoc[k]); luu(); app?.doiTieng?.('vi'); taiLai('kho');
+    qt.boRieng(); for (const k in qt.cdGoc) if (![...RIENG, 'ten', 'duongVe'].includes(k)) cd[k] = structuredClone(qt.cdGoc[k]); luu(); app?.doiTieng?.('vi'); taiLai('kho');
   };
 
   // ---- Giới thiệu ----

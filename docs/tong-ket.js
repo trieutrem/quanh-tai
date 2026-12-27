@@ -1,22 +1,34 @@
 'use strict';
 /*
-  Tổng kết tháng: nghe bao lâu, bài nào, ca sĩ nào, giờ nào trong ngày. Số liệu chỉ nằm trong máy này (localStorage), không gửi đi đâu.
-  Mỗi tháng: t tổng số giây, n giây theo ngày, g giây theo 24 giờ, b từng bài { t: tên, c: ca sĩ, s: giây, l: số lần nghe }. Giữ 13 tháng.
+  Tổng kết tháng: nghe bao lâu, bài nào, ca sĩ nào, giờ nào trong ngày. Danh sách tự động cũng tính từ đây (danh-sach.js). Số liệu chỉ nằm trong máy này (localStorage), không gửi đi đâu.
+  Mỗi tháng: t tổng số giây, n giây theo ngày, g giây theo 24 giờ, b từng bài { t: tên, c: ca sĩ, s: giây, l: số lần nghe, n: lần cuối nghe, tính bằng giây }. Giữ 13 tháng.
 */
 function choTongKet(qt) {
   const { $, cd, app, bao } = qt, KHO = 'quanhtai.tongket', h = $('hopTong'), nam = (n, c = 0) => Number.isFinite(+n) ? Math.max(0, Math.round(+n)) : c;
   // Chỉ giữ những gì đúng khuôn, vì file sao lưu có thể bị sửa tay
   function sach(o) {
     const ra = {}; if (!o || typeof o !== 'object') return ra;
-    for (const k of Object.keys(o).filter(k => /^\d{4}-(0[1-9]|1[0-2])$/.test(k)).sort().slice(-13)) { const m = o[k]; if (!m || typeof m !== 'object') continue; const n = {}, b = {}; for (const [d, s] of Object.entries(m.n || {})) if (+d >= 1 && +d <= 31) n[+d] = nam(s); for (const [i, x] of Object.entries(m.b || {}).slice(0, 500)) if (x?.t) b[String(i).slice(0, 160)] = { t: String(x.t).slice(0, 120), c: String(x.c ?? '').slice(0, 80), s: nam(x.s), l: nam(x.l) }; ra[k] = { t: nam(m.t), n, g: Array.from({ length: 24 }, (_, i) => nam(m.g?.[i])), b }; }
+    for (const k of Object.keys(o).filter(k => /^\d{4}-(0[1-9]|1[0-2])$/.test(k)).sort().slice(-13)) { const m = o[k]; if (!m || typeof m !== 'object') continue; const n = {}, b = {}; for (const [d, s] of Object.entries(m.n || {})) if (+d >= 1 && +d <= 31) n[+d] = nam(s); for (const [i, x] of Object.entries(m.b || {}).slice(0, 500)) if (x?.t) b[String(i).slice(0, 160)] = { t: String(x.t).slice(0, 120), c: String(x.c ?? '').slice(0, 80), s: nam(x.s), l: nam(x.l), ...(+x.n > 0 && { n: nam(x.n) }) }; ra[k] = { t: nam(m.t), n, g: Array.from({ length: 24 }, (_, i) => nam(m.g?.[i])), b }; }
     return ra;
   }
   let kho = {}; try { kho = sach(JSON.parse(localStorage.getItem(KHO))); } catch { /* bỏ qua */ }
   const thangCua = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, nay = () => thangCua(new Date());
   function luu() {
     const ks = Object.keys(kho).sort(); while (ks.length > 13) delete kho[ks.shift()];
-    for (const k of ks) { const e = Object.entries(kho[k].b), giu = k === nay() ? 400 : 60; if (e.length > giu * 1.1) kho[k].b = Object.fromEntries(e.sort((a, b) => b[1].s - a[1].s).slice(0, giu)); }
+    for (const k of ks) { const e = Object.entries(kho[k].b), giu = ks.indexOf(k) > ks.length - 3 ? 400 : 60; if (e.length > giu * 1.1) kho[k].b = Object.fromEntries(e.sort((a, b) => b[1].s - a[1].s).slice(0, giu)); }
     try { localStorage.setItem(KHO, JSON.stringify(kho)); } catch { /* đầy chỗ */ }
+  }
+
+  // ---- Số liệu từng bài ----
+  const khoa = b => b.yt || `${tronChu(b.ten)}|${tronChu(b.caSi)}`;
+  // Gộp mấy tháng gần đây: s tổng số giây, n lần cuối nghe. Tháng cũ chưa ghi lần cuối thì tính là ngày cuối tháng đó.
+  function soLieu(so) {
+    const ra = new Map(); for (const k of Object.keys(kho).sort().slice(-so)) { const [y, m] = k.split('-'), cuoi = Math.min(Date.now(), +new Date(y, m, 0)); for (const [i, x] of Object.entries(kho[k].b)) { const r = ra.get(i) || { s: 0, n: 0 }; r.s += x.s; r.n = Math.max(r.n, x.n ? x.n * 1000 : cuoi); ra.set(i, r); } }
+    return ra;
+  }
+  // Sửa tên bài thì số liệu cũ đi theo tên mới
+  function doiTen(cu, b) {
+    const k = khoa(b); for (const m of Object.values(kho)) { const x = m.b[cu]; if (!x) continue; delete m.b[cu]; const y = m.b[k]; m.b[k] = { t: String(b.ten).slice(0, 120), c: String(b.caSi || '').slice(0, 80), s: x.s + (y?.s || 0), l: x.l + (y?.l || 0), ...((x.n || y?.n) && { n: Math.max(x.n || 0, y?.n || 0) }) }; } if (bai === cu) bai = k; luu();
   }
 
   // ---- Ghi ----
@@ -26,8 +38,8 @@ function choTongKet(qt) {
     const t = performance.now(), chay = cd.ghiNghe && dangChay(), s = truoc && chay ? Math.min(90, (t - truoc) / 1000) : 0; truoc = chay ? t : 0; if (!s) return;      // trang nằm nền thì trình duyệt lâu lâu mới cho chạy một lần
     const d = new Date(), m = kho[thangCua(d)] ??= { t: 0, n: {}, g: new Array(24).fill(0), b: {} }, b = qt.loi().dangCo(); m.t += s; m.n[d.getDate()] = (m.n[d.getDate()] || 0) + s; m.g[d.getHours()] += s;
     if (b && b !== qt.BAI_MAU && !tenTam(b.ten)) {
-      const k = b.yt || `${tronChu(b.ten)}|${tronChu(b.caSi)}`, luc = qt.lucBai(); if (k !== bai || luc < 6 && nghe > 30) { bai = k; nghe = 0; dem = false; }
-      const x = m.b[k] ??= { t: String(b.ten).slice(0, 120), c: String(b.caSi || '').slice(0, 80), s: 0, l: 0 }; x.s += s; nghe += s; if (!dem && nghe >= 30) { dem = true; x.l++; }      // nghe được nửa phút mới tính là một lần
+      const k = khoa(b), luc = qt.lucBai(); if (k !== bai || luc < 6 && nghe > 30) { bai = k; nghe = 0; dem = false; }
+      const x = m.b[k] ??= { t: String(b.ten).slice(0, 120), c: String(b.caSi || '').slice(0, 80), s: 0, l: 0 }; x.n = Math.round(d / 1000); x.s += s; nghe += s; if (!dem && nghe >= 30) { dem = true; x.l++; }      // nghe được nửa phút mới tính là một lần
     }
     if ((no += s) > 30) { no = 0; luu(); }
   }, 5000);
@@ -72,5 +84,5 @@ function choTongKet(qt) {
 
   // Sang tháng mới thì nhắc một lần là đã có tổng kết tháng trước
   setTimeout(() => { const d = new Date(); d.setDate(0); const k = thangCua(d); if (cd.ghiNghe && cd.daTong !== k && kho[k]?.t > 3600) { cd.daTong = k; qt.luu(); bao(T`Đã có tổng kết ${tenThang(k).toLowerCase()}. Mở Cài đặt, mục Dữ liệu để xem.`); } }, 6000);
-  return { mo, xoa, veAnh, goi: () => (luu(), kho), gop(o) { for (const [k, m] of Object.entries(sach(o))) if (!kho[k] || kho[k].t < m.t) kho[k] = m; luu(); }, tong: () => kho[nay()]?.t || 0, dai };
+  return { mo, xoa, veAnh, khoa, soLieu, doiTen, goi: () => (luu(), kho), gop(o) { for (const [k, m] of Object.entries(sach(o))) if (!kho[k] || kho[k].t < m.t) kho[k] = m; luu(); }, tong: () => kho[nay()]?.t || 0, dai };
 }

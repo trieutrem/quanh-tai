@@ -48,7 +48,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   function trangThai(s) {
     if (s === 5) return choCue?.(); const v = pl?.getVideoData?.() || {};
     if (s === 1) {
-      clearTimeout(henNhac); $('thNhac').hidden = true; lienHong = 0;
+      if (toc !== 1) pl.setPlaybackRate?.(toc); clearTimeout(henNhac); $('thNhac').hidden = true; lienHong = 0;
       if (x?.dangMo && v.video_id === x.truoc && x.truoc !== x.id) return;
       if (!x || v.video_id && v.video_id !== x.id) {      // người nghe bấm thẳng trong khung của YouTube
         if (qt.khach()) { pl.pauseVideo(); return x || bao(T('Đang nghe chung thì bài do chủ phòng chọn. Bấm vào một bài trong danh sách để xin chủ phòng phát.')); } if (x?.cuaDs) qt.boTheo(); if (!x) hang = dsNay();
@@ -93,6 +93,8 @@ function ngheThang(qt, { bang, sangMay, doi }) {
     p.loadVideoById({ videoId: b.id, startSeconds: Math.max(0, o.luc || 0) }); clearTimeout(henNhac);
     henNhac = setTimeout(() => { if (x === n && n.dangMo) $('thNhac').hidden = false; }, 4000);      // iPhone đòi chạm vào khung một lần đầu mới cho ra tiếng. Lúc chạy quảng cáo cũng rơi vào đây.
   }
+  // Khung YouTube chỉ nhận vài mức tốc độ, mức nó không có thì nó tự lấy mức gần nhất
+  let toc = 1; const datToc = v => { if (v !== toc) { toc = v; pl?.setPlaybackRate?.(v); } };
   function lam(viec) {
     lenhLuc = performance.now(); if (!x) return lamNh(viec); if (viec === 'nexttrack') return sang(1); if (viec === 'previoustrack') return x.luc > 4 ? tua(0) : sang(-1);
     if (!pl || !x.dai && hongBai.has(x.id)) return; viec === 'chay' ? pl.playVideo() : pl.pauseVideo();
@@ -315,7 +317,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   }
   // Thanh phát đọc bài Spotify, SoundCloud theo cùng khuôn với bài YouTube
   const cua = () => x || nh && { id: '', ten: nh.bai?.ten || nh.ten, caSi: nh.bai?.caSi || NHA[nh.loai].ten, chay: nh.chay, dangMo: nh.dangMo, luc: nh.luc, dai: nh.dai, moc: nh.moc, thang: true, cuaDs: false, nhung: nh.loai, anh: nh.bai?.anh || nh.anh || '' };
-  const luc = () => { const c = cua(); return !c ? 0 : Math.min(c.dai || Infinity, c.luc + (c.chay && !c.dangMo ? Math.min(c.nhung ? 1.2 : .7, (performance.now() - c.moc) / 1000) : 0)); };
+  const luc = () => { const c = cua(); return !c ? 0 : Math.min(c.dai || Infinity, c.luc + (c.chay && !c.dangMo ? Math.min(c.nhung ? 1.2 : .7, (performance.now() - c.moc) / 1000) * (c.nhung ? 1 : pl?.getPlaybackRate?.() || 1) : 0)); };
   let spApi = null, scKhung = null;
   async function moNhung(m, o2 = {}) {
     if (!o2.phong && !qt.khach() && sangMay.ghep()) { const l = ++lan; chuKq = T('Đang tìm máy tính của bạn.'); veChu(); const co = await sangMay.doi(); if (l !== lan) return; chuKq = ''; veChu(); if (!co) bao(T`Chưa thấy máy tính của bạn nên ${m.uri.startsWith('spotify:') ? T('Spotify chỉ phát thử khoảng 30 giây mỗi bài') : T('bài này chưa có 8D')}.`); }
@@ -424,7 +426,7 @@ function ngheThang(qt, { bang, sangMay, doi }) {
   });
 
   return {
-    duoc, mo, giong, phat, thoi() { dungNhung(); thoi(); }, lam, tua, moLink, veDs, ve, luc, xa: cua, dangMo: () => !!che, toMan: () => che === 'to', nho: (b, l) => sangMay.tiep(b, l), quaMay: () => !!x && (x.chay || x.dangMo) && !document.hidden && sangMay.tiep(x, luc()), dong() { if (che) $('thTat').click(); }, datVolume(v) { pl?.setVolume?.(Math.round(v * 100)); },
+    duoc, mo, giong, phat, thoi() { dungNhung(); thoi(); }, lam, tua, moLink, veDs, ve, luc, xa: cua, dangMo: () => !!che, toMan: () => che === 'to', nho: (b, l) => sangMay.tiep(b, l), quaMay: () => !!x && (x.chay || x.dangMo) && !document.hidden && sangMay.tiep(x, luc()), dong() { if (che) $('thTat').click(); }, datToc, datVolume(v) { pl?.setVolume?.(Math.round(v * 100)); },
     // Đang nghe bài gì, để chủ phòng nghe chung báo cho bạn bè
     timBai: async chu => (await layKhoa()).khoa || coTk() ? timKhoa(chu) : null,
     ngoai: () => x ? { loai: 'yt', id: x.id, ten: CHUA(x.ten) ? '' : x.ten, caSi: x.caSi, anh: x.anh || '', chay: x.chay && !x.dangMo, luc: luc(), dai: x.dai } : nh?.bai ? { loai: nh.loai, id: nh.bai.uri, link: nh.bai.link, ten: nh.bai.ten, caSi: nh.bai.caSi, anh: nh.bai.anh, chay: nh.chay && !nh.dangMo, luc: luc(), dai: nh.dai } : null,

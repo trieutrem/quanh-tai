@@ -83,7 +83,7 @@ function cheThuGiong(qt, hat) {
     try { nut = new AudioWorkletNode(ctx, 'quanh-tai-thu', { channelCount: 1, channelCountMode: 'explicit' }); } catch { tat(); return bao(T('Trình duyệt này không thu âm được. Thử trong ứng dụng Quanh tai hoặc Chrome.')); }
     cam.gain.value = 0; vao.connect(nut).connect(cam).connect(ctx.destination);
     const t = thu = { b, tu: den !== null ? tu : 0, den: den !== null ? den : b.dai - .1, khuc: [], moc: [], t0: null, to: 0, tong: hat.rieng().tong, bo() { nut.port.onmessage = null; nut.port.postMessage('thoi'); vao.disconnect(); nut.disconnect(); cam.disconnect(); tat(); } };
-    truc.pause(); qt.datLuc(t.tu); qt.banRon.add('thu');
+    truc.pause(); qt.giuToc('thu', true); qt.datLuc(t.tu); qt.banRon.add('thu');
     nut.port.onmessage = ({ data }) => {                    // mỗi khúc 43 ms, kèm giờ của bộ âm thanh lúc bắt đầu khúc
       if (thu !== t || !t.chay) return; t.t0 ??= data.t; t.khuc.push(data.d);
       let m = 0; for (const v of data.d) if (Math.abs(v) > m) m = Math.abs(v); t.to = Math.max(m, t.to * .8); $('mucThu').style.transform = `scaleX(${Math.min(1, Math.sqrt(t.to)).toFixed(3)})`;
@@ -94,7 +94,7 @@ function cheThuGiong(qt, hat) {
     ve(); await qt.phat(); t.chay = true; if (truc.paused) dung();
   }
   function dung() {
-    const t = thu; if (!t) return; thu = null; t.bo(); qt.banRon.delete('thu'); if (!qt.au.paused) qt.au.pause();
+    const t = thu; if (!t) return; thu = null; t.bo(); qt.banRon.delete('thu'); qt.giuToc('thu', false); if (!qt.au.paused) qt.au.pause();
     const n = t.khuc.reduce((a, k) => a + k.length, 0); if (t.moc.length < 20) { ve(); return bao(T('Đoạn thu ngắn quá, chưa giữ lại.')); }
     let V = new Float32Array(n), o = 0; for (const k of t.khuc) { V.set(k, o); o += k.length; }
     // giây s của bài tới tai người hát lúc s + moc + treLoi + loa, rồi giọng họ vào micro trễ thêm chừng 20 ms

@@ -28,7 +28,7 @@ function cheTapHat(qt) {
   function canhLap() {                                       // tab bị ẩn thì phần hình ngừng chạy, nên hẹn giờ riêng
     clearTimeout(henLap); if (!mo || kara || THU.dang()) return;
     const { tu, den } = rieng(), au = qt.au; if (den === null || au.paused || qt.khach()) return;
-    const con = den - au.currentTime;
+    const con = (den - au.currentTime) / qt.tocNay();
     if (con <= .012 && con > -.6) { au.currentTime = tu; henLap = setTimeout(canhLap, 200); }
     else henLap = setTimeout(canhLap, con > 0 ? Math.min(500, Math.max(5, con * 1000 - 8)) : 500);
   }

@@ -36,7 +36,11 @@
   // ================= Kho bài hát trong trình duyệt (IndexedDB) =================
   const kho = {
     db: null,
-    mo() {
+    // Lần trước tắt ngang (mất điện, sập máy) thì Windows có khi còn giữ file, mở lần đầu bị từ chối. Thử lại vài lần, đừng vội coi là chưa có bài nào.
+    async mo() {
+      for (const cho of [400, 900, 1800, 3500, 0]) try { return await this.moMot(); } catch (e) { if (!cho || e?.name === 'SecurityError') throw e; await new Promise(f => setTimeout(f, cho)); }
+    },
+    moMot() {
       return new Promise((ok, loi) => {
         const r = indexedDB.open('quanhtai', 1);
         r.onupgradeneeded = () => r.result.createObjectStore('bai', { keyPath: 'id' });
@@ -1291,7 +1295,7 @@
     const b = cho && ds.find(x => x.id === cho.id);
     if (b && !dang && !location.hash) { dang = b; dsPhat = String(cho.ds || ''); if (!b.yt) { baiThe = b; au.src = urlDang = URL.createObjectURL(b.blob); au.currentTime = +cho.luc || 0; } DS.xemBai(dsPhat); }
     veDs(); veThanh();
-  }).catch(() => { /* không có kho thì danh sách chỉ sống trong lần mở này */ });
+  }).catch(() => { if (app) bao(T('Chưa mở được danh sách nhạc. Bài hát vẫn còn trong máy, bạn đóng ứng dụng rồi mở lại nhé.'), '', null, 12000); });      // không có kho thì danh sách chỉ sống trong lần mở này
   if (app) moKho.then(() => app.khiMoFile(ds => themFile(ds.map(f => new File([f.duLieu], f.ten)))));
   // Dựng bài mẫu tốn máy, nên có người nghe mới dựng. Trong máy chưa có bài nào thì dựng ngay, vì chắc sẽ bấm nghe thử.
   if (cd.mau) moKho.then(() => { if (ds.length === 1) dungMau(); });

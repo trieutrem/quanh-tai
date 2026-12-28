@@ -766,4 +766,5 @@ const TIENG_ANH = {
   'Ghi lại ai hát điểm cao nhất, bài nào được nhiều người thích nhất và do ai chọn, ai thắng Đoán tên bài.': 'Keeps the best singing scores, the most liked songs and who picked them, and who won Guess the song.',
   'Đang mở nhạc mà thả tim, vỗ tay, lửa hay pháo giấy thì tính là thích bài đó. Mỗi người tính một lần cho một bài, thích bài mình chọn thì không tính.': 'A heart, clap, fire or confetti while a song plays counts as a like. One like per person per song, and liking your own pick does not count.',
   'Phòng tan rồi vẫn xem lại được trong mục Nghe chung, máy giữ 12 buổi gần nhất.': 'You can still open it from Listen together after the room closes. The last 12 sessions are kept.',
+  'Chưa mở được danh sách nhạc. Bài hát vẫn còn trong máy, bạn đóng ứng dụng rồi mở lại nhé.': 'Could not open your music list. Your songs are still on this computer. Close the app and open it again.',
 };

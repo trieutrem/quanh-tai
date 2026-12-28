@@ -30,7 +30,7 @@ function cheTheoDau(qt) {
     if (n - lucChay > 120000) { if (!ngu) { ngu = true; day?.getTracks().forEach(t => t.stop()); hinh.srcObject = null; day = null; gui(doGoc = 0); veGoc(); ve(T('Nhạc dừng lâu nên webcam đã tắt. Phát nhạc là tự bật lại.')); } }
     else if (ngu) { ngu = false; try { await moMay(l); } catch (e) { return tat(loi(e)); } if (l !== lan) return; lucTin = nay(); }
     else if (!ban && hinh.readyState >= 2) { ban = n; try { const b = await createImageBitmap(hinh, { resizeWidth: 192, resizeHeight: 144 }); if (l !== lan) return b.close(); tho.postMessage({ hinh: b, luc: n }, [b]); } catch { ban = 0; } } else if (ban && n - ban > 8000) return tat(T('Phần nhìn hướng đầu bị đứng nên đã tắt. Bạn bật lại thử nhé.'));
-    hen = setTimeout(vong, ngu ? 1000 : dangChay() ? cho : 400, l);
+    hen = setTimeout(vong, ngu ? 1000 : dangChay() || giua === null ? cho : 400, l);
   }
   async function moMay(l) {
     const d = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30, max: 30 }, facingMode: 'user' } }); if (l !== lan) return d.getTracks().forEach(t => t.stop());

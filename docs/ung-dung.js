@@ -603,7 +603,7 @@
   const chinhTo = d => { const v = $('volume'); v.value = Math.min(1, Math.max(0, +v.value + d)); v.dispatchEvent(new Event('input')); };
   app?.khiLam(viec => viec === 'to' || viec === 'nho' ? chinhTo(viec === 'to' ? .05 : -.05) : viec === 'previoustrack' ? lui() : viec !== 'phat' ? keTiep(false) : au.paused && !tab && !dang?.yt && CHE.nen.dangBat().length ? CHE.nen.tatHet() : doiPhat());   // bấm từ biểu tượng cạnh đồng hồ
   // Cập nhật: tải về máy, báo phần trăm, hỏi rồi cài, tất cả ngay ở dòng này
-  const MOI_CO = T('màn hình chờ có đồng hồ và lời đang hát, thanh thời gian dạng sóng nhạc, bớt hình khi dùng pin, danh sách vài nghìn bài vẫn mượt');
+  const MOI_CO = T('8D theo hướng đầu bằng webcam, thẻ lời bài hát để đăng story, bảng thành tích của phòng, hiện bài đang nghe trên Discord');
   let banTin = {}, boQua = '';
   function veMoi(t) {
     banTin = t; const { tt, ban, pt } = t, an = tt === 'nghi' || boQua === `${tt} ${ban}`;
@@ -656,8 +656,10 @@
       if (x) try { x.dai ? navigator.mediaSession.setPositionState({ duration: x.dai, position: CHE.yt.luc(), playbackRate: 1 }) : navigator.mediaSession.setPositionState(); } catch { /* bỏ qua */ }
       else if (nen && dang && daiBai()) try { navigator.mediaSession.setPositionState({ duration: daiBai(), position: Math.min(lucBai(), daiBai()), playbackRate: tocDat }); } catch { /* bỏ qua */ }
     }
-    app?.baoBai?.({ ten: $('ten').textContent, caSi: $('caSi').textContent, chay });
+    baoBai();
   }
+  // Tên bài cho khay Windows và cho Discord (dong-goi/discord.js). that: đúng là tên bài, không phải câu nhắc như "Đang mở trên YouTube".
+  const baoBai = () => { if (!app?.baoBai) return; const x = xa(), w = tinTab(), chay = !!$('phat').querySelector('[href="#i-dung"]'); app.baoBai({ ten: $('ten').textContent, caSi: $('caSi').textContent, chay, that: x ? !x.dangMo && !x.cho : tab ? !!w?.ten : !!dang, luc: lucBai(), dai: daiNghe(), anh: /url\("?(https:.*?)"?\)/.exec($('bia').style.backgroundImage)?.[1] || '' }); };
   const daiBai = () => (au === nen && banNen?.dai && (banNen.doan ? dang.dai : banNen.dai)) || (isFinite(au.duration) && au.duration) || dang?.dai || 0;
   const daiNghe = () => xa() ? xa().dai : tab ? tinTab()?.dai || 0 : daiBai();   // bài đang nghe dài bao nhiêu, dù là file, YouTube hay trang web
   function veLuc() {
@@ -1256,7 +1258,7 @@
   }).join('');
   qt.pip = app ? null : cuaSoNho(qt); qt.nguon = cheNguon(qt); qt.giao = cheGiao(qt);
   qt.kinh = cheKinh(qt); qt.caiDat = cheCaiDat(qt);
-  Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) }); qt.truot = cheTruot(qt); const SP = qt.sp = choSpotify(qt), TIEP = qt.tiep = choPhatTiep(qt); qt.moSan = choMoSan(qt); qt.kara = cheKaraoke(qt); qt.baoThuc = cheBaoThuc(qt); qt.tong = choTongKet(qt); qt.suaBai = cheSuaBai(qt); qt.song = cheSongNhac(qt); qt.manCho = cheManCho(qt); qt.nv = cheNhanVat(qt);
+  Object.assign(CHE, { yt: cheYouTube(qt), nen: cheTiengNen(qt), hat: cheTapHat(qt), chung: cheNgheChung(qt), muoi: cheBatMuoi(qt) }); qt.truot = cheTruot(qt); const SP = qt.sp = choSpotify(qt), TIEP = qt.tiep = choPhatTiep(qt); qt.moSan = choMoSan(qt); qt.kara = cheKaraoke(qt); qt.baoThuc = cheBaoThuc(qt); qt.tong = choTongKet(qt); qt.suaBai = cheSuaBai(qt); qt.song = cheSongNhac(qt); qt.manCho = cheManCho(qt); qt.baoBai = baoBai; qt.theLoi = cheTheLoi(qt); qt.bangPhong = cheBangPhong(qt); qt.theoDau = cheTheoDau(qt); qt.nv = cheNhanVat(qt);
   function doiChe(k) {
     qt.dh.dongWeb(); qt.dh.ghi(k); const cu = che;
     if (k !== che) CHE[che].roi?.();

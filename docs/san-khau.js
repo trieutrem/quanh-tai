@@ -14,7 +14,7 @@ const SAN_MAU = { bien: { mau: ['#ffb36b', '#7ab8ff', '#b58cff'], nen: ['#050b20
 function taoSanKhau() {
   const TAU = Math.PI * 2, kep = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), tron = (a, b, k) => a + (b - a) * k, em = x => x * x * (3 - 2 * x);
   const to = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
-  const rgb = m => [1, 3, 5].map(i => parseInt(m.slice(i, i + 2), 16)), mo = (m, a) => `rgb(${rgb(m).join(' ')} / ${a})`;
+  const rgb = (m = '#000000') => [1, 3, 5].map(i => parseInt(m.slice(i, i + 2), 16)), mo = (m, a) => `rgb(${rgb(m).join(' ')} / ${a})`;
   const pha = (a, b, k) => { const x = rgb(a), y = rgb(b); return `#${x.map((v, i) => Math.round(tron(v, y[i], k)).toString(16).padStart(2, '0')).join('')}`; };
   const ngau = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 

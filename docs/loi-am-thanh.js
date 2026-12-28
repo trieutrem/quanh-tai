@@ -407,7 +407,7 @@ function loiAmThanh() {
       this.tocDo = this.cd.dung ? 0 : this.cd.chieu / this.cd.giay;
       this.tai.doi(t.cd.tai || {}, true); this.eq = new ChinhAm(t.cd.eq); this.buPha = 0;
       this.mBat = this.cd.bat ? 1 : 0; this.mBass = this.cd.bass; this.mVang = this.cd.vang; this.mRong = this.cd.rong; this.mGui = this.cd.phong.gui; this.mGiong = this.cd.giong;
-      this.pG = null; this.pN = null; this.dem = 0; this.do = [0, 0, 0, 0]; this.mPhach = this.mBung = 0; this.luc = t.luc || 0; this.w0 = this.w;
+      this.pG = null; this.pN = null; this.dem = 0; this.do = [0, 0, 0, 0]; this.mPhach = this.mBung = 0; this.luc = t.luc || 0; this.w0 = this.w; this.dau = this.mDau = 0;
     }
 
     nhan(m) {
@@ -420,6 +420,7 @@ function loiAmThanh() {
         if (this.duong[this.kieu].turn) { this.lechGoc = Math.atan2(this.tay.x, -this.tay.z) - this.goc; this.doiKieu = 1; }
         this.coTay = false;
       }
+      if (m.dau !== undefined) this.dau = Math.max(-1.6, Math.min(1.6, +m.dau || 0));      // đầu người nghe đang quay bao nhiêu, dương là sang phải (theo-dau.js)
       if (m.nhe !== undefined) this.nhe = m.nhe;
       if (m.pha !== undefined) { this.pha = m.pha; this.lechGoc = m.lech; this.buPha = 0; }
       if (m.theo !== undefined) { const d = m.theo - this.pha; this.buPha = d - Math.round(d); }   // bay theo nhịp: lướt dần tới đúng góc
@@ -469,14 +470,15 @@ function loiAmThanh() {
       const g = cd.lop === 'nhac' ? truoc : p, n = cd.lop === 'hat' ? truoc : cd.lop === 'nguoc' ? { x: -p.x, y: p.y, z: p.z } : p;
       const theo = (cu, d) => { if (!cu) return { ...d }; const k = muot(.012); cu.x += (d.x - cu.x) * k; cu.y += (d.y - cu.y) * k; cu.z += (d.z - cu.z) * k; return cu; };
       this.pG = theo(this.pG, g); this.pN = theo(this.pN, n);
+      this.mDau += (this.dau - this.mDau) * muot(.045);
       const m = muot(.05);
       this.mRong += (Math.min(200, (cd.lop === 'hat' ? Math.max(100, cd.rong) : cd.rong) + 55 * this.mBung) - this.mRong) * m;
       this.mVang += (cd.vang * (1 + .4 * this.mBung) - this.mVang) * m; this.mGui += (cd.phong.gui - this.mGui) * m;
     }
 
     datHuong() {
-      const { tai, pG, pN, ba, bo } = this, nua = this.mRong / 2;
-      const az = p => Math.atan2(p.x, -p.z) * DO, el = p => Math.atan2(p.y, Math.hypot(p.x, p.z)) * DO;
+      const { tai, pG, pN, ba, bo } = this, nua = this.mRong / 2, dau = this.mDau * DO;
+      const az = p => Math.atan2(p.x, -p.z) * DO - dau, el = p => Math.atan2(p.y, Math.hypot(p.x, p.z)) * DO;
       const aN = az(pN), eN = el(pN);
       ba[0].huong(tai, az(pG), el(pG), bo.thang, bo.lechTai);
       ba[1].huong(tai, aN - nua, eN, bo.thang, bo.lechTai);
@@ -485,7 +487,7 @@ function loiAmThanh() {
 
     // Tiếng dội bậc một của một vị trí, cộng thẳng vào hai tai
     doi(ds, p, vong) {
-      const P = this.cd.phong, to = this.bo.doi * Math.sqrt(this.mVang) * P.phan * P.cach, q = this.q, r = P.cach / (Math.hypot(p.x, p.y, p.z) || 1);
+      const P = this.cd.phong, to = this.bo.doi * Math.sqrt(this.mVang) * P.phan * P.cach, q = this.q, r = P.cach / (Math.hypot(p.x, p.y, p.z) || 1), cD = Math.cos(this.mDau), sD = Math.sin(this.mDau);
       const n = this.nhe ? 2 : ds.length;                   // máy yếu: chỉ giữ hai tiếng dội bên trái, bên phải
       for (let i = 0; i < ds.length; i++) {
         if (i >= n && !ds[i].to) { ds[i].dau = true; continue; }
@@ -494,7 +496,7 @@ function loiAmThanh() {
         q[c] = 2 * (c === 0 ? P.x : c === 1 ? P.y : P.z)[v] - q[c];
         const d = Math.hypot(q[0], q[1], q[2]);
         ds[i].lp = P.hut;
-        ds[i].nap(vong, this.w, this.hai, (d - P.cach) / 343 * sampleRate, i < n ? to / d : 0, q[0] / d);
+        ds[i].nap(vong, this.w, this.hai, (d - P.cach) / 343 * sampleRate, i < n ? to / d : 0, (q[0] * cD + q[2] * sD) / d);
       }
     }
 

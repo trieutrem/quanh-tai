@@ -60,6 +60,11 @@ function cheChinhThem(qt) {
     let ud = {};
     const veUd = m => { ud = m || ud; $('moCung').setAttribute('aria-checked', !!ud.moCung); $('phimNong').setAttribute('aria-checked', !!ud.phimNong); $('phimHong').textContent = ud.hong?.length ? T`Phím ${ud.hong.join(', ')} đang có chương trình khác dùng.` : ''; };
     app.docUngDung().then(veUd); for (const k of ['moCung', 'phimNong']) $(k).onclick = async () => veUd(await app.datUngDung({ [k]: !ud[k] }));
+    // Discord: công tắc, mã ứng dụng, và dòng cho biết đã nối được chưa
+    const TT = { duoc: T('Đã nối. Bạn bè thấy bài bạn đang nghe trên hồ sơ của bạn.'), dangNoi: T('Đang nối với Discord.'), chuaMo: T('Chưa thấy Discord. Mở ứng dụng Discord trên máy này, Quanh tai tự nối lại.'), saiMa: T('Discord không nhận mã này. Bạn chép lại Application ID nhé.'), thieuMa: T('Dán Application ID vào ô trên để bắt đầu.') };
+    const veDc = d => { const o = ud.discord = { ...ud.discord, ...d }; $('discordCai').setAttribute('aria-checked', !!o.bat); $('discordMaO').hidden = !o.bat || o.san; if (document.activeElement !== $('discordMa')) $('discordMa').value = o.ma || ''; $('discordChu').textContent = o.bat ? TT[o.tt] || '' : ''; clearInterval(veDc.h); if (o.bat) veDc.h = setInterval(qt.baoBai, 5000); };
+    app.docUngDung().then(u => { if (u.discord) veDc(u.discord); }); app.khiDiscord?.(tt => veDc({ tt })); const datDc = async d => { ud = await app.datUngDung({ discord: d }); veDc(ud.discord); qt.baoBai(); };
+    $('discordCai').onclick = () => datDc({ bat: !ud.discord?.bat }); $('discordMa').onchange = () => { const m = $('discordMa').value.replace(/\D/g, ''); $('discordMa').blur(); if (m && !/^\d{17,20}$/.test(m)) return veDc({ tt: 'saiMa' }); datDc({ ma: m }); }; $('discordMa').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('discordMa').onchange(); } }; $('discordMo').onclick = () => app.moDiscord();
     // cửa sổ nhỏ: cùng một trang, giao-dien.css xếp lại theo lớp nho
     const nut = $('thuNho'); nut.hidden = false; nut.onclick = () => app.thuNho();
     app.khiThuNho(co => { document.documentElement.classList.toggle('nho', co); document.body.classList.remove('mo-rong'); const c = co ? T('Mở lại cửa sổ lớn') : T('Thu thành cửa sổ nhỏ'); nut.title = c; nut.setAttribute('aria-label', c); moMenu.dong?.(); qt.thuc(); });

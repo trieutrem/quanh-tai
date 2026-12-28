@@ -75,7 +75,7 @@ function cheLoi(qt) {
     $('loiHet').classList.toggle('khop', khop);
     $('loiNguon').textContent = khop ? T('Bấm vào câu đang hát, lời sẽ chạy theo nhạc.') : TIM.dangTim(b) ? T('Đang tìm lời.') : dongHet.length ? (NGUON[m?.n] || '') + (m?.dm && cd.loiDich ? `. ${T('Lời dịch do YouTube tự dịch, có thể sai.')}` : '') : T('Chưa thấy lời bài này. Bạn tìm lại hoặc tự dán lời vào.');
     $('loiAm').hidden = !phu.am || khop; $('loiAm').setAttribute('aria-checked', cd.phienAm); $('loiDichNut').hidden = !phu.dich || khop; $('loiDichNut').setAttribute('aria-checked', cd.loiDich);
-    $('loiHien').hidden = !coGio; $('loiHien').setAttribute('aria-checked', cd.loi); $('loiDoi').hidden = b === qt.BAI_MAU; $('loiDoi').textContent = dongHet.length ? T('Sửa lời') : T('Dán lời');
+    $('loiThe').hidden = !dongHet.some(d => d.chu); $('loiHien').hidden = !coGio; $('loiHien').setAttribute('aria-checked', cd.loi); $('loiDoi').hidden = b === qt.BAI_MAU; $('loiDoi').textContent = dongHet.length ? T('Sửa lời') : T('Dán lời');
     $('loiKhop').hidden = !tu || !coGio || khop || b !== bai; $('loiKhac').hidden = !tu || b === qt.BAI_MAU; $('loiKhac').textContent = dongHet.length ? T('Lời khác') : T('Tìm lời'); $('loiKhac').disabled = TIM.dangTim(b); if (cuaPhong(b)) $('loiDoi').hidden = $('loiKhop').hidden = $('loiKhac').hidden = true;
   }
   // Màn hình rộng thì lời mở thành khung bên phải, cột danh sách thụt vào nhường chỗ. Màn hình hẹp thì mở thành hộp như cũ.
@@ -113,5 +113,6 @@ function cheLoi(qt) {
     const b = moCua, coSan = dongHet.length; khopLai = false; const kq = coSan ? await TIM.khac(b) : await TIM.tim(b, true); if (het.open && moCua === b) veHet();
     if (coSan ? !kq : !cua(b)) $('loiNguon').textContent = kq === 'hong' ? T('Chưa hỏi được kho lời. Kiểm tra mạng rồi thử lại.') : coSan ? T('Chỉ tìm được một bản lời này.') : T('Không tìm thấy lời bài này.');
   };
+  $('loiThe').onclick = () => qt.theLoi.mo(moCua, dongHet, moCua === bai ? ke : -1);
   return { chiaSe() { if (dangCo() !== bai) doiBai(); return cua(bai); }, ban: () => ({ bai, dong: co ? dong : TRONG, chua: !!cua(bai)?.ck, co: !!dong.length, tim: !!bai && TIM.dangTim(bai) }), khung, doiBai, moHet, dongBen, gan, dat, dangCo, nhan: TIM.nhan, xoaKho: TIM.xoa, doiTen: TIM.doiTen };
 }

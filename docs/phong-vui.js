@@ -7,7 +7,7 @@
 */
 function cheVuiPhong(qt, K) {
   const { $, cd } = qt, S = {}, chuNgan = K.chuNgan, LA = T('Khách chưa đặt tên'); let R = moiR(), nhipVui = 0, henCanh = 0, veCu = {};
-  function moiR() { return { phieu: new Map(), cho: new Map(), dem: 0, trongTu: 0, saptoi: null, cham: null, motBai: new Set(), thach: new Map(), xinDoan: new Map() }; }
+  function moiR() { return { phieu: new Map(), cho: new Map(), dem: 0, trongTu: 0, saptoi: null, cham: null, motBai: new Set(), chon: new Map(), thach: new Map(), xinDoan: new Map() }; }
   const chu = () => !!K.xem()?.chu, trong = () => { const p = K.xem(); return !!p && (p.chu ? !!p.san : !!p.mo) && K.b30(); }, toi = () => K.toi(), laChu = i => i === K.soChu(), ten = i => K.nguoi().find(n => n.i === i)?.ten || LA, nay = () => performance.now();
   const e = (the, lop = '', chuTrong) => { const o = document.createElement(the); if (lop) o.className = lop; if (chuTrong !== undefined) o.textContent = chuTrong; return o; }, nut = (chuNut, lop, lam) => { const n = e('button', lop, chuNut); n.type = 'button'; n.onclick = lam; return n; };
   const mang = (a, n) => (Array.isArray(a) ? a : []).slice(0, n), so = (v, a = 0, b = 1e9) => Math.max(a, Math.min(b, Math.round(+v) || 0)), dsSo = a => mang(a, 12).filter(i => Number.isInteger(i) && i >= 0 && i < 256), c = (s, n) => chuNgan(s, n);
@@ -22,6 +22,7 @@ function cheVuiPhong(qt, K) {
     tiep: d => ({ i: so(d.i, 0, 255), ten: c(d.ten, 24), tu: Math.max(0, +d.tu || 0), den: Math.max(0, Math.min((+d.tu || 0) + 25, +d.den || 0)), khoa: String(d.khoa ?? '').slice(0, 300), dung: dsSo(d.dung), sai: dsSo(d.sai), xong: !!d.xong }),
     quay: d => ({ lan: so(d.lan), ds: mang(d.ds, 12).map(x => ({ i: so(x?.i, 0, 255), ten: c(x?.ten, 24) })), k: so(d.k, 0, 11), moc: ['quay', 'chon', 'de', 'thach', 'xong'].includes(d.moc) ? d.moc : 'quay', viec: c(d.viec, 10), thach: c(d.thach, 120), cua: c(d.cua, 24), da: dsSo(d.da) }),
     canh: d => ({ c: SAN_KIEU.includes(d.c) ? d.c : 'san' }),
+    bang: d => BANG_PHONG.sach(d, chuNgan),
   };
   const PHAN = Object.keys(SACH);
   const bao = p => { K.gui30({ k: 'vui', p, d: S[p] || null }); doi(p); if (p === 'phieu' || p === 'cho') K.doiKeThua(); }, lam = (v, d = {}) => { if (!K.xem()) return; chu() ? xuLy(toi(), { ...d, v }) : K.gui({ ...d, k: 'viec', v }); };
@@ -46,7 +47,7 @@ function cheVuiPhong(qt, K) {
       batDj() { if (!la) return; if (S.dj) { S.dj = null; K.he(T('Hết giờ làm DJ, chủ phòng lại mở nhạc.')); } else { S.dj = { i: nguoiKe(-1), moi: so(t.n, 1, 3), con: so(t.n, 1, 3) }; R.djKhoa = K.khoa(); baoDj(); } bao('dj'); K.baoNguoi(); },
       djKe() { if (S.dj && (la || S.dj.i === i)) djKe(); },
       djBai() { if (!S.dj || S.dj.i !== i || !S.dj.con) return; const r = K.docBai(k, t.b); if (r) K.layBai(k, r.b).then(b => { if (b && S.dj?.i === i && S.dj.con) djNhan(i, b, r.chu); }); },
-      motBai() { if (!R.motBai.has(i)) return; const r = K.docBai(k, t.b); if (!r) return; R.motBai.delete(i); K.baoNguoi(); K.he(T`${ten(i)} chọn bài ${K.gonTen(r.chu)}.`); K.layBai(k, r.b).then(b => b && qt.phatBai(b)); if (S.quay) { S.quay = null; bao('quay'); } },
+      motBai() { if (!R.motBai.has(i)) return; const r = K.docBai(k, t.b); if (!r) return; R.motBai.delete(i); K.baoNguoi(); K.he(T`${ten(i)} chọn bài ${K.gonTen(r.chu)}.`); K.layBai(k, r.b).then(b => { if (b) { ghiChon(i, b, r.chu); qt.phatBai(b); } }); if (S.quay) { S.quay = null; bao('quay'); } },
       // ---- Hàng chờ lên hát ----
       ghiTen() {
         if (!cd.choHat && !la) return rieng(i, { v: 'chu', c: T('Chủ phòng đang tắt phần hát cho cả phòng.') }); const r = t.nay ? { b: null, chu: K.chuNgan(baiNay(), 80) || T('Bài đang mở'), ca: '' } : K.docBai(k, t.b); if (!r) return; S.cho ??= { ds: [], goi: null };
@@ -68,7 +69,7 @@ function cheVuiPhong(qt, K) {
       // ---- Thi hát ----
       batThi() { if (!la) return; clearTimeout(R.cham?.h); R.cham = null; S.thi = S.thi ? null : { kq: [], cham: null, cup: false }; K.he(S.thi ? T('Cuộc thi hát bắt đầu. Ai muốn thi thì ghi tên trong mục Vui chơi.') : T('Cuộc thi hát đã kết thúc.')); bao('thi'); },
       cham() { const r = R.cham; if (!r || !S.thi?.cham || r.ai.includes(i)) return; r.phieu.set(i, so(t.s, 1, 5)); S.thi.cham.da = [...r.phieu.keys()]; bao('thi'); if (K.nguoi().filter(n => !r.ai.includes(n.i) && (laChu(n.i) || K.so(n.i)?.b30)).every(n => r.phieu.has(n.i))) chotCham(); },
-      traoCup() { if (!la || !S.thi?.kq.length) return; if (S.thi.cham) chotCham(); S.thi.cup = true; K.he(T`${S.thi.kq[0].ten} đoạt cúp với ${S.thi.kq[0].diem} điểm.`); bao('thi'); },
+      traoCup() { if (!la || !S.thi?.kq.length) return; if (S.thi.cham) chotCham(); S.thi.cup = true; if (S.bang) { S.bang.cup = { ten: S.thi.kq[0].ten, d: S.thi.kq[0].diem }; baoBang(); } K.he(T`${S.thi.kq[0].ten} đoạt cúp với ${S.thi.kq[0].diem} điểm.`); bao('thi'); },
       // ---- Đoán tên bài ----
       batDoan() { const n = so(t.n, 0, 999); if (n < 4) return; if (la) return batDoan(i, so(t.vong, 3, 10)); R.xinDoan.set(i, nay()); qt.bao(T`${ten(i)} muốn mở trò Đoán tên bài bằng nhạc của mình.`, T('Cho chơi'), () => batDoan(i, 5), 15000); },
       doanKhuc() { const d = R.doan; if (!d || S.doan?.moc !== 'cho' || d.nguon !== i || t.n !== S.doan.vong) return; const m = so(t.m, 1, 8), j = so(t.j, 0, 7); if (typeof t.d !== 'string' || t.d.length > 7e4 || !/^[\w+/=]*$/.test(t.d)) return; if (!j) { d.ten = c(t.ten, 120); d.ca = c(t.ca, 80); d.khuc = []; } d.khuc[j] = t.d; if (d.khuc.filter(Boolean).length >= m) phatDoan(); },
@@ -92,24 +93,33 @@ function cheVuiPhong(qt, K) {
   const boPhieu = id => { S.phieu.ds = S.phieu.ds.filter(x => x.id !== id); R.phieu.delete(id); }, boCho = id => { S.cho.ds = S.cho.ds.filter(x => x.id !== id); R.cho.delete(id); if (S.cho.goi?.id === id) S.cho.goi = null; };
   const baiNay = () => qt.xaDang?.ten || qt.webTin?.ten || qt.dang?.ten || '', nguoiKe = i => { const ds = K.nguoi().map(n => n.i).filter(j => laChu(j) || K.so(j)?.b30).sort((a, b) => a - b); return ds.find(j => j > i) ?? ds[0]; };
 
+  // ---- Bảng thành tích: ai chọn bài nào, bài đó được mấy người thích ----
+  let henBang = 0; const baoBang = () => { henBang ||= setTimeout(() => { henBang = 0; if (chu() && S.bang) bao('bang'); }, 900); };       // gom lại, mưa tim cũng chỉ báo mỗi giây một lần
+  function ghiChon(i, b, bai) { const k = khoaBai(b); R.chon.delete(k); R.chon.set(k, { i, ten: ten(i), bai: chuNgan(bai || b.ten, 80) }); if (R.chon.size > 60) R.chon.delete(R.chon.keys().next().value); }
+  // Có người thả tim, vỗ tay lúc nhạc đang chạy. Mỗi người tính một lần cho một bài, tự thích bài mình chọn thì không tính. Đang có người hát thì đó là khen người hát.
+  function thich(i) {
+    const p = K.xem(), k = K.khoa(); if (!S.bang || !p?.chu || p.sanHat || !k || !dangChay()) return; const r = R.chon.get(k) || { i: K.soChu(), ten: ten(K.soChu()), bai: chuNgan(baiNay(), 80) }; if (r.i === i || !r.bai) return;
+    let x = S.bang.chon.find(y => y.i === r.i && y.bai === r.bai); if (x?.ai.includes(i)) return; if (!x) { if (S.bang.chon.length > 11) S.bang.chon.pop(); S.bang.chon.push(x = { i: r.i, ten: r.ten, bai: r.bai, ai: [] }); } x.ai.push(i); S.bang.chon.sort((a, b) => b.ai.length - a.ai.length); baoBang();
+  }
   // ---- Bỏ phiếu ----
   async function chotPhieu(ngay) {
     const ds = S.phieu?.ds; if (!ds?.length || R.dangChot) return; const x = ds.reduce((a, b) => b.ai.length > a.ai.length ? b : a), r = R.phieu.get(x.id); R.dangChot = true; boPhieu(x.id); bao('phieu'); K.he(T`Bài được chọn: ${K.gonTen(x.ten)}, ${x.ai.length} phiếu.`);
-    const b = await K.layBai(laChu(r.i) ? null : K.so(r.i), r.b).catch(() => null); R.dangChot = false; if (!chu()) return; if (!b) return K.he(T`Chưa lấy được bài ${K.gonTen(x.ten)} từ máy của ${ten(r.i)}.`); ngay ? qt.phatBai(b) : K.xepKe(b, x.ten);
+    const b = await K.layBai(laChu(r.i) ? null : K.so(r.i), r.b).catch(() => null); R.dangChot = false; if (!chu()) return; if (!b) return K.he(T`Chưa lấy được bài ${K.gonTen(x.ten)} từ máy của ${ten(r.i)}.`); ghiChon(r.i, b, x.ten); ngay ? qt.phatBai(b) : K.xepKe(b, x.ten);
   }
   // ---- DJ ----
   function baoDj() { K.he(T`Tới lượt ${ten(S.dj.i)} làm DJ.`); rieng(S.dj.i, { v: 'dj', n: S.dj.moi }); }
   function djKe() { const j = nguoiKe(S.dj.i); S.dj.i = j; S.dj.con = S.dj.moi; R.djBai = null; R.djKhoa = K.khoa(); baoDj(); bao('dj'); K.baoNguoi(); }
-  function djNhan(i, b, tenBai) { S.dj.con--; R.djBai = S.dj.con ? null : khoaBai(b); K.he(T`${ten(i)} chọn bài ${K.gonTen(tenBai)}.`); if (dangChay()) K.xepKe(b, tenBai); else qt.phatBai(b); bao('dj'); if (!S.dj.con) K.baoNguoi(); }
+  function djNhan(i, b, tenBai) { ghiChon(i, b, tenBai); S.dj.con--; R.djBai = S.dj.con ? null : khoaBai(b); K.he(T`${ten(i)} chọn bài ${K.gonTen(tenBai)}.`); if (dangChay()) K.xepKe(b, tenBai); else qt.phatBai(b); bao('dj'); if (!S.dj.con) K.baoNguoi(); }
   // ---- Hàng chờ ----
   function goiKe() { const x = S.cho?.ds[0]; if (!x || S.cho.goi || R.saptoi > nay()) return; S.cho.goi = { id: x.id, i: x.i }; R.goiDen = nay() + 30000; rieng(x.i, { v: 'toiLuot', bai: x.bai }); bao('cho'); }
   async function nhanLuot(i) {
     const g = S.cho?.goi, r = g && R.cho.get(g.id), p = K.xem(); if (!g || g.i !== i || !r || p.sanHat) return; const x = S.cho.ds.find(y => y.id === g.id); boCho(g.id); R.saptoi = nay() + 60000; bao('cho'); K.he(T`Mời ${ten(i)} lên hát bài ${K.gonTen(x.bai)}.`);
     const b = r.b && await K.layBai(laChu(i) ? null : K.so(i), r.b).catch(() => null); if (!chu()) return; if (r.b && !b) { R.saptoi = 0; return K.he(T`Chưa lấy được bài ${K.gonTen(x.bai)} từ máy của ${ten(i)}.`); }
-    if (b) qt.phatBai(b); else { qt.datLuc(0); if (!dangChay()) qt.doiPhat(); } rieng(i, { v: 'lenDi', khoa: b ? khoaBai(b) : '' });
+    if (b) { ghiChon(i, b, x.bai); qt.phatBai(b); } else { qt.datLuc(0); if (!dangChay()) qt.doiPhat(); } rieng(i, { v: 'lenDi', khoa: b ? khoaBai(b) : '' });
   }
   // Hát xong: đang thi thì cho chấm, còn người chờ thì mời ca sĩ xuống
   function hatXong(s, tb) {
+    if (S.bang && tb !== null) { for (const i of [s.i, s.i2]) if (i !== undefined) { const cu = S.bang.hat.find(x => x.i === i); if (cu && cu.d >= tb) continue; const x = { i, ten: ten(i), bai: chuNgan(baiNay(), 80), d: Math.round(tb) }; S.bang.hat = [...S.bang.hat.filter(y => y !== cu), x].sort((a, b) => b.d - a.d).slice(0, 12); } baoBang(); }
     if (S.thi && !S.thi.cup) { clearTimeout(R.cham?.h); const ai = [s.i, s.i2].filter(x => x !== undefined); R.cham = { ai, ten: K.tenSan(s), may: tb, bai: chuNgan(baiNay(), 80), phieu: new Map(), h: setTimeout(chotCham, 25000) }; S.thi.cham = { ten: R.cham.ten, ai, da: [] }; bao('thi'); }
     if (S.cho?.ds.length || S.thi) setTimeout(() => { const p = K.xem(); if (!p?.chu || p.sanHat !== s) return; for (const j of [s.i2, s.i]) if (j !== undefined) { if (!laChu(j)) { K.so(j)?.day.gui({ k: 'moiXuong', het: 1 }); K.xuongSan(j); } else { qt.kara.dong(); K.xuongSan(j); const luu = qt.kara.banThu(); if (luu) qt.bao(T('Cảm ơn bạn đã hát.'), T('Lưu bài vừa hát'), luu, 20000); } } R.trongTu = nay(); }, 10000);
   }
@@ -128,7 +138,7 @@ function cheVuiPhong(qt, K) {
   const dungTen = (tra, dap) => { const t = tron(tra); return t.length > 1 && dap.some(d => t === d || t.length < 90 && ` ${t} `.includes(` ${d} `) || d.length > 4 && gan(t, d) <= Math.floor(d.length / 6)); };
   const fileCo = () => qt.ds.filter(b => b.blob && b !== qt.BAI_MAU && b.dai > 30 && b.dai < 900);
   function batDoan(nguon, tong) { if (S.doan && S.doan.moc !== 'het') return; if (K.xem().sanHat) return qt.bao(T('Đang có người hát. Hết bài rồi chơi nhé.')); if (dangChay()) qt.doiPhat(); S.doan = { vong: 0, tong, diem: [], goi: '', dap: null, moc: 'cho' }; R.doan = { nguon, daRa: [] }; K.he(T('Trò Đoán tên bài bắt đầu. Ai gõ đúng tên trước thì được điểm.')); vongMoi(); }
-  function vongMoi() { const d = S.doan; if (!d || !R.doan) return; clearTimeout(R.doan.h); if (d.vong >= d.tong) { d.moc = 'het'; const x = d.diem[0]; K.he(x ? T`${x.ten} thắng trò Đoán tên bài với ${x.d} điểm.` : T('Hết trò Đoán tên bài, chưa ai được điểm.')); return bao('doan'); } d.vong++; d.moc = 'cho'; d.goi = ''; d.dap = null; bao('doan'); R.doan.khuc = []; R.doan.h = setTimeout(dongDoan, 25000); rieng(R.doan.nguon, { v: 'catDoan', n: d.vong }); }
+  function vongMoi() { const d = S.doan; if (!d || !R.doan) return; clearTimeout(R.doan.h); if (d.vong >= d.tong) { d.moc = 'het'; const x = d.diem[0]; if (x && S.bang) { const y = S.bang.doan.find(y => y.i === x.i); if (y) { y.n++; y.ten = x.ten; } else S.bang.doan.push({ i: x.i, ten: x.ten, n: 1 }); S.bang.doan.sort((a, b) => b.n - a.n); baoBang(); } K.he(x ? T`${x.ten} thắng trò Đoán tên bài với ${x.d} điểm.` : T('Hết trò Đoán tên bài, chưa ai được điểm.')); return bao('doan'); } d.vong++; d.moc = 'cho'; d.goi = ''; d.dap = null; bao('doan'); R.doan.khuc = []; R.doan.h = setTimeout(dongDoan, 25000); rieng(R.doan.nguon, { v: 'catDoan', n: d.vong }); }
   function phatDoan() { const d = R.doan; clearTimeout(d.h); d.dap = dapAn(d.ten, d.ca); d.khuc.forEach((x, j) => { const m = { v: 'khuc', n: S.doan.vong, j, m: d.khuc.length, d: x }; for (const n of K.nguoi()) rieng(n.i, m); }); S.doan.moc = 'nghe'; bao('doan'); d.h = setTimeout(goiY, 13000); }
   function goiY() { const d = R.doan; if (S.doan?.moc !== 'nghe') return; const goc = d.dap[0].split(' '); S.doan.goi = goc.map(w => `${w[0].toUpperCase()}${'_'.repeat(w.length - 1)}`).join(' '); bao('doan'); d.h = setTimeout(() => chotVong(null), 17000); }
   function nghe(i, tenAi, tra) { if (S.doan?.moc !== 'nghe' || !R.doan?.dap || !dungTen(tra, R.doan.dap)) return false; chotVong(i, tenAi); return true; }
@@ -224,6 +234,7 @@ function cheVuiPhong(qt, K) {
 
   // ================= Vẽ =================
   function doi(p) {
+    if (p === 'bang') { if (S.bang) qt.bangPhong.luu(S.bang, K.nguoi().length); return K.xem() && ve(); }
     const p0 = K.xem(), xem = !document.hidden && (qt.che === 'chung' || qt.kara?.dang), hopKhac = [...document.querySelectorAll('dialog:modal')].some(h => h.id !== 'hopTro' && h.id !== 'hopCup');
     if (p === 'tiep' && S.tiep && !henCanh) henCanh = setInterval(nhipTiep, 100); if (p === 'doan' && S.doan?.moc !== 'nghe') dungDo();
     const tro = p === 'doan' ? S.doan : p === 'quay' ? S.quay : null, moi = tro && R[`thay${p}`] !== (p === 'doan' ? 1 : S.quay.lan); if (tro) R[`thay${p}`] = p === 'doan' ? 1 : S.quay.lan; else if (p === 'doan') R.thaydoan = 0;
@@ -246,6 +257,7 @@ function cheVuiPhong(qt, K) {
     }
     if (moiVe('thi', S.thi, la, i)) { const d = S.thi; $('thiKhung').hidden = !d && !la; $('thiChu').textContent = !d ? T('Mỗi người hát một bài. Máy chấm một nửa, khán giả chấm sao một nửa.') : d.cham ? T`Đang chấm ${d.cham.ten}.` : d.kq.length ? '' : T('Cuộc thi đang mở. Ghi tên lên hát để dự thi.'); veSao($('thiSao')); $('thiDs').replaceChildren(...(d?.kq || []).map(x => { const li = e('li'), s = e('span', 'giua'); s.append(e('b', '', x.ten), e('small', '', [x.bai, x.so ? T`${thapPhan(x.sao)} sao` : '', x.may !== null ? T`máy chấm ${x.may}` : ''].filter(Boolean).join(', '))); li.append(s, e('strong', '', String(x.diem))); return li; })); $('thiBat').hidden = !la; $('thiBat').textContent = d ? T('Đóng cuộc thi') : T('Mở cuộc thi hát'); $('thiBat').className = d ? 'chu' : 'phu'; $('thiCup').hidden = !d?.kq.length || !la && !d.cup; $('thiCup').textContent = d?.cup ? T('Xem lại lễ trao cúp') : T('Trao cúp'); }
     if (moiVe('tro', S.doan?.moc, S.quay?.moc, S.tiep && !S.tiep.xong, la)) { for (const [id, co] of [['troTiep', la], ['troQuay', la]]) $(id).disabled = !co; $('troChu').textContent = la ? '' : T('Hát tiếp lời và Vòng quay do chủ phòng mở. Đoán tên bài thì ai có từ 4 file nhạc cũng xin mở được.'); $('troVao').hidden = !S.doan && !S.quay; }
+    if (moiVe('bang', S.bang)) { const b = S.bang, co = BANG_PHONG.co(b); $('bangKhung').hidden = !b; $('bangXem').hidden = !co; if (b) { const h = b.hat[0], x = b.chon[0], d = b.doan[0]; $('bangTom').textContent = co ? [h && T`${h.ten} hát cao nhất, ${h.d} điểm.`, x && T`Bài ${K.gonTen(x.bai)} do ${x.ten} chọn được ${x.ai.length} người thích.`, d && T`${d.ten} thắng Đoán tên bài ${d.n} lần.`].filter(Boolean).join(' ') : T('Hát được chấm điểm, bài được thả tim hay thắng trò chơi thì hiện ở đây.'); } }
     if (moiVe('canh', S.canh, la, cd.sanKhau)) for (const b of $('canhDs').querySelectorAll('button')) { b.setAttribute('aria-checked', b.dataset.canh === kieuSan()); b.disabled = !la; } $('canhDs').parentElement.hidden = !la;
   }
   // Năm ngôi sao để chấm, dùng ở mục Vui chơi và trên màn sân khấu
@@ -286,27 +298,28 @@ function cheVuiPhong(qt, K) {
   $('choGhi').onclick = () => chonBai(T('Bạn hát bài nào?'), true).then(b => b && lam('ghiTen', b.nay ? { nay: 1 } : { b })); $('choGoi').onclick = () => lam('goiKe'); $('choLen').onclick = () => lam('nhanLuot'); $('thiBat').onclick = async () => { if (S.thi?.kq.length && !S.thi.cup && !await hoiChac(T('Đóng cuộc thi hát?'), T('Bảng xếp hạng sẽ mất.'), T('Đóng cuộc thi'))) return; lam('batThi'); }; $('thiCup').onclick = () => S.thi?.cup ? moCup() : lam('traoCup');
   $('troDoan').onclick = () => { if (S.doan) return moTro('doan'); const n = fileCo().length; if (n < 4) return qt.bao(T`Trò này cần ít nhất 4 file nhạc trong danh sách của bạn, đang có ${n}. Bài YouTube không cắt đoạn gửi sang phòng được.`, '', null, 9000); lam('batDoan', { n, vong: 5 }); if (!chu()) qt.bao(T('Đã hỏi chủ phòng cho mở trò chơi.')); };
   $('troTiep').onclick = ev => moMenu(ev.currentTarget, [{ chu: T('Bốc ngẫu nhiên một người'), lam: () => lam('batTiep') }, ...K.nguoi().filter(n => laChu(n.i) || K.so(n.i)?.b30).map((n, k) => ({ chu: n.ten, ke: !k, lam: () => lam('batTiep', { i: n.i }) }))], T('Hát tiếp lời')); $('troQuay').onclick = () => lam('batQuay'); $('troVao').onclick = () => moTro(S.doan ? 'doan' : 'quay');
+  $('bangXem').onclick = () => qt.bangPhong.mo(S.bang?.tu);
   $('canhDs').replaceChildren(...SAN_KIEU.map(k => { const n = nut(SAN_TEN[k], '', () => { cd.sanKhau = k; qt.luu(); lam('canh'); ve(); qt.thuc(3000); }); n.dataset.canh = k; n.setAttribute('role', 'radio'); n.setAttribute('aria-checked', false); return n; }));
 
   return {
-    S, lam, ve, veSao, nghe, hatXong, xuLy, kieuSan, moTro, chonBai, get im() { return imDang; },
-    batDau() { S.canh = { c: cd.sanKhau }; clearInterval(nhipVui); nhipVui = setInterval(nhip, 1000); }, doiCanh() { if (chu()) lam('canh'); },
+    S, lam, ve, veSao, ghiChon, thich, nghe, hatXong, xuLy, kieuSan, moTro, chonBai, get im() { return imDang; },
+    batDau() { S.canh = { c: cd.sanKhau }; S.bang = BANG_PHONG.moi(); doi('bang'); clearInterval(nhipVui); nhipVui = setInterval(nhip, 1000); }, doiCanh() { if (chu()) lam('canh'); },
     // Đổi chủ phòng. cat: gói các bài trong hàng chờ đưa người giữ phòng thay cất trước. tep: file của máy này mà hàng chờ còn cần. tiepQuan: nhận phòng, trò đang chơi dở thì bỏ, hàng chờ và bảng điểm vẫn giữ.
     cat: () => Object.fromEntries(['phieu', 'cho'].map(p => [p, [...R[p]].map(([id, { i, b }]) => ({ id, i, b: K.goiBai(i, b) }))])), tep: () => new Map([...R.phieu.values(), ...R.cho.values()].filter(x => x.b?.blob).map(x => [x.b.id, x.b])),
     tiepQuan(gd) {
-      R = moiR(); for (const p of ['doan', 'tiep', 'quay']) { S[p] = null; doi(p); } S.canh ??= { c: cd.sanKhau }; if (S.thi) S.thi.cham = null; if (S.cho) S.cho.goi = null;
+      R = moiR(); S.bang ??= BANG_PHONG.moi(); for (const p of ['doan', 'tiep', 'quay']) { S[p] = null; doi(p); } S.canh ??= { c: cd.sanKhau }; if (S.thi) S.thi.cham = null; if (S.cho) S.cho.goi = null;
       for (const p of ['phieu', 'cho']) { for (const x of mang(gd?.[p], 12)) if (Number.isInteger(x?.id) && Number.isInteger(x.i)) { const b = K.moBai(x.b); if (b || p === 'cho' && x.b === null) R[p].set(x.id, { i: x.i, b }); } if (S[p]) { S[p].ds = S[p].ds.filter(x => R[p].has(x.id)); R.dem = Math.max(R.dem, ...S[p].ds.map(x => x.id)); } }
       if (S.dj) R.djKhoa = K.khoa(); clearInterval(nhipVui); nhipVui = setInterval(nhip, 1000); for (const p of PHAN) doi(p);
     },
     guiHet(k) { for (const p of PHAN) if (S[p]) k.day.gui({ k: 'vui', p, d: S[p] }); },
     dat(p, d) { if (!PHAN.includes(p) || d !== null && typeof d !== 'object') return; S[p] = d ? SACH[p](d) : null; doi(p); }, rieng: nhanRieng,
     quyen: i => R.motBai.has(i) ? true : S.dj ? S.dj.i === i && S.dj.con > 0 : undefined,
-    djChon(k, b, tenBai) { if (R.motBai.delete(k.so)) { K.baoNguoi(); K.he(T`${ten(k.so)} chọn bài ${K.gonTen(tenBai)}.`); qt.phatBai(b); return true; } if (!S.dj) return false; if (S.dj.i === k.so && S.dj.con) djNhan(k.so, b, tenBai); return true; },
+    djChon(k, b, tenBai) { if (R.motBai.delete(k.so)) { ghiChon(k.so, b, tenBai); K.baoNguoi(); K.he(T`${ten(k.so)} chọn bài ${K.gonTen(tenBai)}.`); qt.phatBai(b); return true; } if (!S.dj) return false; if (S.dj.i === k.so && S.dj.con) djNhan(k.so, b, tenBai); return true; },
     doiSan() { const p = K.xem(); if (p?.sanHat) { R.saptoi = 0; } else if (p?.chu) R.trongTu = nay(); ve(); },
     roi(i) {
       if (S.phieu) { for (const x of S.phieu.ds.filter(x => x.cua === i)) boPhieu(x.id); for (const x of S.phieu.ds) x.ai = x.ai.filter(y => y !== i); bao('phieu'); } if (S.cho?.ds.some(x => x.i === i)) { for (const x of S.cho.ds.filter(x => x.i === i)) boCho(x.id); bao('cho'); } if (S.dj?.i === i) djKe(); R.motBai.delete(i); if (K.xem()?.ca?.i === i) K.xem().ca = null;
       if (S.doan && R.doan?.nguon === i) dongDoan(); if (S.tiep?.i === i) { S.tiep = null; bao('tiep'); } if (S.quay && S.quay.ds[S.quay.k]?.i === i) { clearTimeout(R.henQuay); S.quay = null; bao('quay'); }
     },
-    dong() { clearInterval(nhipVui); clearTimeout(R.doan?.h); clearTimeout(R.cham?.h); clearTimeout(R.henQuay); for (const p of PHAN) S[p] = null; nhipTiep(); R = moiR(); veCu = {}; dungDo(); for (const h of ['hopTro', 'hopCup', 'hopBai']) if ($(h).open) $(h).close(); $('vuiSo').hidden = true; },
+    dong() { const b = S.bang; clearTimeout(henBang); henBang = 0; if (BANG_PHONG.co(b)) { qt.bangPhong.luu(b, 1); setTimeout(() => { if (!K.xem()) qt.bao(T('Buổi vừa rồi có bảng thành tích.'), T('Xem lại'), () => qt.bangPhong.mo(b.tu), 15000); }, 4500); } clearInterval(nhipVui); clearTimeout(R.doan?.h); clearTimeout(R.cham?.h); clearTimeout(R.henQuay); for (const p of PHAN) S[p] = null; nhipTiep(); R = moiR(); veCu = {}; dungDo(); for (const h of ['hopTro', 'hopCup', 'hopBai']) if ($(h).open) $(h).close(); $('vuiSo').hidden = true; },
   };
 }

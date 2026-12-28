@@ -141,7 +141,7 @@ class DayNoi {
 }
 
 function cheNgheChung(qt) {
-  const { $, cd } = qt, TOI_DA = 8, CX = ['❤️', '👏', '🔥', '😂', '😮', '🎉'], DAI_TEN = 24;
+  const { $, cd } = qt, TOI_DA = 8, CX = ['❤️', '👏', '🔥', '😂', '😮', '🎉'], KHEN = new Set([0, 1, 2, 5]), DAI_TEN = 24;
   const dungDuoc = window.top === window && !!window.RTCPeerConnection;     // trang nhúng trong claude.ai không được mở kết nối
   let phong = null, moi = '';                                               // moi: mã phòng trong link vừa mở
   const treMay = () => (qt.au === qt.truc && qt.ctx ? (qt.ctx.outputLatency || qt.ctx.baseLatency || 0) + qt.treChen : 0);
@@ -386,7 +386,7 @@ function cheNgheChung(qt) {
   const dongNhanh = (k, n, giay) => { const nay = performance.now(); k.luot = (k.luot || []).filter(t => nay - t < giay * 1000); if (k.luot.length >= n) return true; k.luot.push(nay); return false; };   // một người bấm liên tục thì bỏ bớt
   function nhanXin(k, t) {
     if (t.k === 'ten') { const moi = !k.ten; k.ten = chuNgan(t.ten, DAI_TEN); k.moi = t.b >= 28; k.b29 = t.b >= 29; k.b30 = t.b >= 30; k.b31 = t.b >= 31; k.b32 = t.b >= 32; k.may = !!t.d; const ve = k.ve; k.ve = false; if (k.b30) k.nv = NHAN_VAT.sach(t.nv, k.ten); k.hoi = true; veXin(); baoNguoi(); veTin(); if (!moi && !ve) return; if (k.b29) { k.day.gui({ k: 'chats', ds: CHAT.cu() }); if (p29().loi) k.day.gui(p29().loi); if (phong.sanHat) k.day.gui({ k: 'san', s: phong.sanHat }); if (k.b30) V.guiHet(k); } if (k.ten && moi) { qt.bao(T`${k.ten} vừa vào phòng.`); CHAT.he(T`${k.ten} vừa vào phòng.`); } }
-    else if (t.k === 'cx' && CX[t.i] && !dongNhanh(k, 12, 4)) { for (const x of cacKhach()) if (x !== k) x.day.gui({ k: 'cx', i: t.i }); bay(t.i); demCung(k.so); }
+    else if (t.k === 'cx' && CX[t.i] && !dongNhanh(k, 12, 4)) { for (const x of cacKhach()) if (x !== k) x.day.gui({ k: 'cx', i: t.i }); bay(t.i); demCung(k.so); if (KHEN.has(t.i)) V.thich(k.so); }
     else if (k.b29 && nhanMoi(k, t)) return;
     else if (t.k === 'xin' && (cd.choXin || quyenCua(k))) {
       const co = t.id && qt.ds.find(x => x.id === t.id), chu = co ? co.ten : chuNgan(t.chu, 80), b = co || /^[\w-]{11}$/.test(t.yt || '') && { id: `xin-${t.yt}`, yt: t.yt, ten: chu, caSi: chuNgan(t.kenh, 60), dai: 0, xin: true }; if (b && quyenCua(k)) { if (!dongNhanh(k.chon ??= {}, 4, 12)) chonLuon(k, b, chu); return; } if (!chu || phong.xin.length > 19 || phong.xin.some(x => x.k === k && x.chu === chu)) return;
@@ -396,7 +396,7 @@ function cheNgheChung(qt) {
   function nhanLoiXin(x) {
     const p = phong; if (!p?.chu || !p.xin.includes(x)) return; p.xin = p.xin.filter(y => y !== x); veXin();
     if (!x.b.xin && !qt.ds.includes(x.b)) return; x.k.day.gui({ k: 'duoc', ten: x.chu }); if (x.b.file) { (x.k.choFile ??= new Map()).set(x.b.file.id, x.b.file); return x.k.day.gui({ k: 'guiFile', id: x.b.file.id }); }
-    xepKe(x.b, x.chu);
+    V.ghiChon(x.k.so, x.b, x.chu); xepKe(x.b, x.chu);
   }
   // Xếp ngay sau bài đang nghe. Chưa có bài nào thì phát luôn.
   function xepKe(b, chu) {
@@ -418,7 +418,7 @@ function cheNgheChung(qt) {
     return new Promise(ok => { const h = setTimeout(() => ok(null), 120000), f = { ...b.file, khi: x => { clearTimeout(h); ok(x); } }; (k.choFile ??= new Map()).set(f.id, f); k.day.gui({ k: 'guiFile', id: f.id }); });
   }
   // Khách được phép chọn bài thì bài lên luôn, cả phòng thấy ai vừa mở
-  function chonLuon(k, b, chu) { if (V.djChon(k, b, chu)) return; qt.phatBai(b); const ten = tenKhach(k), bai = gonTen(chu); CHAT.he(T`${ten} mở bài ${bai}.`); qt.bao(T`${ten} mở bài ${bai}.`); guiMoi({ k: 'mo', ten, bai }); }
+  function chonLuon(k, b, chu) { if (V.djChon(k, b, chu)) return; V.ghiChon(k.so, b, chu); qt.phatBai(b); const ten = tenKhach(k), bai = gonTen(chu); CHAT.he(T`${ten} mở bài ${bai}.`); qt.bao(T`${ten} mở bài ${bai}.`); guiMoi({ k: 'mo', ten, bai }); }
   const FILE_TO = 90e6;
   function fileSach(t) { const f = { id: String(t.id ?? '').slice(0, 80), ten: chuNgan(t.ten, 120) || T('Một bài'), caSi: chuNgan(t.caSi, 80), dai: Math.max(0, Math.min(36000, +t.dai || 0)), co: +t.co || 0, kieu: /^(audio|video)\/[\w.+-]{1,40}$/.test(t.kieu || '') ? t.kieu : 'audio/mpeg', loi: typeof t.loi === 'string' ? t.loi.slice(0, 6e4) : '' }; return f.id && f.co > 0 && f.co <= FILE_TO ? f : null; }
   const noiSach = n => { if (typeof n?.m !== 'string' || n.m.length > 20) return null; const { m } = n; for (const q of ['o', 'a']) if (typeof n[q] === 'string' && n[q].length < 12000) return { m, [q]: n[q] }; const c = n.c; return typeof c?.candidate === 'string' && c.candidate.length < 600 ? { m, c: { candidate: c.candidate, sdpMid: c.sdpMid == null ? null : String(c.sdpMid).slice(0, 20), sdpMLineIndex: Number.isInteger(c.sdpMLineIndex) ? c.sdpMLineIndex : null } } : null; };
@@ -441,7 +441,7 @@ function cheNgheChung(qt) {
     else if (t.k === 'het') {
       const g = k.gom; k.gom = null; if (!g || g.f.id !== t.id || g.nhan !== g.f.co) return true; const f = g.f; k.choFile.delete(f.id);
       const b = { id: `ban-${k.so}-${f.id}`, ten: f.ten, caSi: f.caSi, dai: f.dai, stt: 0, blob: new Blob(g.phan, { type: f.kieu }), xin: true, ...f.loi ? { loi: f.loi } : {} };
-      if (f.khi) f.khi(b); else if (f.ngay) chonLuon(k, b, f.ten); else if (!qt.yt().ngoai() && (!qt.dang || qt.au.ended)) qt.phatBai(b); else { qt.hangDoi = [...qt.hangDoi, b]; guiKe(); qt.bao(T`Hết bài này sẽ tới ${f.ten}.`); }
+      if (f.khi) f.khi(b); else if (f.ngay) chonLuon(k, b, f.ten); else if (V.ghiChon(k.so, b, f.ten), !qt.yt().ngoai() && (!qt.dang || qt.au.ended)) qt.phatBai(b); else { qt.hangDoi = [...qt.hangDoi, b]; guiKe(); qt.bao(T`Hết bài này sẽ tới ${f.ten}.`); }
     }
     else if (t.k === 'len') { if (!cd.choHat || k.cam || !lenSan(k.so, tenKhach(k), t)) k.day.gui({ k: 'khongHat', ten: cd.choHat && !k.cam ? tenSan(p.sanHat) : '' }); }
     else if (t.k === 'xuong') xuongSan(k.so);
@@ -569,7 +569,7 @@ function cheNgheChung(qt) {
   for (const n of document.querySelectorAll('[data-qua]')) n.onclick = () => thaQua(n.dataset.qua);
   $('nvNut').onclick = () => qt.nv.mo();
   const TOI = {};
-  function tha(i) { if (!phong || dongNhanh(TOI, 12, 4)) return; bay(i); if (phong.chu) { for (const k of cacKhach()) k.day.gui({ k: 'cx', i }); demCung(soToi()); } else phong.day?.gui({ k: 'cx', i }); }
+  function tha(i) { if (!phong || dongNhanh(TOI, 12, 4)) return; bay(i); if (phong.chu) { for (const k of cacKhach()) k.day.gui({ k: 'cx', i }); demCung(soToi()); if (KHEN.has(i)) V.thich(soToi()); } else phong.day?.gui({ k: 'cx', i }); }
   const veCx = () => CX.map((c, i) => { const n = document.createElement('button'), h = document.createElement('span'); n.type = 'button'; n.className = `cx${i}`; h.textContent = c; h.append(...Array.from({ length: i === 5 ? 6 : 3 }, () => document.createElement('i'))); n.append(h); n.setAttribute('aria-label', T`Thả ${['tim', T('vỗ tay'), T('lửa'), T('cười'), T('ngạc nhiên'), T('pháo giấy')][i]}`); n.onclick = () => { tha(i); if (!qt.itChuyenDong.matches) { n.classList.remove('bam'); n.offsetWidth; n.classList.add('bam'); } }; n.onanimationend = e => { if (e.target === h) n.classList.remove('bam'); }; return n; }); $('cxNut').replaceChildren(...veCx()); $('kCx').replaceChildren(...veCx());
   $('choXin').onclick = () => { cd.choXin = !cd.choXin; qt.luu(); doiDs(); if (!cd.choXin && phong) phong.xin = []; veXin(); ve(); };
   // Phía khách: chọn trong danh sách của chủ phòng, hoặc gõ tên bài
@@ -786,7 +786,7 @@ function cheNgheChung(qt) {
     const trong = !!p && (p.chu ? !!p.san : !!p.mo); if (p) $('maPhong').textContent = p.ma;
     $('tenKhung').hidden = !dungDuoc || !!p; $('chungNguon').hidden = !p?.chu;
     veQuen(); $('chungVao').hidden = !dungDuoc || !!p || !!moi; $('vaoMoi').hidden = !dungDuoc || !!p || !moi;
-    $('roiPhong').hidden = !p; $('roiPhong').textContent = p?.chu && !p.ke?.mo ? T('Đóng phòng') : T('Rời phòng');
+    qt.bangPhong?.veNut(); $('roiPhong').hidden = !p; $('roiPhong').textContent = p?.chu && !p.ke?.mo ? T('Đóng phòng') : T('Rời phòng');
     const vui = trong; $('khachVui').hidden = !vui || p.chu; $('xinMo').hidden = !p?.dsChu; $('xinYt').hidden = !p?.nguoi; if (!vui) veXin(); veNguoi();
     nutChe('chung').classList.toggle('dang-mo', !!p); document.body.classList.toggle('trong-phong', trong); document.body.classList.toggle('b30', trong && (!!p.chu || !!p.b30)); vePhong();
     qt.veThanh();
